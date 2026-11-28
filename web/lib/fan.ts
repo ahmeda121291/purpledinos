@@ -224,7 +224,7 @@ async function callClaude(model: string, user: string) {
 async function writeWithClaude(db: any, profile: any, signals: any, lines: string[]) {
   let user = `ARCHETYPES:\n${JSON.stringify(ARCHETYPES.map(({ id, name, tells }) => ({ id, name, tells })))}\n\nCOMPS:\n${JSON.stringify(COMPS.map(({ id, name, line, fits }) => ({ id, name, line, fits })))}\n\nFAN:\n${JSON.stringify({ handle: profile.handle, name: profile.name, bio: profile.bio })}\n\nSIGNALS:\n${JSON.stringify(signals)}\n\nPOSTS (their Raptors posts, newest first):\n${lines.join("\n\n")}\n\nRun the diagnosis and publish it with write_diagnosis.`;
   // Keep the comps varied: the last 40 picks are shown so near-ties go to someone fresh.
-  const { data: recent } = await db.from("fan_diagnoses").select("result").in("status", ["done"]).order("finished_at", { ascending: false }).limit(40);
+  const { data: recent } = await db.from("fan_diagnoses").select("result").in("status", ["done"]).eq("hidden", false).order("finished_at", { ascending: false }).limit(40);
   const used = new Map<string, number>();
   const archUsed = new Map<string, number>();
   for (const r of (recent as any[]) ?? []) {
