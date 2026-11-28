@@ -15,19 +15,22 @@ const last = (n: string) => n.split(" ").slice(1).join(" ") || n;
 
 export function ClipCard({ c, width = 380, rank }: { c: Clip; width?: number; rank?: number }) {
   const [play, setPlay] = useState(false);
-  const tall = (c.video.h ?? 9) > (c.video.w ?? 16);
-  const w = tall ? Math.round(width * 0.62) : width;
+  // Every card shares one widescreen frame so rails stay even; vertical clips get a
+  // blurred backdrop of their own poster behind them.
+  const tall = (c.video.h ?? 9) > (c.video.w ?? 16) * 0.9;
+  const w = width;
   const href = `https://x.com/${c.handle}/status/${c.id}`;
   const views = c.video.views ?? c.metrics?.impression_count;
   const who = c.players?.length ? c.players.slice(0, 2).map(last).join(" & ") : "Raptors";
   return (
     <article className="clip" style={{ flex: "none", width: w, scrollSnapAlign: "start", display: "flex", flexDirection: "column", gap: 12 }}>
-      <div style={{ position: "relative", width: "100%", aspectRatio: tall ? "9 / 16" : "16 / 9", borderRadius: 22, overflow: "hidden", background: "#120F18", border: "1px solid rgba(243,238,230,.1)" }}>
+      <div style={{ position: "relative", width: "100%", aspectRatio: "16 / 9", borderRadius: 22, overflow: "hidden", background: "#120F18", border: "1px solid rgba(243,238,230,.1)" }}>
         {play && c.video.mp4 ? (
           <video src={c.video.mp4} poster={c.video.poster ?? undefined} controls autoPlay playsInline style={{ width: "100%", height: "100%", objectFit: "contain", background: "#000", display: "block" }} />
         ) : (
           <button onClick={() => (c.video.mp4 ? setPlay(true) : window.open(href, "_blank", "noopener"))} aria-label={`Play: ${who} highlight`} className="clip-btn" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", padding: 0, border: 0, cursor: "pointer", background: "transparent" }}>
-            {c.video.poster ? <img src={c.video.poster} alt="" loading="lazy" referrerPolicy="no-referrer" className="clip-img" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : null}
+            {c.video.poster && tall ? <img src={c.video.poster} alt="" aria-hidden="true" loading="lazy" referrerPolicy="no-referrer" style={{ position: "absolute", inset: -20, width: "calc(100% + 40px)", height: "calc(100% + 40px)", objectFit: "cover", filter: "blur(18px) brightness(.55)" }} /> : null}
+            {c.video.poster ? <img src={c.video.poster} alt="" loading="lazy" referrerPolicy="no-referrer" className="clip-img" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: tall ? "contain" : "cover" }} /> : null}
             <span aria-hidden="true" style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(10,9,12,.55) 0%, rgba(10,9,12,0) 30%, rgba(10,9,12,0) 52%, rgba(10,9,12,.92) 100%)" }} />
             <span style={{ position: "absolute", left: 14, top: 14, display: "flex", gap: 8, alignItems: "center" }}>
               {rank ? <span className="mono" style={{ width: 30, height: 30, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--gold)", color: "#0B0A0F", fontWeight: 700, fontSize: 14 }}>{rank}</span> : null}
@@ -37,7 +40,7 @@ export function ClipCard({ c, width = 380, rank }: { c: Clip; width?: number; ra
             <span className="clip-play" aria-hidden="true" style={{ position: "absolute", left: "50%", top: "46%", transform: "translate(-50%,-50%)", width: 68, height: 68, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(10,9,12,.55)", border: "1.5px solid rgba(217,184,120,.85)", backdropFilter: "blur(8px)" }}>
               <svg viewBox="0 0 24 24" width="26" height="26" fill="#D9B878"><path d="M8 5.5v13l11-6.5-11-6.5Z" /></svg>
             </span>
-            <span style={{ position: "absolute", left: 16, right: 16, bottom: 14, textAlign: "left", color: "var(--ink)", fontFamily: "inherit", fontWeight: 650, fontSize: tall ? 14 : 16, lineHeight: 1.3, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as any, overflow: "hidden", textShadow: "0 1px 12px rgba(0,0,0,.6)" }}>{c.text}</span>
+            <span style={{ position: "absolute", left: 16, right: 16, bottom: 14, textAlign: "left", color: "var(--ink)", fontFamily: "inherit", fontWeight: 650, fontSize: 16, lineHeight: 1.3, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as any, overflow: "hidden", textShadow: "0 1px 12px rgba(0,0,0,.6)" }}>{c.text}</span>
           </button>
         )}
       </div>
