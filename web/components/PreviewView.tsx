@@ -156,8 +156,8 @@ export default function PreviewView({ pv }: { pv: any }) {
         <article className="glass" style={{ padding: 26, borderRadius: 24, display: "flex", flexDirection: "column", gap: 12 }}>
           <span className="k gold">Since 1995</span>
           <div style={{ display: "flex", gap: 26 }}>
-            <div><div className="mono" style={{ fontSize: 34, color: "var(--gold)" }}>{f.history.all_time}</div><div className="mono muted" style={{ fontSize: 12 }}>all-time vs {opp}</div></div>
-            <div><div className="mono" style={{ fontSize: 34 }}>{f.history.at_home}</div><div className="mono muted" style={{ fontSize: 12 }}>at home</div></div>
+            <div><div className="mono" style={{ fontSize: 34, color: "var(--gold)", whiteSpace: "nowrap" }}>{f.history.all_time}</div><div className="mono muted" style={{ fontSize: 12 }}>all-time vs {opp}</div></div>
+            <div><div className="mono" style={{ fontSize: 34, whiteSpace: "nowrap" }}>{f.history.at_home}</div><div className="mono muted" style={{ fontSize: 12 }}>at home</div></div>
           </div>
           {f.history.last_meeting ? <div className="soft" style={{ fontSize: 15 }}>Last time: {f.history.last_meeting.result === "W" ? "won" : "lost"} {f.history.last_meeting.score}, {day(f.history.last_meeting.date)}</div> : null}
           {f.history.best_raptor_game ? (
