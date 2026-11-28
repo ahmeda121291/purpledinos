@@ -34,15 +34,18 @@ const Meter = ({ id, v, color }: { id: string; v: number; color: string }) => {
 export function FanCard({ r, handle, name, avatar }: { r: FanResult; handle: string; name?: string | null; avatar: string | null }) {
   const a = archetypeById(r.archetype);
   const c = compById(r.comp.id);
-  const long = a.name.length > 16;
+  const long = a.name.length > 18;
   return (
     <Frame label="Fan Diagnosis">
       <div style={{ display: "flex", gap: 40, alignItems: "stretch" }}>
         <div style={{ display: "flex", flexDirection: "column", width: 610 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-            {avatar
-              ? <img src={avatar} width={76} height={76} style={{ borderRadius: 38, border: `3px solid ${a.color}` }} alt="" />
-              : <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 76, height: 76, borderRadius: 38, border: `3px solid ${a.color}`, fontSize: 36, fontWeight: 800 }}>{handle.slice(0, 1).toUpperCase()}</div>}
+            <div style={{ display: "flex", position: "relative", width: 84, height: 84 }}>
+              {avatar
+                ? <img src={avatar} width={76} height={76} style={{ borderRadius: 38, border: `3px solid ${a.color}` }} alt="" />
+                : <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 76, height: 76, borderRadius: 38, border: `3px solid ${a.color}`, fontSize: 36, fontWeight: 800 }}>{handle.slice(0, 1).toUpperCase()}</div>}
+              <div style={{ display: "flex", position: "absolute", right: -4, bottom: -2, width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", background: "#15121C", border: `2px solid ${a.color}`, fontSize: 22 }}>{a.emoji}</div>
+            </div>
             <div style={{ display: "flex", flexDirection: "column" }}>
               <span style={{ fontFamily: MONO, fontSize: 24, color: GOLD }}>@{handle}</span>
               {name ? <span style={{ fontSize: 20, color: SOFT, maxWidth: 480, overflow: "hidden", whiteSpace: "nowrap" }}>{name}</span> : null}
@@ -50,7 +53,7 @@ export function FanCard({ r, handle, name, avatar }: { r: FanResult; handle: str
           </div>
           <div style={{ display: "flex", marginTop: 26 }}><K size={16} color={MUTED}>The Lab&apos;s diagnosis</K></div>
           <div style={{ display: "flex", marginTop: 6, fontSize: long ? 56 : 66, fontWeight: 800, letterSpacing: -2.5, lineHeight: 1.02, color: a.color }}>
-            {`${a.name} ${a.emoji}`}
+            {a.name}
           </div>
           {r.trait ? <div style={{ display: "flex", marginTop: 6 }}><Serif size={30}>{r.trait}</Serif></div> : null}
           <div style={{ display: "flex", marginTop: 20, fontSize: r.headline.length > 70 ? 28 : 32, fontWeight: 600, lineHeight: 1.2, letterSpacing: -0.5, color: INK }}>
