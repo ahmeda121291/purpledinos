@@ -44,10 +44,16 @@ export async function getCard(type: CardType): Promise<Card> {
       const out = inj.filter((i) => /out/i.test(i.status)).map((i) => i.name);
       const data = { opponent: next.opponent, isHome: next.isHome, when: `${day(next.tipISO)} · ${time(next.tipISO)} ET`, venue: next.venue, l10, out };
       const pvDate = new Date(next.tipISO).toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
-      const { data: pv } = await db.from("v_previews").select("content").eq("game_date", pvDate).maybeSingle();
+      const { data: pv } = await db.from("v_previews").select("content, picks").eq("game_date", pvDate).maybeSingle();
       const one = (pv as any)?.content?.one_number;
+      if (pv && one) {
+        (data as any).preview = {
+          date: pvDate, headline: (pv as any).content.headline, one: { big: one.big, label: one.label },
+          picks: (((pv as any).picks as any[]) ?? []).map((p) => ({ big: p.line == null ? (p.call === "yes" ? "YES" : "NO") : `${p.call === "over" ? "OVER" : "UNDER"} ${p.line}`, label: p.label })),
+        };
+      }
       const caption = one
-        ? `GAME DAY 🦖 Raps ${next.isHome ? "vs" : "at"} ${next.opponent}, ${time(next.tipISO)} ET. The one number: ${one.big} (${String(one.label).toLowerCase()}).${out.length ? ` Out: ${out.slice(0, 3).join(", ")}.` : ""}`
+        ? `${(pv as any).content.headline} 🦖 Raps ${next.isHome ? "vs" : "at"} ${next.opponent}, ${time(next.tipISO)} ET.`
         : `GAME DAY 🦖 Raps ${next.isHome ? "vs" : "at"} ${next.opponent}, ${time(next.tipISO)} ET.${l10 ? ` Last 10: ${fmt.signed(l10.net)} net rating.` : ""}${out.length ? ` Out: ${out.slice(0, 3).join(", ")}.` : ""} Let's get it.`;
       return { type, caption, data };
     }

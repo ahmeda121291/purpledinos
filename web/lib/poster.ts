@@ -24,9 +24,10 @@ type Candidate = { type: CardType; key: string; check?: (card: any) => string | 
 
 // X charges $0.20 for a post with a link (vs $0.015), so only one link reply a day,
 // on the post most likely to get clicks. Every card already shows purpledinos.ca.
-const LINK_PRIORITY: Partial<Record<CardType, number>> = { gradesopen: 1, growth: 2, tracker: 2, record: 3, reveal: 4 };
+const LINK_PRIORITY: Partial<Record<CardType, number>> = { gameday: 1, gradesopen: 1, growth: 2, tracker: 2, record: 3, reveal: 4 };
 function linkReply(type: CardType, card: any): string | null {
   switch (type) {
+    case "gameday": return card.data?.preview ? `The full preview: the one number, the Lab's three calls, and 30 years of history 👇\n${utm(`/preview/${card.data.preview.date}`, "preview")}` : null;
     case "gradesopen": return `Grade every Raptor here. Results drop tomorrow at noon 👇\n${utm("/grades", "gradesopen")}`;
     case "record": return `${card.data.lead.full_name}'s full Raptors résumé 👇\n${utm(playerHref(card.data.lead.full_name), "record")}`;
     case "tracker": return `Every Raptors season ranked, any stat 👇\n${utm("/stats-lab?tab=best", "tracker")}`;
@@ -43,7 +44,8 @@ async function budget(db: any) {
   return Number(data?.value ?? 20) || 20;
 }
 async function linkUsedToday(db: any, date: string) {
-  const { data } = await db.from("x_posts").select("id").gte("created_at", `${date}T05:00:00Z`).eq("payload->>linked", "true").limit(1);
+  // The preview link on the Game Day post has its own allowance; this counts everything else.
+  const { data } = await db.from("x_posts").select("id").gte("created_at", `${date}T05:00:00Z`).eq("payload->>linked", "true").neq("post_type", "gameday").limit(1);
   return Boolean(data?.length);
 }
 
@@ -163,7 +165,7 @@ export async function runPoster(db: any, origin: string) {
   const linkFree = !tight && !(await linkUsedToday(db, t.date));
   // On game days the one link is saved for Grades Are Open; other days the first eligible post gets it.
   const gameWindow = gameToday || Boolean(fin) || cands.some((c) => c.type === "gradesopen");
-  const allowLink = (type: CardType) => linkFree && Boolean(LINK_PRIORITY[type]) && (type === "gradesopen" || !gameWindow);
+  const allowLink = (type: CardType) => type === "gameday" ? !tight : linkFree && Boolean(LINK_PRIORITY[type]) && (type === "gradesopen" || !gameWindow);
 
   // One post per run, in priority order, so the feed never gets dumped all at once.
   for (const c of cands) {

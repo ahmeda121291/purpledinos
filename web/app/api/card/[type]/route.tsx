@@ -14,6 +14,38 @@ function Empty({ type }: { type: CardType }) {
 function render(type: CardType, d: any) {
   switch (type) {
     case "gameday":
+      if (d.preview) return (
+        <Frame label="Game Day · Preview">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "stretch", gap: 44 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12, width: 560 }}>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 18 }}>
+                <span style={{ fontWeight: 800, fontSize: 76, letterSpacing: -3, lineHeight: 0.9 }}>Raptors</span>
+                <Serif size={56}>{d.isHome ? "vs" : "at"} {d.opponent}</Serif>
+              </div>
+              <div style={{ display: "flex", fontSize: 24, color: SOFT }}>{d.when}{d.venue ? ` · ${d.venue}` : ""}</div>
+              <div style={{ display: "flex", fontWeight: 800, fontSize: 44, lineHeight: 1.08, letterSpacing: -1.5, marginTop: 18 }}>{d.preview.headline}</div>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 16, width: 420 }}>
+              <div style={{ display: "flex", flexDirection: "column", padding: "22px 26px", borderRadius: 24, border: "1.5px solid rgba(217,184,120,.45)", background: "rgba(217,184,120,.07)" }}>
+                <K size={15}>The one number</K>
+                <div style={{ display: "flex", alignItems: "baseline", gap: 16, marginTop: 6 }}>
+                  <span style={{ fontFamily: MONO, fontSize: 84, lineHeight: 1, color: GOLD }}>{d.preview.one.big}</span>
+                  <span style={{ display: "flex", fontSize: 22, fontWeight: 700, maxWidth: 200, lineHeight: 1.15 }}>{d.preview.one.label}</span>
+                </div>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "18px 26px", borderRadius: 24, border: "1.5px solid rgba(243,238,230,.14)", background: "rgba(30,26,40,.7)" }}>
+                <K size={14} color={MUTED}>The Lab&apos;s calls</K>
+                {(d.preview.picks as any[]).slice(0, 3).map((p) => (
+                  <div key={p.label} style={{ display: "flex", justifyContent: "space-between", fontSize: 21 }}>
+                    <span style={{ color: SOFT }}>{p.label}</span>
+                    <span style={{ fontFamily: MONO, color: GOLD }}>{p.big}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </Frame>
+      );
       return (
         <Frame label="Game Day">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 40 }}>

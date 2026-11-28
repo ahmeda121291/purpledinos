@@ -81,6 +81,17 @@ export async function buildFacts(db: any) {
     tov: r1(avg(side("TOR", "TOV"))), reb: r1(avg(side("TOR", "REB"))),
     opp_fg3a_allowed: r1(avg(side("OPP", "FG3A"))), opp_fg3m_allowed: r1(avg(side("OPP", "FG3M"))), opp_oreb_allowed: r1(avg(side("OPP", "OREB"))), opp_fta_allowed: r1(avg(side("OPP", "FTA"))),
   };
+  // The team's mood, so the voice matches the vibe.
+  const recent = ((gms as any[]) ?? []).filter((g) => g.wl).sort((a, b) => b.game_date.localeCompare(a.game_date));
+  let streak = 0; for (const g of recent) { if (g.wl === recent[0]?.wl) streak++; else break; }
+  const l10w = recent.slice(0, 10).filter((g) => g.wl === "W").length;
+  const lastG = recent[0];
+  const mood = !lastG ? "mixed"
+    : lastG.wl === "L" && streak >= 3 ? "skid"
+    : lastG.wl === "W" && (streak >= 3 || l10w >= 7) ? "rolling"
+    : l10w <= 3 && lastG.wl === "W" ? "glimmer"
+    : l10w <= 3 ? "slump" : "mixed";
+  const vibe = { mood, streak: `${streak}${lastG?.wl ?? ""}`, last10: `${l10w}-${Math.min(10, recent.length) - l10w}`, last_game: lastG ? { result: lastG.wl, score: `${lastG.team_pts}-${lastG.opp_pts}`, margin: Number(lastG.team_pts) - Number(lastG.opp_pts) } : null };
   const { data: pulse } = await db.rpc("season_pulse");
   const form = Object.fromEntries(((pulse as any[]) ?? []).map((p) => [p.span, { record: `${p.wins}-${p.games - p.wins}`, net: p.net, ortg: p.ortg, drtg: p.drtg, ts_pct: p.ts_pct, tov_pct: p.tov_pct }]));
 
@@ -142,6 +153,7 @@ export async function buildFacts(db: any) {
   ];
 
   const facts = {
+    vibe,
     game: { date, tip: next.tipISO, opponent: next.opponent, opponent_abbr: oppNba, home: next.isHome, venue: next.venue ?? null, tv: next.tv ?? null },
     espn_win_probability_raptors: torWin, raptors: { ...tor, form }, opponent: opp, league_per_game: lg, pressure, last5, season_series: { summary: series?.summary ?? null, games: seriesGames },
     injuries, players, history, milestones, room, candidates,
@@ -150,16 +162,24 @@ export async function buildFacts(db: any) {
 }
 
 /* ---------------- writing ---------------- */
-const VOICE = `You write game previews for Purple Dinos, an independent Toronto Raptors fan site ("Made in the 6ix"). Voice: sharp, warm, a little cheeky, written by a fan who reads box scores. Short sentences. No clichés like "buckle up". No betting language, odds or spreads.
+const VOICE = `You write game previews for Purple Dinos, an independent Toronto Raptors fan site ("Made in the 6ix", "here since the purple days"). You are a lifelong fan who reads box scores: loyal, funny, honest. Short sentences. No clichés ("buckle up", "statement game", "all eyes on"). No betting language, odds or spreads.
+
+Match the team's mood (FACTS.vibe.mood). The headline and dek must FEEL like that mood:
+- rolling: swagger and fun. They're good right now; enjoy it.
+- glimmer: one good night after a rough stretch. Cautious hope, self-aware, don't oversell it.
+- slump: honest frustration with gallows humour. Don't sugarcoat, don't give up on them.
+- skid: they keep losing. Name it. Dry, a little pained, still showing up.
+- mixed: wry and curious.
+Headline: max 9 words, reads like a sharp fan tweet, not a wire story. Never the "Team hosts Team with X out" formula. Examples of the register (do not copy): "One blowout doesn't fix November." / "Denver again. We remember the last one." / "Stop the bleeding, fellas." / "Scottie's cooking. Feed him."
 
 Hard rules:
 - Every number you write must appear in FACTS. Never estimate, round differently, or invent a stat, streak, record or quote.
 - Don't quote the writers in "room"; paraphrase in your own words and credit them by name.
 - The one number must be one of FACTS.pressure (use its id) and "big" must be a number from that entry.
-- Picks: choose exactly 3 different ids from FACTS.candidates. "call" is "over" or "under" for lines, "yes" or "no" for result/reb. Make real calls, not safe ones.
+- Picks: choose exactly 3 different ids from FACTS.candidates. "call" is "over" or "under" for lines, "yes" or "no" for result/reb. Make real calls, not safe ones, and keep the "why" consistent with the call.
 Return only JSON.`;
 
-const SHAPE = `{"headline":"<= 70 chars","dek":"one sentence","one_number":{"pressure_id":"","big":"","label":"<= 6 words","why":"1-2 sentences"},"sections":[{"title":"Where they're at","body":"2-3 sentences"},{"title":"The matchup","body":"2-3 sentences"},{"title":"History says","body":"2 sentences"}],"room":"1-2 sentences or empty string","picks":[{"id":"","call":"","text":"<= 60 chars","why":"1 sentence"}]}`;
+const SHAPE = `{"headline":"<= 9 words, mood-matched","dek":"one sentence","one_number":{"pressure_id":"","big":"","label":"<= 6 words","why":"1-2 sentences"},"sections":[{"title":"Where they're at","body":"2-3 sentences"},{"title":"The matchup","body":"2-3 sentences"},{"title":"History says","body":"2 sentences"}],"room":"1-2 sentences or empty string","picks":[{"id":"","call":"","text":"<= 60 chars","why":"1 sentence"}]}`;
 
 async function callClaude(facts: any) {
   const key = process.env.ANTHROPIC_API_KEY;
