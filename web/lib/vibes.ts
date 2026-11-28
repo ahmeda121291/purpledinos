@@ -41,7 +41,9 @@ async function context(db: any) {
   let streak = 0; for (const x of g) { if (x.wl === g[0]?.wl) streak++; else break; }
   const { data: season } = await db.from("seasons").select("season_id, wins, losses").order("season_id", { ascending: false }).limit(1).maybeSingle();
   const { data: prev } = await db.from("vibe_checks").select("check_date, score, label").order("check_date", { ascending: false }).limit(3);
+  const { data: box } = g[0] ? await db.from("v_player_games").select("full_name, pts, reb, ast, game_date").eq("game_date", g[0].game_date).order("pts", { ascending: false }).limit(5) : { data: [] };
   return {
+    last_game_box: ((box as any[]) ?? []).map((b) => `${b.full_name} ${b.pts} pts, ${b.reb} reb, ${b.ast} ast`),
     record: season ? `${season.wins}-${season.losses}` : null,
     last_game: g[0] ? { date: g[0].game_date, result: g[0].wl, score: `${g[0].team_pts}-${g[0].opp_pts}`, vs: g[0].opponent_abbr, home: g[0].is_home } : null,
     streak: g[0] ? `${streak}${g[0].wl}` : null,
@@ -62,6 +64,7 @@ Write:
 - themes: exactly 3, each {title: max 5 words, take: max 18 words}, the main conversations, described in your words.
 - hot: the Raptor getting the most love {name, why: max 10 words}. cold: the Raptor (or coach/front office) taking the most heat {name, why: max 10 words}. null if there isn't a clear one.
 - words: 3 single words that sum up the timeline.
+Facts: stats and results must come from CONTEXT or be repeated across several posts. Don't name opposing players unless CONTEXT does. When unsure of a fact, describe the feeling instead.
 Rules: never quote or name ordinary fans, never use handles, paraphrase only. No profanity. Players, coaches and executives can be named. Canadian spelling.
 Publish by calling write_vibes exactly once.`;
 
@@ -98,6 +101,12 @@ async function callClaude(model: string, user: string) {
   return JSON.parse(text.slice(i, j + 1));
 }
 
+// One whole emoji, including joined sequences like 😮‍💨.
+const firstGrapheme = (s: any) => { const it = new Intl.Segmenter("en", { granularity: "grapheme" }).segment(String(s ?? "").trim())[Symbol.iterator]().next(); return it.done ? "" : it.value.segment; };
+// Drop any sentence with a number that isn't in the material.
+const numbersOk = (text: string, ok: Set<string>) => (text.match(/\d+(?:\.\d+)?/g) ?? []).every((n) => ok.has(String(Number(n))));
+const keep = (text: string, ok: Set<string>) => text.split(/(?<=[.!?…])\s+/).filter((x) => numbersOk(x, ok)).join(" ").trim();
+
 export async function runVibes(db: any, opts: { force?: boolean } = {}) {
   const now = et(Date.now());
   if (!opts.force) {
@@ -119,14 +128,16 @@ export async function runVibes(db: any, opts: { force?: boolean } = {}) {
   try { raw = await callClaude(preferred, user); }
   catch (e: any) { if (preferred === FALLBACK_MODEL) throw e; model = FALLBACK_MODEL; raw = await callClaude(FALLBACK_MODEL, user); }
 
-  const pair = (x: any) => (x?.name && !PROFANE.test(x.name) ? { name: String(x.name).slice(0, 40), why: tidy(x.why, 12) } : null);
+  const ok = new Set<string>(); for (const m of user.match(/\d+(?:\.\d+)?/g) ?? []) ok.add(String(Number(m)));
+  for (let i = 0; i <= 10; i++) ok.add(String(i));
+  const pair = (x: any) => (x?.name && !PROFANE.test(x.name) ? { name: String(x.name).slice(0, 40), why: keep(tidy(x.why, 12), ok) } : null);
   const row = {
     check_date: now.date,
     score: Math.max(0, Math.min(100, Math.round(Number(raw.score) || 50))),
     label: tidy(raw.label, 5) || "Shrugging",
-    emoji: [...String(raw.emoji ?? "🦖")].slice(0, 2).join("") || "🦖",
-    summary: tidy(raw.summary, 45),
-    themes: ((raw.themes as any[]) ?? []).slice(0, 3).map((t) => ({ title: tidy(t.title, 6), take: tidy(t.take, 22) })).filter((t) => t.title && t.take),
+    emoji: firstGrapheme(raw.emoji) || "🦖",
+    summary: keep(tidy(raw.summary, 45), ok),
+    themes: ((raw.themes as any[]) ?? []).slice(0, 3).map((t) => ({ title: tidy(t.title, 6), take: keep(tidy(t.take, 22), ok) })).filter((t) => t.title && t.take),
     hot: pair(raw.hot), cold: pair(raw.cold),
     words: ((raw.words as any[]) ?? []).map((x) => tidy(x, 1).replace(/[^\p{L}'-]/gu, "")).filter(Boolean).slice(0, 3),
     sample: { fans: fans.length, writers: w.length },
