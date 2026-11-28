@@ -11,10 +11,19 @@ const day = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("en-CA"
 export default function GradesView({ g, history, latestId, jerseys = {}, clips = [], preview = null }: { g: any; history: any[]; latestId: string; jerseys?: Record<string, string>; clips?: Clip[]; preview?: any }) {
   const game = g.game;
   const open = game.game_id === latestId;
+  const ld = {
+    "@context": "https://schema.org", "@type": "SportsEvent",
+    name: game.is_home ? `${teamName(game.opponent_abbr)} at Toronto Raptors` : `Toronto Raptors at ${teamName(game.opponent_abbr)}`,
+    startDate: game.game_date, sport: "Basketball",
+    description: `Final: Raptors ${game.team_pts}, ${teamName(game.opponent_abbr)} ${game.opp_pts}.`,
+    homeTeam: { "@type": "SportsTeam", name: game.is_home ? "Toronto Raptors" : teamName(game.opponent_abbr) },
+    awayTeam: { "@type": "SportsTeam", name: game.is_home ? teamName(game.opponent_abbr) : "Toronto Raptors" },
+  };
   const shareText = `Grading the Raptors ${game.is_home ? "vs" : "at"} ${teamName(game.opponent_abbr)} on @PurpleDinosTO 🦖 What did you give them?`;
   const shareUrl = `https://purpledinos.ca/grades/${game.game_id}`;
   return (
     <div style={{ overflow: "hidden" }}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <Header active="grades" />
       <main className="wrap" style={{ paddingTop: 64 }}>
         <div className="k gold rise" style={{ marginBottom: 14 }}>Jurassic Park Grades · {open ? "Voting open" : "Final grades"}</div>

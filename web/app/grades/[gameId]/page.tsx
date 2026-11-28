@@ -14,7 +14,10 @@ export async function generateMetadata({ params }: { params: Promise<{ gameId: s
   const g = await getLatestGrades(gameId);
   if (!g) return {};
   const t = `Raptors ${g.game.team_pts}–${g.game.opp_pts} ${g.game.is_home ? "vs" : "at"} ${teamName(g.game.opponent_abbr)} · Jurassic Park Grades`;
-  return { title: `${t} · Purple Dinos`, description: "Fan grades vs the numbers for every Raptor in this game.", alternates: { canonical: `/grades/${gameId}` } };
+  const top = [...(g.rows as any[])].sort((a, b) => Number(b.game_score ?? 0) - Number(a.game_score ?? 0)).slice(0, 2)
+    .map((r) => `${r.full_name} ${r.pts} pts, ${r.reb} reb, ${r.ast} ast (${r.lab})`).join("; ");
+  const description = `Every Raptor graded: ${top}. Lab grades from the numbers next to the fan consensus.`;
+  return { title: `${t} · Purple Dinos`, description, alternates: { canonical: `/grades/${gameId}` }, openGraph: { title: t, description }, twitter: { card: "summary_large_image", title: t, description } };
 }
 
 export default async function GradesGame({ params }: { params: Promise<{ gameId: string }> }) {

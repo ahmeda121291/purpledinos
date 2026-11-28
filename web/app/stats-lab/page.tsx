@@ -8,7 +8,7 @@ import { db } from "@/lib/supabase";
 import { fmt, getCurrentSeason, getSeasonPulse } from "@/lib/data";
 
 export const revalidate = 600;
-export const metadata: Metadata = { title: "Stats Lab · Purple Dinos", description: "Raptors lineups, efficiency and franchise history, ranked against every season since 1995." };
+export const metadata: Metadata = { title: "Stats Lab · Purple Dinos", description: "Raptors lineups, efficiency and franchise history, ranked against every season since 1995.", alternates: { canonical: "/stats-lab" } };
 
 export default async function StatsLab() {
   const [season, pulse, seasonRows] = await Promise.all([

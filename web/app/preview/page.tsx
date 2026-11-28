@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: "Game preview · Purple Dinos",
   description: "The next Raptors game, previewed from the numbers: the one stat that decides it, recent form, history since 1995, and three calls we grade ourselves on.",
   alternates: { canonical: "/preview" },
+  openGraph: { images: [{ url: "/api/card/gameday", width: 1200, height: 675 }] },
 };
 
 export default async function Preview() {

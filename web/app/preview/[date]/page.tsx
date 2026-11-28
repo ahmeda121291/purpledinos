@@ -15,7 +15,11 @@ async function load(date: string) {
 export async function generateMetadata({ params }: { params: Promise<{ date: string }> }): Promise<Metadata> {
   const pv = await load((await params).date);
   if (!pv) return { title: "Game preview · Purple Dinos" };
-  return { title: `Raptors ${pv.is_home ? "vs" : "at"} ${pv.opponent} preview · Purple Dinos`, description: pv.content?.dek ?? pv.content?.headline, alternates: { canonical: `/preview/${pv.game_date}` } };
+  const title = `Raptors ${pv.is_home ? "vs" : "at"} ${pv.opponent} preview: ${pv.content?.headline ?? ""}`.trim();
+  const description = pv.content?.dek ?? pv.content?.headline;
+  const upcoming = Date.parse(pv.tip) > Date.now() - 3 * 3600000;
+  const images = upcoming ? [{ url: "/api/card/gameday", width: 1200, height: 675 }] : undefined;
+  return { title: `${title} · Purple Dinos`, description, alternates: { canonical: `/preview/${pv.game_date}` }, openGraph: { title, description, type: "article", ...(images ? { images } : {}) }, twitter: { card: "summary_large_image", title, description, ...(images ? { images: images.map((i) => i.url) } : {}) } };
 }
 
 export default async function PreviewDate({ params }: { params: Promise<{ date: string }> }) {

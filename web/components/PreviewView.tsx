@@ -58,8 +58,18 @@ export default function PreviewView({ pv }: { pv: any }) {
   const upcoming = Date.parse(g.tip) > Date.now();
   const inj = (f.injuries as any[]) ?? [];
 
+  const ld = {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "Article", headline: c.headline, description: c.dek, datePublished: pv.updated_at, dateModified: pv.updated_at, inLanguage: "en-CA", author: { "@type": "Organization", name: "Purple Dinos", url: "https://purpledinos.ca" }, publisher: { "@id": "https://purpledinos.ca/#org" }, mainEntityOfPage: `https://purpledinos.ca/preview/${pv.game_date}`, about: { "@id": "#game" } },
+      { "@type": "SportsEvent", "@id": "#game", name: `${g.home ? `${opp} at Raptors` : `Raptors at ${opp}`}`, startDate: g.tip, sport: "Basketball", eventStatus: "https://schema.org/EventScheduled",
+        location: g.venue ? { "@type": "Place", name: g.venue } : undefined,
+        homeTeam: { "@type": "SportsTeam", name: g.home ? "Toronto Raptors" : opp }, awayTeam: { "@type": "SportsTeam", name: g.home ? opp : "Toronto Raptors" } },
+    ],
+  };
   return (
     <main className="wrap" style={{ paddingTop: 64, position: "relative" }}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <div aria-hidden="true" className="drift" style={{ position: "absolute", left: -240, top: -200, width: 680, height: 680, borderRadius: "50%", background: "radial-gradient(circle, rgba(107,63,212,.34), rgba(107,63,212,0) 65%)", pointerEvents: "none" }} />
       <div style={{ position: "relative" }}>
         <div className="k gold rise" style={{ marginBottom: 14 }}>Game preview · {when(g.tip)} ET{g.venue ? ` · ${g.venue}` : ""}{g.tv ? ` · ${g.tv}` : ""}</div>
