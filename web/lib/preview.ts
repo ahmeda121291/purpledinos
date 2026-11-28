@@ -177,9 +177,25 @@ Hard rules:
 - Don't quote the writers in "room"; paraphrase in your own words and credit them by name.
 - The one number must be one of FACTS.pressure (use its id) and "big" must be a number from that entry.
 - Picks: choose exactly 3 different ids from FACTS.candidates. "call" is "over" or "under" for lines, "yes" or "no" for result/reb. Make real calls, not safe ones, and keep the "why" consistent with the call.
-Return only JSON.`;
+Publish with the write_preview tool.`;
 
-const SHAPE = `{"headline":"<= 9 words, mood-matched","dek":"one sentence","one_number":{"pressure_id":"","big":"","label":"<= 6 words","why":"1-2 sentences"},"sections":[{"title":"Where they're at","body":"2-3 sentences"},{"title":"The matchup","body":"2-3 sentences"},{"title":"History says","body":"2 sentences"}],"room":"1-2 sentences or empty string","picks":[{"id":"","call":"","text":"<= 60 chars","why":"1 sentence"}]}`;
+// Structured output via a forced tool call: the reply always arrives as parsed JSON.
+const TOOL = {
+  name: "write_preview",
+  description: "Publish the game preview.",
+  input_schema: {
+    type: "object",
+    properties: {
+      headline: { type: "string", description: "Max 9 words, mood-matched, like a sharp fan tweet." },
+      dek: { type: "string" },
+      one_number: { type: "object", properties: { pressure_id: { type: "string" }, big: { type: "string" }, label: { type: "string" }, why: { type: "string" } }, required: ["pressure_id", "big", "label", "why"] },
+      sections: { type: "array", items: { type: "object", properties: { title: { type: "string" }, body: { type: "string" } }, required: ["title", "body"] } },
+      room: { type: "string" },
+      picks: { type: "array", items: { type: "object", properties: { id: { type: "string" }, call: { type: "string", enum: ["over", "under", "yes", "no"] }, text: { type: "string" }, why: { type: "string" } }, required: ["id", "call", "text", "why"] } },
+    },
+    required: ["headline", "dek", "one_number", "sections", "room", "picks"],
+  },
+};
 
 async function callClaude(facts: any) {
   const key = process.env.ANTHROPIC_API_KEY;
@@ -188,17 +204,15 @@ async function callClaude(facts: any) {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
-      model: MODEL, max_tokens: 6000, system: VOICE,
-      messages: [{ role: "user", content: `FACTS:\n${JSON.stringify(facts)}\n\nWrite tonight's preview as JSON in exactly this shape:\n${SHAPE}` }],
+      model: MODEL, max_tokens: 6000, system: VOICE, tools: [TOOL], tool_choice: { type: "tool", name: TOOL.name },
+      messages: [{ role: "user", content: `FACTS:\n${JSON.stringify(facts)}\n\nWrite the preview for the next game and publish it with write_preview. Sections, in order: "Where they're at" (2-3 sentences), "The matchup" (2-3 sentences), "History says" (2 sentences). "room" is 1-2 sentences, or empty if FACTS.room is empty.` }],
     }),
   });
   const body: any = await res.json();
   if (!res.ok) throw new Error(`Claude ${res.status}: ${JSON.stringify(body).slice(0, 300)}`);
-  const text = (body.content ?? []).filter((c: any) => c.type === "text").map((c: any) => c.text ?? "").join("");
-  const start = text.indexOf("{"), end = text.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new Error(`no JSON in reply (stop: ${body.stop_reason}): ${text.slice(0, 200)}`);
-  try { return JSON.parse(text.slice(start, end + 1)); }
-  catch (e: any) { throw new Error(`bad JSON (stop: ${body.stop_reason}): ${e?.message}: ${text.slice(0, 160)}`); }
+  const call = (body.content ?? []).find((c: any) => c.type === "tool_use");
+  if (!call?.input) throw new Error(`no tool output (stop: ${body.stop_reason})`);
+  return call.input;
 }
 
 // Keep only sentences whose numbers all appear in the facts.
