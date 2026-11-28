@@ -270,6 +270,49 @@ function render(type: CardType, d: any) {
           </div>
         </Frame>
       );
+    case "vibes": {
+      const c = d.score >= 70 ? GOLD : d.score >= 45 ? LILAC : d.score >= 25 ? "#8C8CB8" : "#6E7390";
+      const day = new Date(`${d.check_date}T12:00:00`).toLocaleDateString("en-CA", { weekday: "long", month: "short", day: "numeric" });
+      return (
+        <Frame label={`Vibe Check · ${day}`}>
+          <div style={{ display: "flex", gap: 52, alignItems: "center" }}>
+            <div style={{ display: "flex", flexDirection: "column", width: 520 }}>
+              <K size={18}>Raptors Twitter</K>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 12, marginTop: 4 }}>
+                <span style={{ fontFamily: MONO, fontSize: 168, lineHeight: 0.95, color: c }}>{d.score}</span>
+                <span style={{ fontFamily: MONO, fontSize: 34, color: MUTED }}>/100</span>
+              </div>
+              {d.delta ? <div style={{ display: "flex", fontFamily: MONO, fontSize: 20, color: d.delta > 0 ? GOLD : LILAC, letterSpacing: 1.5 }}>{d.delta > 0 ? "▲" : "▼"} {Math.abs(d.delta)} FROM YESTERDAY</div> : null}
+              <div style={{ display: "flex", fontSize: d.label.length > 20 ? 50 : 60, fontWeight: 800, letterSpacing: -2.5, lineHeight: 1, marginTop: 18 }}>{`${d.label} ${d.emoji ?? ""}`}</div>
+              <div style={{ display: "flex", flexDirection: "column", marginTop: 24, gap: 8 }}>
+                <div style={{ display: "flex", position: "relative", height: 12, borderRadius: 6, background: "rgba(243,238,230,.09)" }}>
+                  <div style={{ display: "flex", width: `${Math.max(3, d.score)}%`, height: 12, borderRadius: 6, background: `linear-gradient(90deg, #3B2A7A, ${PURPLE}, ${c})` }} />
+                  <div style={{ display: "flex", position: "absolute", left: `${Math.min(96, Math.max(0, d.score - 2))}%`, top: -6, width: 24, height: 24, borderRadius: 12, background: INK, border: `4px solid ${c}` }} />
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 14, letterSpacing: 1.5, color: MUTED }}><span>LOTTERY TABS OPEN</span><span>PARADE ON BAY ST.</span></div>
+              </div>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 14 }}>
+              {(d.themes ?? []).slice(0, 3).map((t: any, i: number) => (
+                <div key={i} style={{ display: "flex", gap: 14, paddingTop: i ? 14 : 0, borderTop: i ? "1px solid rgba(243,238,230,.12)" : "none" }}>
+                  <Serif size={32}>{i + 1}</Serif>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                    <span style={{ fontSize: 23, fontWeight: 800 }}>{t.title}</span>
+                    <span style={{ fontSize: 18, color: SOFT, lineHeight: 1.3 }}>{t.take}</span>
+                  </div>
+                </div>
+              ))}
+              {d.hot || d.cold ? (
+                <div style={{ display: "flex", gap: 12, marginTop: 6 }}>
+                  {d.hot ? <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: "12px 16px", borderRadius: 16, border: "1.5px solid rgba(217,184,120,.45)", background: "rgba(217,184,120,.08)" }}><K size={13}>🔥 Getting the love</K><span style={{ fontSize: 22, fontWeight: 800, marginTop: 4 }}>{d.hot.name}</span></div> : null}
+                  {d.cold ? <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: "12px 16px", borderRadius: 16, border: "1.5px solid rgba(185,164,240,.45)", background: "rgba(107,63,212,.12)" }}><K size={13} color={LILAC}>🧊 Taking the heat</K><span style={{ fontSize: 22, fontWeight: 800, marginTop: 4 }}>{d.cold.name}</span></div> : null}
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </Frame>
+      );
+    }
     case "legends":
       return (
         <Frame label="Same Age, Same Jersey">

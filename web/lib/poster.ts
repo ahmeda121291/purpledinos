@@ -135,6 +135,9 @@ export async function runPoster(db: any, origin: string) {
       cands.push({ type: "grades", key: `grades:${lg.game_id}` });
   }
 
+  // Vibe Check: once today's reading exists (10:30), from 11.
+  if (t.hour >= 11) cands.push({ type: "vibes", key: `vibes:${t.date}` });
+
   if (t.hour >= 14) {
     const { count } = await db.from("x_posts").select("id", { count: "exact", head: true }).eq("post_type", "record").gte("created_at", `${t.date}T00:00:00-05:00`);
     if (!count) cands.push({

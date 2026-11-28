@@ -5,7 +5,7 @@ import { getInjuries, getNextGame } from "./feeds";
 import { teamName } from "./teams";
 import { timeMachine, tracker, growth, trivia, triviaReveal } from "./social";
 
-export const CARD_TYPES = ["gameday", "final", "gradesopen", "grades", "record", "onthisday", "report", "lineup", "legends", "timemachine", "tracker", "growth", "trivia", "reveal"] as const;
+export const CARD_TYPES = ["gameday", "final", "gradesopen", "grades", "record", "onthisday", "report", "lineup", "legends", "timemachine", "tracker", "growth", "trivia", "reveal", "vibes"] as const;
 export type CardType = (typeof CARD_TYPES)[number];
 
 export const CARD_META: Record<CardType, { name: string; when: string }> = {
@@ -23,6 +23,7 @@ export const CARD_META: Record<CardType, { name: string; when: string }> = {
   growth: { name: "Growth Chart", when: "Thursdays (alternating)" },
   trivia: { name: "Raptors Trivia poll", when: "Saturdays" },
   reveal: { name: "Trivia answer", when: "Sundays" },
+  vibes: { name: "Vibe Check", when: "Daily, 11 AM" },
 };
 
 const tz = "America/Toronto";
@@ -102,6 +103,17 @@ export async function getCard(type: CardType): Promise<Card> {
       const r = rows[0];
       const caption = `RECORD WATCH 👀 ${r.full_name} is ${fmt.int(r.gap)} ${r.category} from passing ${r.next_name} for #${Number(r.rank_now) - 1} on the Raptors' all-time list.`;
       return { type, caption, data: { lead: r, rest: rows.slice(1) } };
+    }
+    case "vibes": {
+      const today = new Date().toLocaleDateString("en-CA", { timeZone: tz });
+      const { data: rows } = await db.from("v_vibes").select("*").order("check_date", { ascending: false }).limit(2);
+      const v: any = rows?.[0];
+      if (!v || v.check_date !== today) return null;
+      const prev: any = rows?.[1];
+      const delta = prev ? v.score - prev.score : 0;
+      const move = delta ? ` (${delta > 0 ? "▲" : "▼"} ${Math.abs(delta)} from yesterday)` : "";
+      const caption = `Raptors Twitter Vibe Check: ${v.score}/100${move}\n\n${v.label} ${v.emoji}`;
+      return { type, caption, data: { ...v, delta, prevScore: prev?.score ?? null } };
     }
     case "onthisday": {
       const o = await getOnThisDay();
