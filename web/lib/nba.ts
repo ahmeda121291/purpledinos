@@ -24,23 +24,24 @@ export function proxyUrl() {
   if (u.hostname.includes("dataimpulse") && !user.includes("__cr")) u.username = encodeURIComponent(`${user}__cr.us,ca`);
   return u.toString();
 }
-let agent: ProxyAgent | undefined;
+// A fresh agent per attempt means a fresh connection, and with a rotating proxy a fresh
+// exit IP, so one stalled IP can't sink every retry.
 function dispatcher() {
-  agent ??= new ProxyAgent(proxyUrl());
-  return agent;
+  return new ProxyAgent(proxyUrl());
 }
 
-async function getJSON(endpoint: string, params: Record<string, string>, tries = 3): Promise<any> {
+async function getJSON(endpoint: string, params: Record<string, string>, tries = 5): Promise<any> {
   const url = BASE + endpoint + "?" + new URLSearchParams(params).toString();
   let last: unknown;
   for (let i = 0; i < tries; i++) {
     try {
-      const res = await ufetch(url, { headers: HEADERS, dispatcher: dispatcher(), signal: AbortSignal.timeout(25000) });
+      const d = dispatcher();
+      const res = await ufetch(url, { headers: HEADERS, dispatcher: d, signal: AbortSignal.timeout(15000) }).finally(() => setTimeout(() => d.close().catch(() => {}), 50));
       if (!res.ok) throw new Error(`${endpoint} ${res.status}`);
       return await res.json();
     } catch (e) {
       last = e;
-      await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+      await new Promise((r) => setTimeout(r, 800));
     }
   }
   throw last;
