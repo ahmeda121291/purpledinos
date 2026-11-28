@@ -64,7 +64,7 @@ export default async function FanHub() {
           <section className="sec" aria-labelledby="mood-h">
             <div className="sechead">
               <div>
-                <div className="k gold" style={{ marginBottom: 12 }}>{m === week ? "This week" : "All-time"} · {m.n} fans diagnosed</div>
+                <div className="k gold" style={{ marginBottom: 12 }}>{m === week ? "This week" : "All-time"} · {m.n} fan{m.n === 1 ? "" : "s"} diagnosed</div>
                 <h2 id="mood-h" className="h2">Raptors Twitter <span className="se" style={{ fontSize: "1.1em" }}>Mood Index</span></h2>
               </div>
             </div>

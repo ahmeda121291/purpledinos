@@ -222,7 +222,12 @@ async function callClaude(model: string, user: string) {
 }
 
 async function writeWithClaude(db: any, profile: any, signals: any, lines: string[]) {
-  const user = `ARCHETYPES:\n${JSON.stringify(ARCHETYPES.map(({ id, name, tells }) => ({ id, name, tells })))}\n\nCOMPS:\n${JSON.stringify(COMPS.map(({ id, name, line, fits }) => ({ id, name, line, fits })))}\n\nFAN:\n${JSON.stringify({ handle: profile.handle, name: profile.name, bio: profile.bio })}\n\nSIGNALS:\n${JSON.stringify(signals)}\n\nPOSTS (their Raptors posts, newest first):\n${lines.join("\n\n")}\n\nRun the diagnosis and publish it with write_diagnosis.`;
+  let user = `ARCHETYPES:\n${JSON.stringify(ARCHETYPES.map(({ id, name, tells }) => ({ id, name, tells })))}\n\nCOMPS:\n${JSON.stringify(COMPS.map(({ id, name, line, fits }) => ({ id, name, line, fits })))}\n\nFAN:\n${JSON.stringify({ handle: profile.handle, name: profile.name, bio: profile.bio })}\n\nSIGNALS:\n${JSON.stringify(signals)}\n\nPOSTS (their Raptors posts, newest first):\n${lines.join("\n\n")}\n\nRun the diagnosis and publish it with write_diagnosis.`;
+  // Keep the comps varied: the last 40 picks are shown so near-ties go to someone fresh.
+  const { data: recent } = await db.from("fan_diagnoses").select("result").in("status", ["done"]).order("finished_at", { ascending: false }).limit(40);
+  const used = new Map<string, number>();
+  for (const r of (recent as any[]) ?? []) { const c = r.result?.comp?.id; if (c) used.set(c, (used.get(c) ?? 0) + 1); }
+  if (used.size) user += `\n\nRECENT_COMPS (how often each comp was handed out lately): ${JSON.stringify(Object.fromEntries(used))}. Accuracy first, but when two comps fit about equally, pick the one used less. Every comp in the list is fair game.`;
   const preferred = await setting(db, "fan_model", "claude-fable-5-2");
   try { return await callClaude(preferred, user); }
   catch (e: any) {

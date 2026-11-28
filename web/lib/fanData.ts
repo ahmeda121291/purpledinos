@@ -68,6 +68,10 @@ export const COMPS: Comp[] = [
   { id: "masai", name: "Masai Ujiri", era: "exec, 2013–25", line: "Plays chess while everyone plays checkers. Occasionally loses at checkers.", fits: "front office, long game, patience, process" },
   { id: "scottie", name: "Scottie Barnes", era: "2021–", line: "Everything at full volume. Smiling through it.", fits: "joy, youth, hype, optimism, highlight love" },
   { id: "bonner", name: "Matt Bonner", era: "2004–06", line: "Cult hero. Rides public transit. Loves the bench guys.", fits: "deep cuts, end-of-bench love, quirky, community" },
+  { id: "dgreen", name: "Danny Green", era: "2018–19", line: "Hits the open three, then explains it on a podcast.", fits: "media brain, explains the game, steady, knowledgeable, calm analysis" },
+  { id: "poeltl", name: "Jakob Poeltl", era: "2016–18, 2023–", line: "Sets the screen nobody notices. Quietly holds it all together.", fits: "reliable, unglamorous, process over flash, steady and supportive" },
+  { id: "jyd", name: "Jerome Williams", era: "1999–03", line: "The Junkyard Dog. Pure hustle, high-fives the whole arena.", fits: "infectious energy, community, all heart, celebrates everyone" },
+  { id: "tmac", name: "Tracy McGrady", era: "1997–00", line: "Saw it before anyone else. Then left to prove it.", fits: "early on prospects, ahead of the curve, restless, bigger-stage ambition" },
   { id: "bargnani", name: "Andrea Bargnani", era: "2006–13", line: "So much potential. So many what-ifs.", fits: "takes that didn't age well, big projections, roast tier: gently" },
   { id: "hedo", name: "Hedo Türkoğlu", era: "2009–10", line: "Arrived with huge expectations. Regretted it by February.", fits: "buyer's remorse, flip-flopping, early hype then quick disappointment" },
 ];
