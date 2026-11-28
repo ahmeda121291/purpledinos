@@ -3,9 +3,8 @@
 // (@Raptors, @NBA, @Raptors905, broadcasters). Shown across the site, and the morning
 // after a game the best two get quote-posted with our stat line and Lab grade.
 import { currentSeason } from "./nba";
-import { xGet, xPost } from "./x";
+import { xGet, xMe, xRepost } from "./x";
 import { FeedMode, log, monthSpendAll, raptorsMatcher, setting, setSetting, utcMidnight } from "./feed";
-import { careerHighs } from "./social";
 
 const READ = 0.005, POST = 0.015;
 const TZ = "America/Toronto";
@@ -261,24 +260,18 @@ async function morningQuote(db: any, mode: FeedMode, out: string[]) {
     && perAccount(c.handle) < (TEAM.has(String(c.handle).toLowerCase()) ? 2 : 1));
   if (!pick) return;
 
+  // X's API won't let an automated account quote posts it isn't mentioned in, so the
+  // morning-after move is a straight repost; the stat take lands in the noon Grades post.
   const g = byName.get(pick.players[0]);
-  const highs = await careerHighs(last.game_id).catch(() => [] as string[]);
-  const lastName = g.full_name.split(" ").slice(1).join(" ");
-  const career = highs.some((h) => h.startsWith(`${lastName} ${g.pts} points`));
-  let season = false;
-  if (!career && Number(g.pts) >= 20) {
-    const { data: prev } = await db.from("v_player_games").select("pts").eq("player_id", g.player_id).eq("season_id", currentSeason()).neq("game_id", last.game_id).order("pts", { ascending: false }).limit(1).maybeSingle();
-    season = Boolean(prev && Number(g.pts) > Number((prev as any).pts));
-  }
-  const triple = Number(g.pts) >= 10 && Number(g.reb) >= 10 && Number(g.ast) >= 10;
-  const note = career ? " Career high." : triple ? " Triple-double." : season ? " Season high." : "";
-  const caption = `${g.full_name} last night: ${g.pts} PTS · ${g.reb} REB · ${g.ast} AST.${note}${g.lab ? ` Lab grade: ${g.lab}` : ""} 🦖`;
-
-  const posted = await xPost(caption, undefined, undefined, undefined, pick.id);
+  let me = await setting(db, "x_user_id", "");
+  if (!me) { const r = await xMe(); me = r.body?.data?.id ?? ""; if (me) await setSetting(db, "x_user_id", me); }
+  if (!me) throw new Error("could not resolve @PurpleDinosTO user id");
+  await xRepost(me, pick.id);
   const now = new Date().toISOString();
-  await db.from("x_posts").insert({ post_type: "highlight", payload: { clip_id: pick.id, game_id: last.game_id, player: g.full_name, handle: pick.handle }, caption, image_url: null, status: "posted", dedupe_key: `highlight:${pick.id}`, posted_at: now, x_post_id: posted.id, attempts: 1, cost: POST });
-  await db.from("highlights").update({ quoted_at: now, quote_post_id: posted.id }).eq("id", pick.id);
-  out.push(`quoted @${pick.handle} clip of ${g.full_name}`);
+  const caption = `Reposted @${pick.handle}: ${g.full_name} (${g.pts} PTS · ${g.reb} REB · ${g.ast} AST, Lab ${g.lab ?? "–"})`;
+  await db.from("x_posts").insert({ post_type: "highlight", payload: { clip_id: pick.id, game_id: last.game_id, player: g.full_name, handle: pick.handle, repost: true }, caption, image_url: null, status: "posted", dedupe_key: `highlight:${pick.id}`, posted_at: now, x_post_id: pick.id, attempts: 1, cost: POST });
+  await db.from("highlights").update({ quoted_at: now }).eq("id", pick.id);
+  out.push(`reposted @${pick.handle} clip of ${g.full_name}`);
 }
 
 export async function runHighlights(db: any, mode: FeedMode) {
