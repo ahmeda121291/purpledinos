@@ -28,10 +28,8 @@ function render(type: CardType, d: any) {
             <div style={{ display: "flex", flexDirection: "column", gap: 16, width: 420 }}>
               <div style={{ display: "flex", flexDirection: "column", padding: "22px 26px", borderRadius: 24, border: "1.5px solid rgba(217,184,120,.45)", background: "rgba(217,184,120,.07)" }}>
                 <K size={15}>The one number</K>
-                <div style={{ display: "flex", alignItems: "baseline", gap: 16, marginTop: 6 }}>
-                  <span style={{ fontFamily: MONO, fontSize: 84, lineHeight: 1, color: GOLD }}>{d.preview.one.big}</span>
-                  <span style={{ display: "flex", fontSize: 22, fontWeight: 700, maxWidth: 200, lineHeight: 1.15 }}>{d.preview.one.label}</span>
-                </div>
+                <span style={{ fontFamily: MONO, fontSize: 84, lineHeight: 1, color: GOLD, marginTop: 6 }}>{d.preview.one.big}</span>
+                <span style={{ display: "flex", fontSize: 22, fontWeight: 700, lineHeight: 1.2, marginTop: 6 }}>{d.preview.one.label}</span>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "18px 26px", borderRadius: 24, border: "1.5px solid rgba(243,238,230,.14)", background: "rgba(30,26,40,.7)" }}>
                 <K size={14} color={MUTED}>The Lab&apos;s calls</K>

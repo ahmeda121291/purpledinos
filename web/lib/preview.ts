@@ -188,7 +188,7 @@ const TOOL = {
     properties: {
       headline: { type: "string", description: "Max 9 words, mood-matched, like a sharp fan tweet." },
       dek: { type: "string" },
-      one_number: { type: "object", properties: { pressure_id: { type: "string" }, big: { type: "string" }, label: { type: "string" }, why: { type: "string" } }, required: ["pressure_id", "big", "label", "why"] },
+      one_number: { type: "object", properties: { pressure_id: { type: "string" }, big: { type: "string" }, label: { type: "string", description: "Max 6 words, e.g. \"Free throws we hand out\"" }, why: { type: "string" } }, required: ["pressure_id", "big", "label", "why"] },
       sections: { type: "array", items: { type: "object", properties: { title: { type: "string" }, body: { type: "string" } }, required: ["title", "body"] } },
       room: { type: "string" },
       picks: { type: "array", items: { type: "object", properties: { id: { type: "string" }, call: { type: "string", enum: ["over", "under", "yes", "no"] }, text: { type: "string" }, why: { type: "string" } }, required: ["id", "call", "text", "why"] } },
@@ -241,7 +241,7 @@ export async function writePreview(db: any, built: { date: string; next: any; fa
   const content = {
     headline: scrub(raw.headline, ok) || `Raptors vs ${next.opponent}`,
     dek: scrub(raw.dek, ok),
-    one_number: pid ? { id: pid.id, big: bigOk ? String(raw.one_number.big) : String(pid.them), label: raw.one_number?.label || pid.label, why: scrub(raw.one_number?.why, ok), them: pid.them, us: pid.us, league: pid.league, unit: pid.unit } : null,
+    one_number: pid ? { id: pid.id, big: bigOk ? String(raw.one_number.big) : String(pid.them), label: (String(raw.one_number?.label ?? "").split(/\s+/).length <= 7 && raw.one_number?.label) || pid.label, why: scrub(raw.one_number?.why, ok), them: pid.them, us: pid.us, league: pid.league, unit: pid.unit } : null,
     sections: ((raw.sections as any[]) ?? []).slice(0, 3).map((s) => ({ title: String(s.title ?? "").slice(0, 40), body: scrub(s.body, ok) })).filter((s) => s.body),
     room: scrub(raw.room, ok),
   };
