@@ -8,7 +8,7 @@ import { teamName } from "@/lib/teams";
 
 const day = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 
-export default function GradesView({ g, history, latestId, jerseys = {}, clips = [] }: { g: any; history: any[]; latestId: string; jerseys?: Record<string, string>; clips?: Clip[] }) {
+export default function GradesView({ g, history, latestId, jerseys = {}, clips = [], preview = null }: { g: any; history: any[]; latestId: string; jerseys?: Record<string, string>; clips?: Clip[]; preview?: any }) {
   const game = g.game;
   const open = game.game_id === latestId;
   const shareText = `Grading the Raptors ${game.is_home ? "vs" : "at"} ${teamName(game.opponent_abbr)} on @PurpleDinosTO 🦖 What did you give them?`;
@@ -57,6 +57,30 @@ export default function GradesView({ g, history, latestId, jerseys = {}, clips =
             </div>
           </aside>
         </div>
+        {preview?.graded ? (
+          <section style={{ paddingTop: 56 }} aria-labelledby="called-h">
+            <div className="sechead" style={{ marginBottom: 18 }}>
+              <div>
+                <div className="k gold" style={{ marginBottom: 12 }}>From the preview · {preview.graded.hits}/{preview.graded.total}</div>
+                <h2 id="called-h" className="h2">Did the Lab <span className="se" style={{ fontSize: "1.1em" }}>call it?</span></h2>
+              </div>
+              <Link href={`/preview/${preview.game_date}`} className="btn btn-o" style={{ minHeight: 48, padding: "0 22px" }}>Read the preview →</Link>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(260px,100%),1fr))", gap: 14 }}>
+              {(preview.picks as any[]).map((p) => {
+                const r = (preview.graded.results as any[]).find((x) => x.id === p.id);
+                const big = p.line == null ? (p.call === "yes" ? "YES" : "NO") : `${p.call === "over" ? "OVER" : "UNDER"} ${p.line}`;
+                return (
+                  <div key={p.id} className="glass" style={{ padding: 20, borderRadius: 20, display: "flex", flexDirection: "column", gap: 6, ...(r?.hit ? { borderColor: "rgba(217,184,120,.55)" } : {}) }}>
+                    <span className="k muted" style={{ fontSize: 10.5 }}>{p.label}</span>
+                    <span className="mono" style={{ fontSize: 22, color: "var(--gold)" }}>{big}</span>
+                    <span style={{ fontWeight: 700 }}>{r?.hit == null ? "Void" : r.hit ? "Called it" : "Missed"} <span className="mono muted" style={{ fontWeight: 400, fontSize: 13 }}>· actual {r?.actual ?? "–"}</span></span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
         {clips.length ? (
           <section style={{ paddingTop: 72 }} aria-labelledby="plays-h">
             <div className="k gold" style={{ marginBottom: 12 }}>The tape</div>

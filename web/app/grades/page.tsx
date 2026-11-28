@@ -19,5 +19,6 @@ export default async function Grades() {
   const [g, { data: history }, jerseys] = await Promise.all([getLatestGrades(), db.rpc("recent_grade_games", { p_limit: 12 }), getJerseyMap()]);
   if (!g) notFound();
   const clips = await gameClips(g.game.game_id).catch(() => []);
-  return <GradesView g={g} history={(history as never[]) ?? []} latestId={g.game.game_id} jerseys={jerseys} clips={clips} />;
+  const { data: preview } = await db.from("v_previews").select("game_date, picks, graded").eq("game_date", g.game.game_date).maybeSingle();
+  return <GradesView g={g} history={(history as never[]) ?? []} latestId={g.game.game_id} jerseys={jerseys} clips={clips} preview={preview} />;
 }

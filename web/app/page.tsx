@@ -34,6 +34,8 @@ export default async function Home() {
   const { data: feedRows } = await db.from("v_feed").select("*").eq("raptors", true).gte("created_at", new Date(Date.now() - 36 * 3600000).toISOString()).order("score", { ascending: false }).limit(4);
   const feed = (feedRows as FeedPost[]) ?? [];
   const reel = await latestGameClips(10).catch(() => ({ clips: [], game: null }));
+  const nextDate = next ? new Date(next.tipISO).toLocaleDateString("en-CA", { timeZone: "America/Toronto" }) : null;
+  const { data: preview } = nextDate ? await db.from("v_previews").select("game_date, content").eq("game_date", nextDate).maybeSingle() : { data: null };
   const reelFresh = reel.game && Date.now() - Date.parse(`${reel.game.game_date}T23:00:00-05:00`) < 4 * 86400000;
 
   const sp = pulse.find((p: any) => p.span === "season");
@@ -109,9 +111,19 @@ export default async function Home() {
                 Raptors<br /><span className="se" style={{ fontSize: ".5em" }}>from the 6ix</span>
               </h1>
             )}
+            {preview?.content?.one_number ? (
+              <Link href={`/preview/${preview.game_date}`} className="row" style={{ display: "flex", alignItems: "center", gap: 16, padding: "14px 18px", borderRadius: 18, border: "1px solid rgba(217,184,120,.35)", background: "rgba(217,184,120,.06)", textDecoration: "none", color: "var(--ink)", maxWidth: 520 }}>
+                <span className="mono" style={{ fontSize: 40, lineHeight: 1, color: "var(--gold)" }}>{preview.content.one_number.big}</span>
+                <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                  <span className="k gold" style={{ fontSize: 10.5 }}>The one number</span>
+                  <span style={{ fontWeight: 700 }}>{preview.content.one_number.label}</span>
+                </span>
+              </Link>
+            ) : null}
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <Link className="btn btn-g" href="/stats-lab">Open the Stats Lab <span aria-hidden="true">→</span></Link>
-              <a className="btn btn-o" href={X_URL}>Follow on X</a>
+              {preview ? <Link className="btn btn-g" href={`/preview/${preview.game_date}`}>Read the preview <span aria-hidden="true">→</span></Link> : null}
+              <Link className={`btn ${preview ? "btn-o" : "btn-g"}`} href="/stats-lab">Open the Stats Lab <span aria-hidden="true">→</span></Link>
+              {preview ? null : <a className="btn btn-o" href={X_URL}>Follow on X</a>}
             </div>
           </div>
 
