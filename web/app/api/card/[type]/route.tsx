@@ -295,8 +295,8 @@ function render(type: CardType, d: any) {
             <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 14 }}>
               {(d.themes ?? []).slice(0, 3).map((t: any, i: number) => (
                 <div key={i} style={{ display: "flex", gap: 14, paddingTop: i ? 14 : 0, borderTop: i ? "1px solid rgba(243,238,230,.12)" : "none" }}>
-                  <Serif size={32}>{i + 1}</Serif>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                  <div style={{ display: "flex", width: 26, flexShrink: 0 }}><Serif size={32}>{i + 1}</Serif></div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1 }}>
                     <span style={{ fontSize: 23, fontWeight: 800 }}>{t.title}</span>
                     <span style={{ fontSize: 18, color: SOFT, lineHeight: 1.3 }}>{t.take}</span>
                   </div>
