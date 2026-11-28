@@ -27,7 +27,7 @@ async function getJSON(endpoint: string, params: Record<string, string>, tries =
   let last: unknown;
   for (let i = 0; i < tries; i++) {
     try {
-      const res = await ufetch(url, { headers: HEADERS, dispatcher: dispatcher(), signal: AbortSignal.timeout(20000) });
+      const res = await ufetch(url, { headers: HEADERS, dispatcher: dispatcher(), signal: AbortSignal.timeout(25000) });
       if (!res.ok) throw new Error(`${endpoint} ${res.status}`);
       return await res.json();
     } catch (e) {

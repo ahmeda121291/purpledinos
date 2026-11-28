@@ -122,7 +122,8 @@ export async function runPoster(db: any, origin: string) {
   }
 
   const next = await getNextGame();
-  const gameToday = Boolean(next && new Date(next.tipISO).toLocaleDateString("en-CA", { timeZone: TZ }) === t.date);
+  // A game that already went final today still makes today a game day.
+  const gameToday = Boolean(next && new Date(next.tipISO).toLocaleDateString("en-CA", { timeZone: TZ }) === t.date) || Boolean(fin && fin.dateET === t.date);
   if (gameToday && t.hour >= 10) cands.push({ type: "gameday", key: `gameday:${t.date}` });
 
   // Jurassic Park Grades: noon the day after a game (fans vote overnight).

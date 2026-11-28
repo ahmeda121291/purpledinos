@@ -32,6 +32,7 @@ export async function runIngest(db: any, opts: { budgetMs?: number } = {}) {
   const started = Date.now();
   const budget = opts.budgetMs ?? 45000;
   const counts: Record<string, number> = {};
+  const lap = (k: string) => console.log(`[nightly] ${k} at ${Math.round((Date.now() - started) / 1000)}s`);
     // 1. Season record
     const yby = await nba.yearByYear();
     const cur = yby.find((r) => r.YEAR === season);
@@ -43,6 +44,7 @@ export async function runIngest(db: any, opts: { budgetMs?: number } = {}) {
       }], "season_id");
     }
 
+    lap("seasons");
     // 2. Games this season
     const finder = await nba.gameFinder(season);
     const games = finder
@@ -59,6 +61,7 @@ export async function runIngest(db: any, opts: { budgetMs?: number } = {}) {
     counts.games = await upsert(db, "games", games, "game_id");
     const gameIds = new Set(games.map((g) => g.game_id));
 
+    lap("games");
     // 3. Player and team game logs
     const month = new Date().getUTCMonth();
     const types = month >= 3 && month <= 6 ? ["Regular Season", "PlayIn", "Playoffs"] : ["Regular Season"];
@@ -82,6 +85,7 @@ export async function runIngest(db: any, opts: { budgetMs?: number } = {}) {
     counts.player_game_box = await upsert(db, "player_game_box", pgb, "game_id,player_id");
     counts.team_game_box = await upsert(db, "team_game_box", tgb, "game_id,team_side");
 
+    lap("box scores");
     // 4. Lineups (season to date)
     const lu: any[] = [];
     for (const size of [5, 3, 2]) {
@@ -96,6 +100,7 @@ export async function runIngest(db: any, opts: { budgetMs?: number } = {}) {
     }
     counts.lineups = await upsert(db, "lineups", lu, "season_id,group_size,group_id,garbage_filtered");
 
+    lap("lineups");
     // 5. Play-by-play for recent games that don't have it yet
     const recent = games.filter((g) => Date.now() - Date.parse(g.game_date) < 4 * 86400000).map((g) => g.game_id);
     let pbpRows = 0;
@@ -115,6 +120,7 @@ export async function runIngest(db: any, opts: { budgetMs?: number } = {}) {
       }), "game_id,action_number", true);
     }
     counts.play_by_play = pbpRows;
+    lap("play-by-play");
 
   // Keep league averages, ages and jersey numbers current.
   if (Date.now() - started < budget - 8000) {
