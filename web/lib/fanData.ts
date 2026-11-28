@@ -1,0 +1,94 @@
+// The Fan Diagnosis vocabulary: who you can be, and which Raptor you'd be.
+// Shared by the engine (prompting + validation), the cards and the pages.
+
+export type Archetype = {
+  id: string; name: string; emoji: string; color: string;
+  tagline: string;   // one line on the hub gallery
+  tells: string;     // what it looks like in someone's posts (for the model)
+};
+
+export const ARCHETYPES: Archetype[] = [
+  { id: "kawhi_widow", name: "The Kawhi Widow", emoji: "🥀", color: "#B9A4F0",
+    tagline: "Still checks the Clippers box score. Won't say why.",
+    tells: "Nostalgia for 2019, Kawhi/Lowry/Nurse references, comparing everything to the title run, wistful about the past." },
+  { id: "tank_commander", name: "Tank Commander", emoji: "🪖", color: "#8FA37A",
+    tagline: "Cheers losses. Refreshes the lottery odds before the box score.",
+    tells: "Draft prospects, lottery odds, pick protections, relief or joy after losses, 'lose for the pick' energy." },
+  { id: "front_office_truther", name: "Front Office Truther", emoji: "♟️", color: "#D9B878",
+    tagline: "The front office has a plan. They don't know what it is. They trust it.",
+    tells: "Defends the front office, talks contracts, cap space, timelines, 'process', patient long-view takes." },
+  { id: "box_score_goblin", name: "Box Score Goblin", emoji: "📊", color: "#7FB3D5",
+    tagline: "Watches the game through on/off splits and true shooting.",
+    tells: "Advanced stats, percentages, per-36, net rating, lineup data, charts, 'actually the numbers say'." },
+  { id: "jurassic_lifer", name: "Jurassic Park Lifer", emoji: "🦖", color: "#9A72F5",
+    tagline: "Here since the purple jerseys. Every win is personal.",
+    tells: "Long-memory loyalty, old players, 'we' language, unconditional support, positive through losing seasons." },
+  { id: "doom_poster", name: "The Doom Poster", emoji: "🌧️", color: "#8C8C99",
+    tagline: "One loss is a rebuild. Three is the end of the franchise.",
+    tells: "Catastrophising after losses, 'it's over', 'blow it up', fire the coach, pessimism that outlives wins." },
+  { id: "hype_merchant", name: "The Hype Merchant", emoji: "🚀", color: "#F2A65A",
+    tagline: "Down 20 in the third? \"We're so back.\"",
+    tells: "All-caps celebration, emoji, every highlight is historic, MVP talk, optimism that survives losses." },
+  { id: "ref_conspiracist", name: "The Ref Conspiracist", emoji: "🦓", color: "#E5484D",
+    tagline: "Knows every official by name. Trusts none of them.",
+    tells: "Complaints about refs, fouls, whistles, free-throw disparities, 'rigged', league office grievances." },
+  { id: "trade_machine", name: "Trade Machine Addict", emoji: "🔁", color: "#5FC2A8",
+    tagline: "Has fourteen hypothetical deals saved. Every player is salary filler.",
+    tells: "Trade ideas, 'would you do this', rumours, deadline talk, picks-and-salary packages, roster reshuffling." },
+  { id: "emotional_hostage", name: "Emotional Hostage", emoji: "🎢", color: "#E58FB1",
+    tagline: "Loves them, hates them, same quarter.",
+    tells: "Wild mood swings between posts, in-game live reactions that flip from despair to euphoria." },
+  { id: "day_one_stan", name: "The Day-One Stan", emoji: "🫶", color: "#F3C969",
+    tagline: "One Raptor is their whole personality. Defends him like family.",
+    tells: "Overwhelmingly posts about a single player, defends him from criticism, celebrates his every stat line." },
+  { id: "group_chat_general", name: "Group Chat General", emoji: "📣", color: "#A8B8FF",
+    tagline: "Live-tweets every possession. Yes, including 905 games.",
+    tells: "High volume during games, play-by-play reactions, quick takes, memes, deep-cut players, watches everything." },
+];
+export const LURKER: Archetype = { id: "lurker", name: "Witness Protection Fan", emoji: "🕶️", color: "#A8A29A",
+  tagline: "Watches every game. Tweets about none of them.", tells: "" };
+export const archetypeById = (id: string) => [...ARCHETYPES, LURKER].find((a) => a.id === id) ?? LURKER;
+
+export type Comp = { id: string; name: string; era: string; line: string; fits: string };
+export const COMPS: Comp[] = [
+  { id: "lowry", name: "Kyle Lowry", era: "2012–21", line: "Takes charges, argues with refs, beloved anyway.", fits: "fiery, loyal, ref complaints, gritty, emotionally all-in" },
+  { id: "vince", name: "Vince Carter", era: "1998–04", line: "Pure electricity. Everybody remembers the exit.", fits: "hype, highlight-chasing, dramatic, nostalgic for the dunk contest era" },
+  { id: "derozan", name: "DeMar DeRozan", era: "2009–18", line: "Loyal to a fault. Feels everything. Still says the 6 is home.", fits: "loyalty, sentimentality, hurt by trades, emotional honesty" },
+  { id: "kawhi", name: "Kawhi Leonard", era: "2018–19", line: "Three words a month. All of them correct.", fits: "low volume but sharp, unbothered, rare but devastating takes" },
+  { id: "siakam", name: "Pascal Siakam", era: "2016–24", line: "Started as a punchline. Worked into a problem.", fits: "improvement mindset, believes in development, patient optimism" },
+  { id: "fvv", name: "Fred VanVleet", era: "2016–23", line: "Bet on yourself. Then tell everyone about it.", fits: "confident, self-assured takes, undrafted-chip energy, steady hype" },
+  { id: "og", name: "OG Anunoby", era: "2017–23", line: "Quiet. Does the dirty work. Nobody knows what he's thinking.", fits: "calm, understated, defensive-minded, rarely emotional" },
+  { id: "bosh", name: "Chris Bosh", era: "2003–10", line: "Smart, a little nerdy, eventually left for somewhere sunnier.", fits: "analytical, thoughtful, stats-friendly, slightly detached" },
+  { id: "gasol", name: "Marc Gasol", era: "2019–20", line: "Cerebral. The 'well, actually' of the title team.", fits: "basketball IQ, tactics, film-room takes, contrarian but right" },
+  { id: "ibaka", name: "Serge Ibaka", era: "2017–20", line: "Pure vibes. Cooks. Dresses better than you.", fits: "fun, memes, positivity, culture over stats" },
+  { id: "calderon", name: "José Calderón", era: "2005–13", line: "Never turns it over. Quietly elite. Nobody noticed.", fits: "measured, precise, careful, underrated reasonable takes" },
+  { id: "valanciunas", name: "Jonas Valančiūnas", era: "2012–19", line: "Big heart, bigger hands, plays through anything.", fits: "wholesome, loyal, earnest, sticks with players through slumps" },
+  { id: "oakley", name: "Charles Oakley", era: "1998–01", line: "Settles disputes in person. Still holds grudges.", fits: "combative, heat, grievances, enforcer energy" },
+  { id: "nurse", name: "Nick Nurse", era: "coach, 2018–23", line: "Box-and-one at 2 a.m. Always one more idea.", fits: "tinkering, lineup ideas, trade machine, tactical what-ifs" },
+  { id: "masai", name: "Masai Ujiri", era: "exec, 2013–25", line: "Plays chess while everyone plays checkers. Occasionally loses at checkers.", fits: "front office, long game, patience, process" },
+  { id: "scottie", name: "Scottie Barnes", era: "2021–", line: "Everything at full volume. Smiling through it.", fits: "joy, youth, hype, optimism, highlight love" },
+  { id: "bonner", name: "Matt Bonner", era: "2004–06", line: "Cult hero. Rides public transit. Loves the bench guys.", fits: "deep cuts, end-of-bench love, quirky, community" },
+  { id: "bargnani", name: "Andrea Bargnani", era: "2006–13", line: "So much potential. So many what-ifs.", fits: "takes that didn't age well, big projections, roast tier: gently" },
+  { id: "hedo", name: "Hedo Türkoğlu", era: "2009–10", line: "Arrived with huge expectations. Regretted it by February.", fits: "buyer's remorse, flip-flopping, early hype then quick disappointment" },
+];
+export const compById = (id: string) => COMPS.find((c) => c.id === id) ?? COMPS[0];
+
+export const METERS = [
+  { id: "doom", lo: "Eternal optimist", hi: "Full doom" },
+  { id: "spreadsheet", lo: "Pure vibes", hi: "Spreadsheet" },
+  { id: "heat", lo: "Zen", hi: "Ref rage" },
+  { id: "loyalty", lo: "Fair-weather", hi: "Lifer" },
+] as const;
+
+export type FanResult = {
+  archetype: string; trait?: string; headline: string; diagnosis: string;
+  receipts: { quote: string; note: string; id?: string }[];
+  their_guy: { name: string; line: string } | null;
+  comp: { id: string; line: string };
+  meters: { doom: number; spreadsheet: number; heat: number; loyalty: number };
+  prescription: string;
+  evidence: { posts: number; days: number };
+};
+
+export const ASK_TEXT = "@PurpleDinosTO diagnose me 🦖";
+export const askIntent = (extra = "") => `https://x.com/intent/tweet?text=${encodeURIComponent(ASK_TEXT + extra)}`;

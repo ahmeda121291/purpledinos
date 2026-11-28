@@ -15,6 +15,7 @@ export async function GET() {
 
 ## Key pages
 - [Home](https://purpledinos.ca/): next game, last game decoded, highlight reel, record watch.
+- [Fan Diagnosis](https://purpledinos.ca/fan): Raptors fans tag @PurpleDinosTO on X with "diagnose me"; the Lab reads their public Raptors posts and replies with one of twelve fan archetypes, a Raptors player comparison and a doom meter. Also a weekly Raptors Twitter Mood Index.
 - [Game preview](https://purpledinos.ca/preview): the next game previewed from the numbers, with three calls graded after the game.${pv ? `\n- [Latest preview: Raptors ${pv.is_home ? "vs" : "at"} ${pv.opponent}, ${pv.game_date}](https://purpledinos.ca/preview/${pv.game_date}): ${(pv as any).content?.headline ?? ""}` : ""}
 - [Jurassic Park Grades](https://purpledinos.ca/grades): a letter grade for every Raptor after every game, from the Lab (numbers) and from fans.${g ? `\n- [Latest game report card: ${g.wl} ${g.team_pts}-${g.opp_pts} vs ${g.opponent_abbr}, ${g.game_date}](https://purpledinos.ca/grades/${g.game_id})` : ""}
 - [Stats Lab](https://purpledinos.ca/stats-lab): lineups, efficiency, best seasons, era-adjusted comparisons, career arcs and team history since 1995-96.

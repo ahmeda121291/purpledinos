@@ -18,6 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/players`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${base}/preview`, changeFrequency: "daily", priority: 0.9 },
     { url: `${base}/feed`, changeFrequency: "hourly", priority: 0.7 },
+    { url: `${base}/fan`, changeFrequency: "daily", priority: 0.8 },
     ...((previews as any[]) ?? []).map((p) => ({ url: `${base}/preview/${p.game_date}`, lastModified: p.updated_at, changeFrequency: "daily" as const, priority: 0.7 })),
     ...((games as any[]) ?? []).map((g) => ({ url: `${base}/grades/${g.game_id}`, lastModified: g.game_date, changeFrequency: "weekly" as const, priority: 0.6 })),
     ...players.filter((p) => p.gp > 0).map((p) => ({ url: `${base}/players/${p.slug}`, changeFrequency: (p.is_active ? "daily" : "monthly") as "daily" | "monthly", priority: p.is_active ? 0.8 : 0.5 })),

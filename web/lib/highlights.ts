@@ -16,7 +16,7 @@ const etDate = (iso: string | number) => new Date(iso).toLocaleDateString("en-CA
 const etHour = () => Number(new Date().toLocaleString("en-US", { timeZone: TZ, hour: "numeric", hour12: false })) % 24;
 
 /* ---------- who's in the clip ---------- */
-async function rosterTagger(db: any) {
+export async function rosterTagger(db: any) {
   const { data } = await db.from("v_player_games").select("full_name").eq("season_id", currentSeason()).limit(3000);
   const names = [...new Set(((data as any[]) ?? []).map((r) => r.full_name as string))];
   const firsts = new Map<string, number>();

@@ -184,6 +184,17 @@ export default async function Home() {
         </section>
       ) : null}
 
+      <section className="wrap sec" aria-labelledby="fan-h">
+        <Link href="/fan" className="glass lift" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 28, flexWrap: "wrap", padding: "clamp(26px,4vw,44px)", textDecoration: "none", color: "var(--ink)", background: "linear-gradient(135deg, rgba(107,63,212,.32), rgba(217,184,120,.08))" }}>
+          <div style={{ maxWidth: "40em" }}>
+            <div className="k gold" style={{ marginBottom: 12 }}>New · The Lab · Fan Diagnosis</div>
+            <h2 id="fan-h" className="h2">What kind of Raptors fan <span className="se" style={{ fontSize: "1.1em" }}>are you?</span></h2>
+            <p className="soft" style={{ margin: "14px 0 0", fontSize: 18 }}>Tag @PurpleDinosTO and say &quot;diagnose me&quot;. We read your Raptors posts and reply with your diagnosis, your Raptors comp and your doom level.</p>
+          </div>
+          <span className="btn btn-g">Get diagnosed →</span>
+        </Link>
+      </section>
+
       <section id="postgame" className="wrap sec">
         <div className="sechead">
           <div><div className="k gold" style={{ marginBottom: 12 }}>01 — The numbers desk</div><h2 className="h2">Last game, <span className="se" style={{ fontSize: "1.1em" }}>decoded</span></h2></div>
