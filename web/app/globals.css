@@ -169,3 +169,11 @@ tr.cmp-row td{background:rgba(107,63,212,.14)}
 .wire{display:grid;gap:28px;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
 .wire-posts{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));align-items:start}
 @media (max-width:960px){.wire{grid-template-columns:1fr}}
+
+.clip .clip-img{transition:transform .7s cubic-bezier(.2,.7,.2,1),filter .5s}
+.clip:hover .clip-img{transform:scale(1.045);filter:saturate(1.1)}
+.clip .clip-play{transition:transform .35s cubic-bezier(.2,.7,.2,1),background .3s}
+.clip:hover .clip-play{transform:translate(-50%,-50%) scale(1.08)!important;background:rgba(107,63,212,.7)!important}
+.clip-btn:focus-visible{outline:3px solid var(--gold);outline-offset:-3px;border-radius:22px}
+.rail{scrollbar-width:thin;scrollbar-color:rgba(217,184,120,.35) transparent}
+.rail::-webkit-scrollbar{height:6px}.rail::-webkit-scrollbar-thumb{background:rgba(217,184,120,.35);border-radius:6px}

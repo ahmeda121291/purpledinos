@@ -9,14 +9,14 @@ import { getNextGame, getRecentFinal } from "./feeds";
 const READ = 0.005, USER_READ = 0.01, REPOST = 0.015;
 const TZ = "America/Toronto";
 
-const setting = async (db: any, key: string, dflt: string) => {
+export const setting = async (db: any, key: string, dflt: string) => {
   const { data } = await db.from("app_settings").select("value").eq("key", key).maybeSingle();
   return data?.value ?? dflt;
 };
-const setSetting = (db: any, key: string, value: string) => db.from("app_settings").upsert({ key, value });
-const utcMidnight = () => { const d = new Date(); d.setUTCHours(0, 0, 0, 0); return d.toISOString(); };
+export const setSetting = (db: any, key: string, value: string) => db.from("app_settings").upsert({ key, value });
+export const utcMidnight = () => { const d = new Date(); d.setUTCHours(0, 0, 0, 0); return d.toISOString(); };
 const monthStart = () => { const d = new Date(); d.setUTCDate(1); d.setUTCHours(0, 0, 0, 0); return d.toISOString(); };
-const log = (db: any, kind: string, units: number, cost: number) => (units ? db.from("x_usage").insert({ kind, units, cost }) : null);
+export const log = (db: any, kind: string, units: number, cost: number) => (units ? db.from("x_usage").insert({ kind, units, cost }) : null);
 
 export async function monthSpendAll(db: any) {
   const since = monthStart();
@@ -56,7 +56,7 @@ async function syncAccounts(db: any, out: string[]) {
 
 /* ---------- relevance ---------- */
 const COMMON = new Set(["Battle", "Walter", "Graves", "Brown", "Martin", "Young", "Jackson", "Mitchell", "Johnson", "Murray"]);
-async function raptorsMatcher(db: any) {
+export async function raptorsMatcher(db: any) {
   const { data } = await db.from("v_player_games").select("full_name").eq("season_id", currentSeason()).limit(2000);
   const names = [...new Set(((data as any[]) ?? []).map((r) => r.full_name))];
   const full = names.map((n) => n.toLowerCase());
@@ -78,10 +78,11 @@ async function raptorsMatcher(db: any) {
 
 /* ---------- game rhythm ---------- */
 // The feed follows the schedule: busiest while the Raptors are playing, quiet when they aren't.
-export type FeedMode = "live" | "postgame" | "gameday" | "offday" | "quiet";
+export type FeedMode = "live" | "postgame" | "morning" | "gameday" | "offday" | "quiet";
 const POLICY: Record<FeedMode, { perDay: number; gapMin: number; ageMin: number; minScore: number; reads: number }> = {
   live:     { perDay: 6, gapMin: 20,  ageMin: 20, minScore: 1.0, reads: 160 },
   postgame: { perDay: 6, gapMin: 30,  ageMin: 20, minScore: 1.0, reads: 160 },
+  morning:  { perDay: 3, gapMin: 60,  ageMin: 45, minScore: 1.2, reads: 160 },
   gameday:  { perDay: 6, gapMin: 90,  ageMin: 60, minScore: 1.2, reads: 160 },
   offday:   { perDay: 2, gapMin: 180, ageMin: 90, minScore: 1.3, reads: 60 },
   quiet:    { perDay: 1, gapMin: 360, ageMin: 90, minScore: 1.5, reads: 40 },
@@ -94,6 +95,9 @@ export async function feedMode(): Promise<FeedMode> {
   const finTip = fin ? Date.parse(fin.tipISO) : null;
   if (finTip && now - finTip < 5 * 3600000) return "postgame"; // roughly 2.5h of game + 2.5h of reaction
   const today = new Date().toLocaleDateString("en-CA", { timeZone: TZ });
+  const hourET = Number(new Date().toLocaleString("en-US", { timeZone: TZ, hour: "numeric", hour12: false })) % 24;
+  // The morning after: fans are catching up on highlights and takes until about noon.
+  if (finTip && now - finTip < 20 * 3600000 && hourET < 12 && fin!.dateET !== today) return "morning";
   if (tip && new Date(tip).toLocaleDateString("en-CA", { timeZone: TZ }) === today) return "gameday";
   const soon = tip && tip - now < 72 * 3600000;
   return soon || finTip ? "offday" : "quiet"; // nothing within 3 days either way: off-season, All-Star break
@@ -123,7 +127,7 @@ export async function ingestFeed(db: any, mode: FeedMode = "offday") {
   let remaining = cap - ((used as any[]) ?? []).reduce((s, r) => s + r.units, 0);
   if (remaining <= 0) { out.push(`feed: daily cap of ${cap} reads reached`); return out; }
 
-  const { data: accts } = await db.from("feed_accounts").select("handle, user_id").eq("active", true).eq("status", "ok");
+  const { data: accts } = await db.from("feed_accounts").select("handle, user_id").eq("active", true).eq("status", "ok").eq("lane", "writers");
   const handles = ((accts as any[]) ?? []).map((a) => a.handle);
   const byId = new Map(((accts as any[]) ?? []).map((a) => [a.user_id, a.handle]));
   if (!handles.length) { out.push("feed: no accounts"); return out; }
@@ -273,8 +277,7 @@ export async function maybeRepost(db: any, mode: FeedMode = "offday") {
   return out;
 }
 
-export async function runFeed(db: any) {
-  const mode = await feedMode();
+export async function runFeed(db: any, mode: FeedMode) {
   const out: string[] = [`mode: ${mode}`];
   out.push(...(await ingestFeed(db, mode)));
   out.push(...(await refreshAndScore(db, mode)));

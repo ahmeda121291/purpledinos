@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import GradesView from "@/components/GradesView";
+import { gameClips } from "@/lib/clips";
 import { getLatestGrades } from "@/lib/cards";
 import { db } from "@/lib/supabase";
 import { getJerseyMap } from "@/lib/players";
@@ -20,5 +21,6 @@ export default async function GradesGame({ params }: { params: Promise<{ gameId:
   const { gameId } = await params;
   const [g, latest, { data: history }, jerseys] = await Promise.all([getLatestGrades(gameId), getLatestGrades(), db.rpc("recent_grade_games", { p_limit: 12 }), getJerseyMap()]);
   if (!g) notFound();
-  return <GradesView g={g} history={(history as never[]) ?? []} latestId={latest?.game.game_id ?? ""} jerseys={jerseys} />;
+  const clips = await gameClips(g.game.game_id).catch(() => []);
+  return <GradesView g={g} history={(history as never[]) ?? []} latestId={latest?.game.game_id ?? ""} jerseys={jerseys} clips={clips} />;
 }

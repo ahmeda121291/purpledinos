@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
 import PostCard, { type FeedPost } from "@/components/PostCard";
+import { ClipRail } from "@/components/Highlight";
+import { latestGameClips } from "@/lib/clips";
 import { Header, Footer, X_URL } from "@/components/Chrome";
 import Countdown from "@/components/Countdown";
 import { fmt, getCurrentSeason, getLastGame, getLineups, getOnThisDay, getRecordBook, getRecordWatch, getSeasonPulse, getTrendReport } from "@/lib/data";
@@ -31,6 +33,8 @@ export default async function Home() {
   ]);
   const { data: feedRows } = await db.from("v_feed").select("*").eq("raptors", true).gte("created_at", new Date(Date.now() - 36 * 3600000).toISOString()).order("score", { ascending: false }).limit(4);
   const feed = (feedRows as FeedPost[]) ?? [];
+  const reel = await latestGameClips(10).catch(() => ({ clips: [], game: null }));
+  const reelFresh = reel.game && Date.now() - Date.parse(`${reel.game.game_date}T23:00:00-05:00`) < 4 * 86400000;
 
   const sp = pulse.find((p: any) => p.span === "season");
   const l10 = pulse.find((p: any) => p.span === "last10");
@@ -152,6 +156,19 @@ export default async function Home() {
               <div className="soft" aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: 44, padding: "20px 44px 20px 28px", whiteSpace: "nowrap" }}>{watchItems}</div>
             </div>
           </div>
+        </section>
+      ) : null}
+
+      {reelFresh && reel.clips.length ? (
+        <section id="reel" className="wrap sec" aria-labelledby="reel-h">
+          <div className="sechead" style={{ marginBottom: 24 }}>
+            <div>
+              <div className="k gold" style={{ marginBottom: 12 }}>The highlight reel · {teamName(reel.game!.opponent_abbr)}, {new Date(`${reel.game!.game_date}T12:00:00`).toLocaleDateString("en-CA", { month: "short", day: "numeric" })}</div>
+              <h2 id="reel-h" className="h2">Last night&apos;s <span className="se" style={{ fontSize: "1.1em" }}>best plays</span></h2>
+            </div>
+            <Link href="/grades#plays-h" className="btn btn-o" style={{ minHeight: 48, padding: "0 22px" }}>Every play, by player →</Link>
+          </div>
+          <ClipRail clips={reel.clips} ranked />
         </section>
       ) : null}
 

@@ -3,6 +3,8 @@ import { Header, Footer } from "@/components/Chrome";
 import FeedView from "@/components/FeedView";
 import type { FeedPost } from "@/components/PostCard";
 import { db } from "@/lib/supabase";
+import { ClipRail } from "@/components/Highlight";
+import { latestGameClips } from "@/lib/clips";
 
 export const revalidate = 120;
 export const metadata: Metadata = {
@@ -14,6 +16,7 @@ export const metadata: Metadata = {
 export default async function Feed() {
   const { data } = await db.from("v_feed").select("*").eq("raptors", true).order("created_at", { ascending: false }).limit(400);
   const posts = (data as FeedPost[]) ?? [];
+  const reel = await latestGameClips(8).catch(() => ({ clips: [], game: null }));
   return (
     <div style={{ overflow: "hidden" }}>
       <Header active="feed" />
@@ -28,6 +31,13 @@ export default async function Feed() {
             Beat writers, podcasters and film-room nerds worth following. Original posts only: no replies, no reposts, no rage bait.
           </p>
         </div>
+        {reel.clips.length ? (
+          <section style={{ paddingTop: 48, position: "relative" }} aria-labelledby="reel-h">
+            <div className="k gold" style={{ marginBottom: 14 }}>Official clips · latest game</div>
+            <h2 id="reel-h" style={{ margin: "0 0 22px", fontWeight: 800, fontSize: "clamp(28px,3.4vw,42px)", letterSpacing: "-.03em" }}>The <span className="se" style={{ fontSize: "1.08em" }}>highlight reel</span></h2>
+            <ClipRail clips={reel.clips} ranked width={340} />
+          </section>
+        ) : null}
         <section style={{ paddingTop: 48, position: "relative" }}>
           <FeedView posts={posts} />
         </section>

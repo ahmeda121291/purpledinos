@@ -7,6 +7,8 @@ import { GradeBadge } from "@/components/GradeBoard";
 import Tip from "@/components/Tip";
 import Jersey from "@/components/Jersey";
 import Progression from "@/components/Progression";
+import { ClipRail } from "@/components/Highlight";
+import { playerClips } from "@/lib/clips";
 import { fmt } from "@/lib/data";
 import { getAllPlayers, getPlayerBySlug, getPlayerProfile } from "@/lib/players";
 import { teamName } from "@/lib/teams";
@@ -38,7 +40,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ slug: s
   const { slug } = await params;
   const p = await getPlayerBySlug(slug);
   if (!p) notFound();
-  const { career, seasons, ranks, best, recent, progression } = await getPlayerProfile(Number(p.player_id));
+  const [{ career, seasons, ranks, best, recent, progression }, clips] = await Promise.all([getPlayerProfile(Number(p.player_id)), p.is_active ? playerClips(p.full_name).catch(() => []) : Promise.resolve([])]);
   const reg = seasons.filter((s: any) => s.season_type === "Regular Season");
   const po = seasons.filter((s: any) => s.season_type === "Playoffs");
   const topRanks = ranks.filter((r: any) => Number(r.rank) <= 25);
@@ -82,6 +84,14 @@ export default async function PlayerPage({ params }: { params: Promise<{ slug: s
             <a className="btn btn-o" href={share}>Share on X</a>
           </div>
         </section>
+
+        {clips.length ? (
+          <section className="wrap sec" aria-labelledby="clips-h">
+            <div className="k gold" style={{ marginBottom: 12 }}>Official clips</div>
+            <h2 id="clips-h" className="h2" style={{ marginBottom: 24 }}>Latest <span className="se" style={{ fontSize: "1.1em" }}>highlights</span></h2>
+            <ClipRail clips={clips} width={360} />
+          </section>
+        ) : null}
 
         {career?.season_lab && Number(career.season_games) > 0 ? (
           <section className="wrap sec">
