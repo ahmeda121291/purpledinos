@@ -172,7 +172,7 @@ Rules:
 - receipts: 0-3 short excerpts copied character-for-character from POSTS (max 15 words each), the funniest or most telling ones. Never pick a post with profanity, slurs, insults aimed at a person, or anything personal. note: a deadpan 3-10 word annotation.
 - headline: max 14 words. The line they'll screenshot. Present tense, punchy, no hashtags, no pun on their name.
 - diagnosis: 2-3 sentences, plain and funny, grounded in the evidence.
-- archetype: the single best fit by evidence, by id. trait: optional secondary flavour, max 6 words, e.g. "with Tank Commander tendencies".
+- archetype: the single best fit by evidence, by id. Prefer the most specific type the posts support; Group Chat General and Box Score Goblin are fallbacks for when nothing more distinctive fits. trait: optional secondary flavour, max 6 words, e.g. "with Tank Commander tendencies".
 - their_guy: the Raptor (current or past) they post about most, with a one-line why (max 14 words). null if there's no clear one.
 - comp: the Raptors comparison whose personality matches how they fan, by id, plus a line (max 20 words) tying it to their posting. Bargnani, Hedo and Oakley are roast tier: only when clearly earned, and gently.
 - meters 0-100, grounded in SIGNALS: doom (0 eternal optimist, 100 full doom), spreadsheet (0 pure vibes, 100 spreadsheet), heat (0 zen, 100 ref rage), loyalty (0 fair-weather, 100 lifer).
@@ -226,7 +226,12 @@ async function writeWithClaude(db: any, profile: any, signals: any, lines: strin
   // Keep the comps varied: the last 40 picks are shown so near-ties go to someone fresh.
   const { data: recent } = await db.from("fan_diagnoses").select("result").in("status", ["done"]).order("finished_at", { ascending: false }).limit(40);
   const used = new Map<string, number>();
-  for (const r of (recent as any[]) ?? []) { const c = r.result?.comp?.id; if (c) used.set(c, (used.get(c) ?? 0) + 1); }
+  const archUsed = new Map<string, number>();
+  for (const r of (recent as any[]) ?? []) {
+    const c = r.result?.comp?.id; if (c) used.set(c, (used.get(c) ?? 0) + 1);
+    const a = r.result?.archetype; if (a) archUsed.set(a, (archUsed.get(a) ?? 0) + 1);
+  }
+  if (archUsed.size) user += `\n\nRECENT_ARCHETYPES (handed out lately): ${JSON.stringify(Object.fromEntries(archUsed))}. Never pick a type just because it's rare, but on a genuine near-tie, take the less-used one.`;
   if (used.size) user += `\n\nRECENT_COMPS (how often each comp was handed out lately): ${JSON.stringify(Object.fromEntries(used))}. Accuracy first, but when two comps fit about equally, pick the one used less. Every comp in the list is fair game.`;
   const preferred = await setting(db, "fan_model", "claude-fable-5-2");
   try { return await callClaude(preferred, user); }

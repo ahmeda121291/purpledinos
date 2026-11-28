@@ -126,7 +126,7 @@ export default async function FanHub() {
         <section id="archetypes" className="sec" aria-labelledby="arch-h">
           <div className="sechead">
             <div>
-              <div className="k gold" style={{ marginBottom: 12 }}>Twelve ways to love a basketball team</div>
+              <div className="k gold" style={{ marginBottom: 12 }}>{ARCHETYPES.length} ways to love a basketball team</div>
               <h2 id="arch-h" className="h2">The <span className="se" style={{ fontSize: "1.1em" }}>diagnoses</span></h2>
             </div>
           </div>
