@@ -66,7 +66,13 @@ async function searchTheirPosts(db: any, handle: string) {
       // Pages until we have MAX_POSTS (X sometimes returns short pages with a next_token).
       const posts: any[] = [];
       for (let page = 0; page < 4 && posts.length < MAX_POSTS; page++) {
-        const res = await xGet(mode === "all" ? "/2/tweets/search/all" : "/2/tweets/search/recent", { ...params, max_results: String(Math.max(10, MAX_POSTS - posts.length)) });
+        const path = mode === "all" ? "/2/tweets/search/all" : "/2/tweets/search/recent";
+        const q = { ...params, max_results: String(Math.max(10, MAX_POSTS - posts.length)) };
+        let res: any = null;
+        for (let tries = 0; tries < 4 && !res; tries++) {
+          try { res = await xGet(path, q); }
+          catch (e: any) { if (/\b429\b/.test(String(e?.message)) && tries < 3) await new Promise((r) => setTimeout(r, 2000 * (tries + 1))); else throw e; }
+        }
         posts.push(...((res.data as any[]) ?? []));
         if (!res.meta?.next_token) break;
         params.next_token = res.meta.next_token;
