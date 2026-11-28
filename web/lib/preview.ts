@@ -65,7 +65,7 @@ export async function buildFacts(db: any) {
   }
   const opp = {
     name: next.opponent, abbr: oppNba, record: record(oppC),
-    ppg: r1(flat.avgPoints), allowed_ppg: r1(avg(allowed)), fg3a: r1(flat.avgThreePointFieldGoalsAttempted), fg3_pct: r1(flat.threePointFieldGoalPct ?? flat.threePointPct),
+    ppg: r1(flat.avgPoints), allowed_ppg: r1(avg(allowed)), fg3a: r1(flat.avgThreePointFieldGoalsAttempted), fg3m: r1(flat.avgThreePointFieldGoalsMade), fg3_pct: r1(flat.threePointFieldGoalPct ?? flat.threePointPct),
     oreb: r1(flat.avgOffensiveRebounds), reb: r1(flat.avgRebounds), tov: r1(flat.avgTurnovers), stl: r1(flat.avgSteals), fta: r1(flat.avgFreeThrowsAttempted), ast: r1(flat.avgAssists),
   };
 
@@ -79,7 +79,7 @@ export async function buildFacts(db: any) {
     record: record(torC) ?? `${((gms as any[]) ?? []).filter((g) => g.wl === "W").length}-${((gms as any[]) ?? []).filter((g) => g.wl === "L").length}`,
     ppg: r1(avg(side("TOR", "PTS"))), allowed_ppg: r1(avg(side("OPP", "PTS"))), fg3m: r1(avg(side("TOR", "FG3M"))), fg3a: r1(avg(side("TOR", "FG3A"))),
     tov: r1(avg(side("TOR", "TOV"))), reb: r1(avg(side("TOR", "REB"))),
-    opp_fg3a_allowed: r1(avg(side("OPP", "FG3A"))), opp_oreb_allowed: r1(avg(side("OPP", "OREB"))), opp_fta_allowed: r1(avg(side("OPP", "FTA"))),
+    opp_fg3a_allowed: r1(avg(side("OPP", "FG3A"))), opp_fg3m_allowed: r1(avg(side("OPP", "FG3M"))), opp_oreb_allowed: r1(avg(side("OPP", "OREB"))), opp_fta_allowed: r1(avg(side("OPP", "FTA"))),
   };
   const { data: pulse } = await db.rpc("season_pulse");
   const form = Object.fromEntries(((pulse as any[]) ?? []).map((p) => [p.span, { record: `${p.wins}-${p.games - p.wins}`, net: p.net, ortg: p.ortg, drtg: p.drtg, ts_pct: p.ts_pct, tov_pct: p.tov_pct }]));
@@ -87,11 +87,11 @@ export async function buildFacts(db: any) {
   // League per-game averages, to say what "a lot" means.
   const { data: lf } = await db.from("v_league_factors").select("*").eq("season_id", season).maybeSingle();
   const tg = lf ? Number(lf.mins) / 48 : 0;
-  const lg = lf && tg ? { fg3a: r1(Number(lf.fg3a) / tg), oreb: r1(Number(lf.orb) / tg), tov: r1(Number(lf.tov) / tg), stl: r1(Number(lf.stl) / tg), fta: r1(Number(lf.fta) / tg), pts: r1(Number(lf.pts) / tg) } : null;
+  const lg = lf && tg ? { fg3m: r1(Number(lf.fg3) / tg), oreb: r1(Number(lf.orb) / tg), tov: r1(Number(lf.tov) / tg), stl: r1(Number(lf.stl) / tg), fta: r1(Number(lf.fta) / tg), pts: r1(Number(lf.pts) / tg) } : null;
 
   // Pressure points: their strength x our weakness. The "one number" is chosen from these.
   const pressure = lg ? [
-    { id: "threes", label: "Their threes vs our perimeter D", them: opp.fg3a, us: tor.opp_fg3a_allowed, league: lg.fg3a, unit: "3PA per game" },
+    { id: "threes", label: "Their threes vs our perimeter D", them: opp.fg3m, us: tor.opp_fg3m_allowed, league: lg.fg3m, unit: "made threes per game" },
     { id: "glass", label: "Their offensive glass vs our boards", them: opp.oreb, us: tor.opp_oreb_allowed, league: lg.oreb, unit: "offensive rebounds per game" },
     { id: "hands", label: "Their steals vs our turnovers", them: opp.stl, us: tor.tov, league: lg.stl, unit: "steals vs turnovers per game", leagueUs: lg.tov },
     { id: "line", label: "Their free throws vs our fouling", them: opp.fta, us: tor.opp_fta_allowed, league: lg.fta, unit: "free-throw attempts per game" },
@@ -168,7 +168,7 @@ async function callClaude(facts: any) {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
-      model: MODEL, max_tokens: 1800, temperature: 0.6, system: VOICE,
+      model: MODEL, max_tokens: 1800, system: VOICE,
       messages: [{ role: "user", content: `FACTS:\n${JSON.stringify(facts)}\n\nWrite tonight's preview as JSON in exactly this shape:\n${SHAPE}` }],
     }),
   });
