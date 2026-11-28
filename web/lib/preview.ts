@@ -168,15 +168,17 @@ async function callClaude(facts: any) {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
-      model: MODEL, max_tokens: 1800, system: VOICE,
+      model: MODEL, max_tokens: 6000, system: VOICE,
       messages: [{ role: "user", content: `FACTS:\n${JSON.stringify(facts)}\n\nWrite tonight's preview as JSON in exactly this shape:\n${SHAPE}` }],
     }),
   });
   const body: any = await res.json();
   if (!res.ok) throw new Error(`Claude ${res.status}: ${JSON.stringify(body).slice(0, 300)}`);
-  const text = (body.content ?? []).map((c: any) => c.text ?? "").join("");
-  const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
-  return JSON.parse(json);
+  const text = (body.content ?? []).filter((c: any) => c.type === "text").map((c: any) => c.text ?? "").join("");
+  const start = text.indexOf("{"), end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error(`no JSON in reply (stop: ${body.stop_reason}): ${text.slice(0, 200)}`);
+  try { return JSON.parse(text.slice(start, end + 1)); }
+  catch (e: any) { throw new Error(`bad JSON (stop: ${body.stop_reason}): ${e?.message}: ${text.slice(0, 160)}`); }
 }
 
 // Keep only sentences whose numbers all appear in the facts.
