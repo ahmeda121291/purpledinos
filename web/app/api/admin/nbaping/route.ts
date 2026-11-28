@@ -2,6 +2,7 @@
 // Diagnostic: is the proxy up, and which NBA data sources answer right now?
 import { fetch as ufetch, ProxyAgent } from "undici";
 import { admin, tokenOk } from "@/lib/ingest";
+import { proxyUrl } from "@/lib/nba";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -10,7 +11,7 @@ async function probe(label: string, url: string, viaProxy: boolean, headers: Rec
   const t = Date.now();
   try {
     const opts: any = { headers, signal: AbortSignal.timeout(12000) };
-    if (viaProxy) opts.dispatcher = new ProxyAgent(process.env.NBA_PROXY_URL!);
+    if (viaProxy) opts.dispatcher = new ProxyAgent(proxyUrl());
     const res = await ufetch(url, opts);
     const body = await res.text();
     return { label, status: res.status, ms: Date.now() - t, bytes: body.length, sample: body.slice(0, 80) };

@@ -14,11 +14,19 @@ const HEADERS = {
   "x-nba-stats-token": "true",
 };
 
+// The NBA's servers stall requests from many overseas IPs, so pin the residential
+// proxy to North American exits (DataImpulse country targeting, no extra cost).
+export function proxyUrl() {
+  const raw = process.env.NBA_PROXY_URL;
+  if (!raw) throw new Error("NBA_PROXY_URL is not set");
+  const u = new URL(raw);
+  const user = decodeURIComponent(u.username);
+  if (u.hostname.includes("dataimpulse") && !user.includes("__cr")) u.username = encodeURIComponent(`${user}__cr.us,ca`);
+  return u.toString();
+}
 let agent: ProxyAgent | undefined;
 function dispatcher() {
-  const url = process.env.NBA_PROXY_URL;
-  if (!url) throw new Error("NBA_PROXY_URL is not set");
-  agent ??= new ProxyAgent(url);
+  agent ??= new ProxyAgent(proxyUrl());
   return agent;
 }
 
