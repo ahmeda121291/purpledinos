@@ -13,7 +13,7 @@ import { SITE } from "./slug";
 
 const TZ = "America/Toronto";
 const READ = 0.005, USER_READ = 0.01, POST = 0.015;
-const MAX_POSTS = 60, THIN = 5, CACHE_DAYS = 30;
+const MAX_POSTS = 50, THIN = 5, CACHE_DAYS = 30;
 const ME = "PurpleDinosTO";
 const FALLBACK_MODEL = "claude-sonnet-5-5";
 
@@ -41,7 +41,7 @@ async function fanBudget(db: any) { return Number(await setting(db, "fan_budget_
 /* ---------------- intent ---------------- */
 // Leading "@a @b" is the reply chain, not something the person typed.
 const body = (t: string) => decode(t).replace(/^(\s*@\w{1,15})+\s*/, "").trim();
-const SELF = /\b(diagnose|diag|scan|read|roast|analy[sz]e|rate|test|do)\s+(me|myself|mine|my\s+(feed|account|tweets|timeline|fandom|page))\b|\bdiagnosis\b|\bwhat\s+(kind|type|sort)\s+of\s+(raptors?\s+)?fan\s+am\s+i\b|\bfan\s+(card|test|type|diagnosis)\b/i;
+const SELF = /\b(diagnose|diag|scan|read|roast|analy[sz]e|rate|test|do)\s+(me|myself|mine|my\s+(feed|account|tweets|timeline|fandom|page))\b|\b(my|me a|give me|run|get|want|do)\s+(a\s+|my\s+)?(fan\s+)?diagnosis\b|^\W*(diagnosis|diagnose)\W*(me|please|pls|plz)?\W*$|\bwhat\s+(kind|type|sort)\s+of\s+(raptors?\s+)?fan\s+am\s+i\b|\bfan\s+(card|test|type|diagnosis)\b/i;
 const FRIEND = /\b(diagnose|diag|scan|read|roast|analy[sz]e|rate|do)\s+@(\w{1,15})/i;
 const DELETE = /\b(delete|remove|erase|take\s+down|undo)\b[^.]{0,40}\b(diagnosis|card|result|me|mine|it)\b/i;
 export function classify(text: string): "self" | "friend" | "delete" | null {
@@ -63,9 +63,16 @@ async function searchTheirPosts(db: any, handle: string) {
     try {
       const params: Record<string, string> = { query, max_results: String(MAX_POSTS), ...fields };
       if (mode === "all") params.start_time = new Date(Date.now() - 90 * 86400000).toISOString();
-      const res = await xGet(mode === "all" ? "/2/tweets/search/all" : "/2/tweets/search/recent", params);
-      const posts = ((res.data as any[]) ?? []).slice(0, MAX_POSTS);
-      return { posts, days: mode === "all" ? 90 : 7 };
+      // Pages until we have MAX_POSTS (X sometimes returns short pages with a next_token).
+      const posts: any[] = [];
+      for (let page = 0; page < 4 && posts.length < MAX_POSTS; page++) {
+        const res = await xGet(mode === "all" ? "/2/tweets/search/all" : "/2/tweets/search/recent", { ...params, max_results: String(Math.max(10, MAX_POSTS - posts.length)) });
+        posts.push(...((res.data as any[]) ?? []));
+        if (!res.meta?.next_token) break;
+        params.next_token = res.meta.next_token;
+        if (mode === "all") await new Promise((r) => setTimeout(r, 1100)); // full-archive search allows 1 request a second
+      }
+      return { posts: posts.slice(0, MAX_POSTS), days: mode === "all" ? 90 : 7 };
     } catch (e: any) {
       // Full-archive search isn't on every plan: fall back to the last 7 days, once, for good.
       if (mode === "all" && /\b(400|401|403|404)\b/.test(String(e?.message))) { mode = "recent"; await setSetting(db, "fan_search", "recent"); continue; }
