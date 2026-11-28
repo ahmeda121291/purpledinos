@@ -502,7 +502,7 @@ async function seedDrip(db: any, out: string[]) {
   if (!img.ok) return;
   const media = await xUploadImage(await img.arrayBuffer());
   const a = archetypeById(row.result.archetype);
-  const text = `The Lab ran a Fan Diagnosis on @${row.display_handle} 🦖\n\n${a.name}. ${row.result.headline}\n\nWant yours? Tag us and say "diagnose me".`;
+  const text = `The Lab diagnosed @${row.display_handle} 🦖\n\n${a.name}. ${row.result.headline}`;
   const p = await xPost(text, [media]);
   await logX(db, "fan_promo", 1, POST);
   await db.from("fan_diagnoses").update({ promo_post_id: p.id, promo_posted_at: new Date().toISOString() }).eq("id", row.id);
