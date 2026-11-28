@@ -11,7 +11,7 @@ const READ = 0.005, POST = 0.015;
 const TZ = "America/Toronto";
 const TEAM = new Set(["raptors", "raptors905"]); // every video they post is ours
 // How the team's social accounts actually refer to players.
-const NICKNAMES: Record<string, string> = { CMB: "Collin Murray-Boyles", IQ: "Immanuel Quickley", RJ: "RJ Barrett", JP: "Jakob Poeltl" };
+const NICKNAMES: Record<string, string> = { CMB: "Collin Murray-Boyles", IQ: "Immanuel Quickley", RJ: "RJ Barrett", JP: "Jakob Poeltl", AG: "Allen Graves" };
 const COMMON_FIRST = new Set(["chris", "jamal", "brandon", "james", "michael", "kevin", "jordan", "jalen"]);
 const etDate = (iso: string | number) => new Date(iso).toLocaleDateString("en-CA", { timeZone: TZ });
 const etHour = () => Number(new Date().toLocaleString("en-US", { timeZone: TZ, hour: "numeric", hour12: false })) % 24;
@@ -71,37 +71,51 @@ async function tipTimes() {
     return new Map<string, number>(((j?.events as any[]) ?? []).map((e) => [etDate(e.date), Date.parse(e.date)]));
   } catch { return new Map<string, number>(); }
 }
+const RECAP = /triple-double|double-double|career[- ]high|season[- ]high|highlights|drops \d|scores? \d|puts up|\d+ (points|pts)/i;
 async function classify(db: any) {
-  const { data } = await db.from("highlights").select("id, created_at, text, video, kind").is("kind", null).gte("created_at", new Date(Date.now() - 48 * 3600000).toISOString());
+  const { data } = await db.from("highlights").select("id, created_at, text, video, handle, players, kind").gte("created_at", new Date(Date.now() - 48 * 3600000).toISOString());
   if (!data?.length) return 0;
   const tips = await tipTimes();
+  const tag = await rosterTagger(db);
   for (const h of data as any[]) {
     const at = Date.parse(h.created_at);
     const tip = tips.get(etDate(at - 10 * 3600000)) ?? tips.get(etDate(at));
-    const inGame = tip ? at >= tip - 10 * 60000 && at <= tip + 3.25 * 3600000 : false;
-    const kind = PRESSER.test(h.text) && at > (tip ?? 0) + 90 * 60000 ? "presser" : Number(h.video?.ms ?? 0) <= 32000 && inGame ? "play" : "other";
-    await db.from("highlights").update({ kind }).eq("id", h.id);
+    const inGame = tip ? at >= tip - 10 * 60000 && at <= tip + 3.5 * 3600000 : false;
+    const after = tip ? at >= tip && at <= tip + 6 * 3600000 : false;
+    const ms = Number(h.video?.ms ?? 0);
+    const team = TEAM.has(String(h.handle).toLowerCase());
+    const players: string[] = h.players?.length ? h.players : tag(h.text, team); // pick up new nicknames
+    let kind = PRESSER.test(h.text) && at > (tip ?? 0) + 90 * 60000 ? "presser"
+      : (ms <= 32000 && inGame) || (ms <= 150000 && after && RECAP.test(h.text)) ? "play" : "other";
+    // 905 clips only count when they feature a current Raptor (assignments, two-ways).
+    if (String(h.handle).toLowerCase() === "raptors905" && !players.length) kind = "other";
+    if (kind !== h.kind || players.length !== (h.players?.length ?? 0)) await db.from("highlights").update({ kind, players }).eq("id", h.id);
   }
   return data.length;
 }
 
 /* ---------- same play, two accounts ---------- */
 async function dedupe(db: any) {
-  const { data } = await db.from("highlights").select("id, author_id, created_at, players, video, dup_of").gte("created_at", new Date(Date.now() - 36 * 3600000).toISOString());
-  const { data: accts } = await db.from("feed_accounts").select("user_id, weight").eq("lane", "highlights");
-  const w = new Map(((accts as any[]) ?? []).map((a) => [a.user_id, Number(a.weight)]));
-  const rows = ((data as any[]) ?? []).filter((r) => !r.dup_of && r.players?.length).sort((a, b) => (w.get(b.author_id) ?? 0) - (w.get(a.author_id) ?? 0));
+  const since = new Date(Date.now() - 36 * 3600000).toISOString();
+  const { data } = await db.from("highlights").select("id, author_id, created_at, players, video, dup_of, metrics").gte("created_at", since);
+  const views = (r: any) => Number(r.video?.views ?? r.metrics?.impression_count ?? 0);
+  // Most-watched version of a play wins (ties go to whoever posted first).
+  const rows = ((data as any[]) ?? []).filter((r) => r.players?.length).sort((a, b) => views(b) - views(a) || Date.parse(a.created_at) - Date.parse(b.created_at));
   const keep: any[] = [];
-  let marked = 0;
+  const want = new Map<string, string | null>();
   for (const r of rows) {
     const twin = keep.find((k) => k.author_id !== r.author_id
       && Math.abs(Date.parse(k.created_at) - Date.parse(r.created_at)) < 15 * 60000
       && k.players.some((p: string) => r.players.includes(p))
       && Math.abs(Number(k.video?.ms ?? 0) - Number(r.video?.ms ?? 0)) < 3000);
-    if (twin) { await db.from("highlights").update({ dup_of: twin.id }).eq("id", r.id); marked++; }
-    else keep.push(r);
+    if (twin) want.set(r.id, twin.id); else { keep.push(r); want.set(r.id, null); }
   }
-  return marked;
+  let changed = 0;
+  for (const r of (data as any[]) ?? []) {
+    const next = want.get(r.id) ?? null;
+    if ((r.dup_of ?? null) !== next) { await db.from("highlights").update({ dup_of: next }).eq("id", r.id); changed++; }
+  }
+  return changed;
 }
 
 /* ---------- ingest ---------- */
@@ -256,7 +270,8 @@ async function morningQuote(db: any, mode: FeedMode, out: string[]) {
     const { data: prev } = await db.from("v_player_games").select("pts").eq("player_id", g.player_id).eq("season_id", currentSeason()).neq("game_id", last.game_id).order("pts", { ascending: false }).limit(1).maybeSingle();
     season = Boolean(prev && Number(g.pts) > Number((prev as any).pts));
   }
-  const note = career ? " Career high." : season ? " Season high." : "";
+  const triple = Number(g.pts) >= 10 && Number(g.reb) >= 10 && Number(g.ast) >= 10;
+  const note = career ? " Career high." : triple ? " Triple-double." : season ? " Season high." : "";
   const caption = `${g.full_name} last night: ${g.pts} PTS · ${g.reb} REB · ${g.ast} AST.${note}${g.lab ? ` Lab grade: ${g.lab}` : ""} 🦖`;
 
   const posted = await xPost(caption, undefined, undefined, undefined, pick.id);
@@ -272,7 +287,7 @@ export async function runHighlights(db: any, mode: FeedMode) {
     await ingest(db, mode, out);
     const t = await tagGames(db); if (t) out.push(`tagged ${t} clips to games`);
     await classify(db);
-    const d = await dedupe(db); if (d) out.push(`merged ${d} duplicate clips`);
+    const d = await dedupe(db); if (d) out.push(`re-merged ${d} duplicate clips`);
     await morningRefresh(db, mode, out);
     await score(db);
     await morningQuote(db, mode, out);
