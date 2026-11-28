@@ -10,6 +10,8 @@ import { careerHighs } from "./social";
 const READ = 0.005, POST = 0.015;
 const TZ = "America/Toronto";
 const TEAM = new Set(["raptors", "raptors905"]); // every video they post is ours
+// How the team's social accounts actually refer to players.
+const NICKNAMES: Record<string, string> = { CMB: "Collin Murray-Boyles", IQ: "Immanuel Quickley", RJ: "RJ Barrett", JP: "Jakob Poeltl" };
 const COMMON_FIRST = new Set(["chris", "jamal", "brandon", "james", "michael", "kevin", "jordan", "jalen"]);
 const etDate = (iso: string | number) => new Date(iso).toLocaleDateString("en-CA", { timeZone: TZ });
 const etHour = () => Number(new Date().toLocaleString("en-US", { timeZone: TZ, hour: "numeric", hour12: false })) % 24;
@@ -33,9 +35,12 @@ async function rosterTagger(db: any) {
     };
   });
   // Team accounts use first names and caps ("SCOTTIE!!"); other accounts must use full or last names.
+  const nick = Object.entries(NICKNAMES).filter(([, n]) => names.includes(n)).map(([k, n]) => ({ re: new RegExp(`(^|[^A-Za-z])${k}([^A-Za-z]|$)`), n }));
   return (text: string, team: boolean) => {
     const lo = text.toLowerCase(), squash = lo.replace(/[^a-z@]/g, "");
-    return players.filter((p) => lo.includes(p.full) || squash.includes(p.compact) || (p.last && (team ? p.last.test(text) : new RegExp(p.last.source).test(text))) || (team && p.first && p.first.test(text))).map((p) => p.name);
+    const viaNick = nick.filter((x) => x.re.test(text)).map((x) => x.n);
+    const found = players.filter((p) => lo.includes(p.full) || squash.includes(p.compact) || (p.last && (team ? p.last.test(text) : new RegExp(p.last.source).test(text))) || (team && p.first && p.first.test(text))).map((p) => p.name);
+    return [...new Set([...found, ...viaNick])];
   };
 }
 
@@ -53,6 +58,31 @@ async function tagGames(db: any) {
     if (g) { await db.from("highlights").update({ game_id: g }).eq("id", h.id); n++; }
   }
   return n;
+}
+
+/* ---------- what kind of clip ---------- */
+// "play": a short clip posted while the game was on. "presser": postgame interviews.
+// Everything else (food polls, outfit videos, pregame hype) stays off the reels.
+const PRESSER = /\b(speaks|words|presser|postgame|post-game|joined by|interview|sits down|mic'?d up|media availability)\b|🎙|🗣️ on/i;
+async function tipTimes() {
+  try {
+    const res = await fetch("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/tor/schedule", { next: { revalidate: 3600 } });
+    const j: any = await res.json();
+    return new Map<string, number>(((j?.events as any[]) ?? []).map((e) => [etDate(e.date), Date.parse(e.date)]));
+  } catch { return new Map<string, number>(); }
+}
+async function classify(db: any) {
+  const { data } = await db.from("highlights").select("id, created_at, text, video, kind").is("kind", null).gte("created_at", new Date(Date.now() - 48 * 3600000).toISOString());
+  if (!data?.length) return 0;
+  const tips = await tipTimes();
+  for (const h of data as any[]) {
+    const at = Date.parse(h.created_at);
+    const tip = tips.get(etDate(at - 10 * 3600000)) ?? tips.get(etDate(at));
+    const inGame = tip ? at >= tip - 10 * 60000 && at <= tip + 3.25 * 3600000 : false;
+    const kind = PRESSER.test(h.text) && at > (tip ?? 0) + 90 * 60000 ? "presser" : Number(h.video?.ms ?? 0) <= 32000 && inGame ? "play" : "other";
+    await db.from("highlights").update({ kind }).eq("id", h.id);
+  }
+  return data.length;
 }
 
 /* ---------- same play, two accounts ---------- */
@@ -212,7 +242,7 @@ async function morningQuote(db: any, mode: FeedMode, out: string[]) {
 
   const usedPlayers = new Set(forGame.map((q) => q.payload?.player));
   const perAccount = (h: string) => quotes.filter((q) => q.payload?.handle === h).length;
-  const { data: clips } = await db.from("highlights").select("id, handle, players, score").eq("game_id", last.game_id).is("dup_of", null).eq("hidden", false).is("quoted_at", null).order("score", { ascending: false }).limit(25);
+  const { data: clips } = await db.from("highlights").select("id, handle, players, score").eq("game_id", last.game_id).eq("kind", "play").is("dup_of", null).eq("hidden", false).is("quoted_at", null).order("score", { ascending: false }).limit(25);
   const pick = ((clips as any[]) ?? []).find((c) => c.players?.length === 1 && !usedPlayers.has(c.players[0]) && byName.has(c.players[0])
     && perAccount(c.handle) < (TEAM.has(String(c.handle).toLowerCase()) ? 2 : 1));
   if (!pick) return;
@@ -241,6 +271,7 @@ export async function runHighlights(db: any, mode: FeedMode) {
   try {
     await ingest(db, mode, out);
     const t = await tagGames(db); if (t) out.push(`tagged ${t} clips to games`);
+    await classify(db);
     const d = await dedupe(db); if (d) out.push(`merged ${d} duplicate clips`);
     await morningRefresh(db, mode, out);
     await score(db);
