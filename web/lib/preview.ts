@@ -177,7 +177,7 @@ Hard rules:
 - Don't quote the writers in "room"; paraphrase in your own words and credit them by name.
 - The one number must be one of FACTS.pressure (use its id) and "big" must be a number from that entry.
 - Picks: choose exactly 3 different ids from FACTS.candidates. "call" is "over" or "under" for lines, "yes" or "no" for result/reb. Make real calls, not safe ones, and keep the "why" consistent with the call.
-Publish with the write_preview tool.`;
+Always publish by calling the write_preview tool exactly once; don't reply in plain text.`;
 
 // Structured output via a forced tool call: the reply always arrives as parsed JSON.
 const TOOL = {
@@ -204,15 +204,19 @@ async function callClaude(facts: any) {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
-      model: MODEL, max_tokens: 6000, system: VOICE, tools: [TOOL], tool_choice: { type: "tool", name: TOOL.name },
+      model: MODEL, max_tokens: 6000, system: VOICE, tools: [TOOL], tool_choice: { type: "auto" },
       messages: [{ role: "user", content: `FACTS:\n${JSON.stringify(facts)}\n\nWrite the preview for the next game and publish it with write_preview. Sections, in order: "Where they're at" (2-3 sentences), "The matchup" (2-3 sentences), "History says" (2 sentences). "room" is 1-2 sentences, or empty if FACTS.room is empty.` }],
     }),
   });
   const body: any = await res.json();
   if (!res.ok) throw new Error(`Claude ${res.status}: ${JSON.stringify(body).slice(0, 300)}`);
   const call = (body.content ?? []).find((c: any) => c.type === "tool_use");
-  if (!call?.input) throw new Error(`no tool output (stop: ${body.stop_reason})`);
-  return call.input;
+  if (call?.input) return call.input;
+  // Fallback: a JSON object in plain text.
+  const text = (body.content ?? []).filter((c: any) => c.type === "text").map((c: any) => c.text ?? "").join("");
+  const a = text.indexOf("{"), b = text.lastIndexOf("}");
+  if (a < 0 || b <= a) throw new Error(`no tool output (stop: ${body.stop_reason}): ${text.slice(0, 160)}`);
+  return JSON.parse(text.slice(a, b + 1));
 }
 
 // Keep only sentences whose numbers all appear in the facts.
