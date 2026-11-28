@@ -252,9 +252,12 @@ function numbersAllowed(signals: any, lines: string[]) {
   for (const y of ["1995", "2019", "2020"]) set.add(y);
   return set;
 }
+// Numbers written as words count too ("fifteen straight losses" gets the same check as "15").
+const WORDNUM: Record<string, number> = { eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100 };
+const numsIn = (x: string) => [...(x.match(/\d+(?:\.\d+)?/g) ?? []), ...((x.toLowerCase().match(/\b(eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\b/g) ?? []).map((w) => String(WORDNUM[w])))];
 const clean = (s: string, ok: Set<string>, maxWords: number) => {
   const sentences = decode(String(s ?? "")).replace(/#\w+/g, "").split(/(?<=[.!?])\s+/)
-    .filter((x) => !PROFANE.test(x) && !PERSONAL.test(x) && (x.match(/\d+(?:\.\d+)?/g) ?? []).every((n) => ok.has(String(Number(n)))));
+    .filter((x) => !PROFANE.test(x) && !PERSONAL.test(x) && numsIn(x).every((n) => ok.has(String(Number(n)))));
   const out = sentences.join(" ").trim();
   if (words(out) <= maxWords) return out;
   return out.split(/\s+/).slice(0, maxWords).join(" ").replace(/[,;:\-–—]+$/, "") + "…";

@@ -104,7 +104,10 @@ async function callClaude(model: string, user: string) {
 // One whole emoji, including joined sequences like 😮‍💨.
 const firstGrapheme = (s: any) => { const it = new Intl.Segmenter("en", { granularity: "grapheme" }).segment(String(s ?? "").trim())[Symbol.iterator]().next(); return it.done ? "" : it.value.segment; };
 // Drop any sentence with a number that isn't in the material.
-const numbersOk = (text: string, ok: Set<string>) => (text.match(/\d+(?:\.\d+)?/g) ?? []).every((n) => ok.has(String(Number(n))));
+// Numbers written as words count too ("fifteen straight losses" gets the same check as "15").
+const WORDNUM: Record<string, number> = { eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100 };
+const numsIn = (x: string) => [...(x.match(/\d+(?:\.\d+)?/g) ?? []), ...((x.toLowerCase().match(/\b(eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\b/g) ?? []).map((w) => String(WORDNUM[w])))];
+const numbersOk = (text: string, ok: Set<string>) => numsIn(text).every((n) => ok.has(String(Number(n))));
 const keep = (text: string, ok: Set<string>) => text.split(/(?<=[.!?…])\s+/).filter((x) => numbersOk(x, ok)).join(" ").trim();
 
 export async function runVibes(db: any, opts: { force?: boolean } = {}) {
