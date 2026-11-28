@@ -231,8 +231,8 @@ async function writeWithClaude(db: any, profile: any, signals: any, lines: strin
     const c = r.result?.comp?.id; if (c) used.set(c, (used.get(c) ?? 0) + 1);
     const a = r.result?.archetype; if (a) archUsed.set(a, (archUsed.get(a) ?? 0) + 1);
   }
-  if (archUsed.size) user += `\n\nRECENT_ARCHETYPES (handed out lately): ${JSON.stringify(Object.fromEntries(archUsed))}. Never pick a type just because it's rare, but on a genuine near-tie, take the less-used one.`;
-  if (used.size) user += `\n\nRECENT_COMPS (how often each comp was handed out lately): ${JSON.stringify(Object.fromEntries(used))}. Accuracy first, but when two comps fit about equally, pick the one used less. Every comp in the list is fair game.`;
+  if (archUsed.size) user += `\n\nRECENT_ARCHETYPES (handed out lately): ${JSON.stringify(Object.fromEntries(archUsed))}. Never pick a type just because it's rare, but on a genuine near-tie, take the less-used one, and avoid any type already handed out 4+ times unless nothing else fits.`;
+  if (used.size) user += `\n\nRECENT_COMPS (how often each comp was handed out lately): ${JSON.stringify(Object.fromEntries(used))}. Accuracy first, but when two comps fit about equally, pick the one used less, and avoid any comp already handed out 3+ times unless nothing else fits. Every comp in the list is fair game.`;
   const preferred = await setting(db, "fan_model", "claude-fable-5-2");
   try { return await callClaude(preferred, user); }
   catch (e: any) {
