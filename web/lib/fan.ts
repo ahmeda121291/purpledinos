@@ -206,7 +206,7 @@ async function callClaude(model: string, user: string) {
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model, max_tokens: 3000, system: VOICE, tools: [TOOL], tool_choice: { type: "auto" }, messages: [{ role: "user", content: user }] }),
+    body: JSON.stringify({ model, max_tokens: 8000, system: VOICE, tools: [TOOL], tool_choice: { type: "auto" }, messages: [{ role: "user", content: user }] }),
   });
   const b: any = await res.json().catch(() => ({}));
   if (!res.ok) { const err: any = new Error(`Claude ${res.status}: ${JSON.stringify(b).slice(0, 240)}`); err.status = res.status; throw err; }

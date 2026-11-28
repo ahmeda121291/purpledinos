@@ -89,7 +89,7 @@ async function callClaude(model: string, user: string) {
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model, max_tokens: 2500, system: VOICE, tools: [TOOL], tool_choice: { type: "auto" }, messages: [{ role: "user", content: user }] }),
+    body: JSON.stringify({ model, max_tokens: 8000, system: VOICE, tools: [TOOL], tool_choice: { type: "auto" }, messages: [{ role: "user", content: user }] }),
   });
   const b: any = await res.json().catch(() => ({}));
   if (!res.ok) { const e: any = new Error(`Claude ${res.status}: ${JSON.stringify(b).slice(0, 200)}`); e.status = res.status; throw e; }
@@ -125,8 +125,11 @@ export async function runVibes(db: any, opts: { force?: boolean } = {}) {
   const user = `CONTEXT:\n${JSON.stringify(ctx)}\n\nFAN POSTS (last 24h, most engaged first):\n${fans.map((p) => `- (${p.likes} likes) ${p.t}`).join("\n")}\n\nBEAT WRITERS (last 24h):\n${w.map((p) => `- ${p.t}`).join("\n")}\n\nRead the room and publish today's Vibe Check with write_vibes.`;
   const preferred = await setting(db, "fan_model", "claude-fable-5-2");
   let raw: any, model = preferred;
-  try { raw = await callClaude(preferred, user); }
-  catch (e: any) { if (preferred === FALLBACK_MODEL) throw e; model = FALLBACK_MODEL; raw = await callClaude(FALLBACK_MODEL, user); }
+  const complete = (r: any) => r && Number.isFinite(Number(r.score)) && r.label && r.summary && (r.themes?.length ?? 0) >= 2 && (r.words?.length ?? 0) >= 2;
+  try { raw = await callClaude(preferred, user); } catch { raw = null; }
+  // Missing or cut-off answer: the reliable model gets one go.
+  if (!complete(raw) && preferred !== FALLBACK_MODEL) { model = FALLBACK_MODEL; raw = await callClaude(FALLBACK_MODEL, user); }
+  if (!complete(raw)) return ["vibes: incomplete answer, kept yesterday's"];
 
   const ok = new Set<string>(); for (const m of user.match(/\d+(?:\.\d+)?/g) ?? []) ok.add(String(Number(m)));
   for (let i = 0; i <= 10; i++) ok.add(String(i));
