@@ -49,9 +49,8 @@ export function FanCard({ r, handle, name, avatar }: { r: FanResult; handle: str
             </div>
           </div>
           <div style={{ display: "flex", marginTop: 26 }}><K size={16} color={MUTED}>The Lab&apos;s diagnosis</K></div>
-          <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 6 }}>
-            <span style={{ fontSize: long ? 56 : 66, fontWeight: 800, letterSpacing: -2.5, lineHeight: 1, color: a.color }}>{a.name}</span>
-            <span style={{ fontSize: long ? 50 : 58 }}>{a.emoji}</span>
+          <div style={{ display: "flex", marginTop: 6, fontSize: long ? 56 : 66, fontWeight: 800, letterSpacing: -2.5, lineHeight: 1.02, color: a.color }}>
+            {`${a.name} ${a.emoji}`}
           </div>
           {r.trait ? <div style={{ display: "flex", marginTop: 6 }}><Serif size={30}>{r.trait}</Serif></div> : null}
           <div style={{ display: "flex", marginTop: 20, fontSize: r.headline.length > 70 ? 28 : 32, fontWeight: 600, lineHeight: 1.2, letterSpacing: -0.5, color: INK }}>
@@ -77,14 +76,14 @@ export function FanCard({ r, handle, name, avatar }: { r: FanResult; handle: str
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", marginTop: 22, fontFamily: MONO, fontSize: 17, letterSpacing: 1.5, color: SOFT }}>
         <span>GET YOURS → TAG @PURPLEDINOSTO &quot;DIAGNOSE ME&quot;</span>
-        <span style={{ color: MUTED }}>{r.evidence.posts} RAPTORS POSTS READ</span>
+        <span style={{ color: MUTED }}>{r.evidence.posts} RAPTORS POST{r.evidence.posts === 1 ? "" : "S"} READ</span>
       </div>
     </Frame>
   );
 }
 
 export function MoodCard({ m, week }: { m: any; week: string }) {
-  const top = m.mix.slice(0, 6);
+  const top = m.mix.slice(0, 5);
   const max = Math.max(1, ...top.map((x: any) => x.pct));
   return (
     <Frame label={`Mood Index · ${week}`}>
@@ -92,28 +91,28 @@ export function MoodCard({ m, week }: { m: any; week: string }) {
         <div style={{ display: "flex", flexDirection: "column", width: 400 }}>
           <K size={18}>Raptors Twitter</K>
           <div style={{ display: "flex", fontSize: 64, fontWeight: 800, letterSpacing: -2.5, lineHeight: 0.95, marginTop: 8 }}>Mood Index</div>
-          <div style={{ display: "flex", marginTop: 26, alignItems: "baseline", gap: 12 }}>
-            <span style={{ fontFamily: MONO, fontSize: 120, lineHeight: 1, color: GOLD }}>{m.meters.doom}</span>
+          <div style={{ display: "flex", marginTop: 18, alignItems: "baseline", gap: 12 }}>
+            <span style={{ fontFamily: MONO, fontSize: 104, lineHeight: 1, color: GOLD }}>{m.meters.doom}</span>
             <span style={{ fontFamily: MONO, fontSize: 30, color: MUTED }}>/100</span>
           </div>
           <K size={18} color={SOFT}>Doom level</K>
           <div style={{ display: "flex", marginTop: 18, fontSize: 22, color: SOFT }}>{m.n} fans diagnosed this week</div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 14 }}>
+        <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 12 }}>
           {top.map((x: any) => (
-            <div key={x.id} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 25, fontWeight: 700 }}>
-                <span style={{ display: "flex", gap: 10 }}><span>{x.emoji}</span><span>{x.name}</span></span>
+            <div key={x.id} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 24, fontWeight: 700, lineHeight: 1.1 }}>
+                <span style={{ display: "flex" }}>{`${x.emoji}  ${x.name}`}</span>
                 <span style={{ fontFamily: MONO, color: x.color }}>{x.pct}%</span>
               </div>
-              <div style={{ display: "flex", height: 12, borderRadius: 6, background: "rgba(243,238,230,.08)" }}>
-                <div style={{ display: "flex", width: `${Math.max(4, (x.pct / max) * 100)}%`, height: 12, borderRadius: 6, background: `linear-gradient(90deg, ${PURPLE}, ${x.color})` }} />
+              <div style={{ display: "flex", height: 10, borderRadius: 5, background: "rgba(243,238,230,.08)" }}>
+                <div style={{ display: "flex", width: `${Math.max(4, (x.pct / max) * 100)}%`, height: 10, borderRadius: 5, background: `linear-gradient(90deg, ${PURPLE}, ${x.color})` }} />
               </div>
             </div>
           ))}
         </div>
       </div>
-      <div style={{ display: "flex", marginTop: 20, fontFamily: MONO, fontSize: 17, letterSpacing: 1.5, color: SOFT }}>GET COUNTED → TAG @PURPLEDINOSTO &quot;DIAGNOSE ME&quot;</div>
+      <div style={{ display: "flex", marginTop: 18, fontFamily: MONO, fontSize: 16, letterSpacing: 1.5, color: SOFT }}>GET COUNTED → TAG @PURPLEDINOSTO &quot;DIAGNOSE ME&quot;</div>
     </Frame>
   );
 }
