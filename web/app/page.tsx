@@ -2,6 +2,7 @@
 import Link from "next/link";
 import PostCard, { type FeedPost } from "@/components/PostCard";
 import { ClipRail } from "@/components/Highlight";
+import VibeCheck from "@/components/VibeCheck";
 import { latestGameClips } from "@/lib/clips";
 import { Header, Footer, X_URL } from "@/components/Chrome";
 import Countdown from "@/components/Countdown";
@@ -36,6 +37,7 @@ export default async function Home() {
   const reel = await latestGameClips(10).catch(() => ({ clips: [], game: null }));
   const nextDate = next ? new Date(next.tipISO).toLocaleDateString("en-CA", { timeZone: "America/Toronto" }) : null;
   const { data: preview } = nextDate ? await db.from("v_previews").select("game_date, content").eq("game_date", nextDate).maybeSingle() : { data: null };
+  const { data: vibes } = await db.from("v_vibes").select("*").order("check_date", { ascending: false }).limit(2);
   const reelFresh = reel.game && Date.now() - Date.parse(`${reel.game.game_date}T23:00:00-05:00`) < 4 * 86400000;
 
   const sp = pulse.find((p: any) => p.span === "season");
@@ -158,6 +160,8 @@ export default async function Home() {
           ) : null}
         </div>
       </section>
+
+      <VibeCheck v={vibes?.[0]} prev={vibes?.[1]} />
 
       {watch.length ? (
         <section aria-label="Record Watch" style={{ display: "flex", alignItems: "center", gap: 8, paddingLeft: "clamp(16px,3vw,32px)", borderBottom: "1px solid rgba(243,238,230,.1)" }}>

@@ -22,7 +22,7 @@ export async function monthSpendAll(db: any) {
   const since = monthStart();
   const [{ data: a }, { data: b }] = await Promise.all([
     db.from("x_posts").select("cost").gte("posted_at", since),
-    db.from("x_usage").select("cost").gte("at", since).not("kind", "like", "fan_%"), // Fan Diagnosis has its own budget
+    db.from("x_usage").select("cost").gte("at", since).not("kind", "like", "fan_%").not("kind", "like", "vibe_%"), // Fan Diagnosis and the Vibe Check have their own costs
   ]);
   const sum = (r: any[] | null) => (r ?? []).reduce((s, x) => s + Number(x.cost ?? 0), 0);
   return sum(a) + sum(b);

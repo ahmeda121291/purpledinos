@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { admin, tokenOk } from "@/lib/ingest";
 import { adminDiagnose, forget, classify } from "@/lib/fan";
+import { runVibes } from "@/lib/vibes";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -14,6 +15,7 @@ export async function GET(req: Request) {
   if (!(await tokenOk(db, req))) return new Response("Unauthorized", { status: 401 });
   const q = new URL(req.url).searchParams;
   const out: string[] = [];
+  if (q.get("vibes")) { const v = await runVibes(db, { force: true }); revalidatePath("/"); revalidatePath("/feed"); return Response.json({ ok: true, out: v }); }
   if (q.get("classify")) return Response.json({ kind: classify(q.get("classify")!) });
   const t0 = Date.now();
   for (const h of (q.get("seed") ?? "").split(",").map((s) => s.trim()).filter(Boolean)) {

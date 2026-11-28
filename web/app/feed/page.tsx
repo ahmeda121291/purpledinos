@@ -5,6 +5,7 @@ import type { FeedPost } from "@/components/PostCard";
 import { db } from "@/lib/supabase";
 import { ClipRail } from "@/components/Highlight";
 import { latestGameClips } from "@/lib/clips";
+import VibeCheck from "@/components/VibeCheck";
 
 export const revalidate = 120;
 export const metadata: Metadata = {
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
 export default async function Feed() {
   const { data } = await db.from("v_feed").select("*").eq("raptors", true).order("created_at", { ascending: false }).limit(400);
   const posts = (data as FeedPost[]) ?? [];
+  const { data: vibes } = await db.from("v_vibes").select("*").order("check_date", { ascending: false }).limit(2);
   const reel = await latestGameClips(8).catch(() => ({ clips: [], game: null }));
   return (
     <div style={{ overflow: "hidden" }}>
@@ -31,6 +33,9 @@ export default async function Feed() {
             Beat writers, podcasters and film-room nerds worth following. Original posts only: no replies, no reposts, no rage bait.
           </p>
         </div>
+      </main>
+      <aside aria-label="Vibe Check"><VibeCheck v={vibes?.[0]} prev={vibes?.[1]} compact /></aside>
+      <div className="wrap" style={{ position: "relative" }}>
         {reel.clips.length ? (
           <section style={{ paddingTop: 48, position: "relative" }} aria-labelledby="reel-h">
             <div className="k gold" style={{ marginBottom: 14 }}>Official clips · latest game</div>
@@ -41,7 +46,7 @@ export default async function Feed() {
         <section style={{ paddingTop: 48, position: "relative" }}>
           <FeedView posts={posts} />
         </section>
-      </main>
+      </div>
       <Footer />
     </div>
   );
