@@ -59,7 +59,7 @@ async function lineupsCard(db: any): Promise<PackCard | null> {
   const { data } = await db.from("lineups").select("minutes, net_rtg, raw").eq("season_id", season.season_id).eq("group_size", 3).eq("garbage_filtered", false).gte("minutes", 60).order("net_rtg", { ascending: false }).limit(4);
   const rows = ((data as any[]) ?? []).map((r) => ({ names: String(r.raw?.GROUP_NAME ?? "").split(" - ").map((n) => n.trim()), min: Math.round(Number(r.minutes)), net: Number(r.net_rtg) }));
   if (rows.length < 2) return null;
-  return { slot: "lineups", kind: "lineups", label: "Lineups", kicker: "This season · min. 60 minutes · per 100", title: "Best three-man", serif: "units",
+  return { slot: "lineups", kind: "lineups", label: "Lineups", kicker: "This season · min. 60 minutes · per 100", title: "The best", serif: "trios",
     blurb: `${rows[0].names.join(", ")}: ${rows[0].net > 0 ? "+" : ""}${rows[0].net.toFixed(1)} per 100 possessions.`, caption: "The Raptors trios that win their minutes 📈", data: { rows } };
 }
 
@@ -140,10 +140,18 @@ function Frame({ f, card, children }: { f: PackFormat; card: PackCard; children:
           <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>{children}</div>
         </div>
       ) : (
-        <div style={{ display: "flex", flex: 1, flexDirection: "column" }}>
-          <div style={{ display: "flex", marginTop: f === "story" ? 120 : 52 }}>{head}</div>
-          <div style={{ display: "flex", flex: 1, flexDirection: "column", justifyContent: "center" }}>{children}</div>
-        </div>
+        f === "story" ? (
+          // Tall: title and card centred together, so the space reads as intentional.
+          <div style={{ display: "flex", flex: 1, flexDirection: "column", justifyContent: "center", gap: 64 }}>
+            {head}
+            <div style={{ display: "flex", flexDirection: "column" }}>{children}</div>
+          </div>
+        ) : (
+          <div style={{ display: "flex", flex: 1, flexDirection: "column" }}>
+            <div style={{ display: "flex", marginTop: 52 }}>{head}</div>
+            <div style={{ display: "flex", flex: 1, flexDirection: "column", justifyContent: "center" }}>{children}</div>
+          </div>
+        )
       )}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1.5px solid rgba(217,184,120,.35)", paddingTop: 20 }}>
         <K size={19}>purpledinos.ca/pack</K>
@@ -198,8 +206,8 @@ function Body({ card }: { card: PackCard }) {
         <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
           <div style={panel}>
             <span style={{ fontFamily: MONO, fontSize: 22, letterSpacing: 3, color: MUTED }}>EVERYONE&apos;S TALKING ABOUT</span>
-            <span style={{ fontSize: 66, fontWeight: 800, letterSpacing: -2.5, lineHeight: 1.02, marginTop: 14 }}>{d.t.title}</span>
-            <span style={{ fontSize: 32, color: SOFT, lineHeight: 1.38, marginTop: 20 }}>{d.t.take}</span>
+            <span style={{ fontSize: 78, fontWeight: 800, letterSpacing: -3, lineHeight: 1.0, marginTop: 14 }}>{d.t.title}</span>
+            <span style={{ fontSize: 36, color: SOFT, lineHeight: 1.36, marginTop: 22 }}>{d.t.take}</span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 22, padding: "22px 30px", borderRadius: 26, border: "1.5px solid rgba(243,238,230,.14)", background: "rgba(20,17,28,.6)" }}>
             <span style={{ fontFamily: MONO, fontSize: 58, color: GOLD }}>{v.score}</span>
@@ -230,9 +238,9 @@ function Body({ card }: { card: PackCard }) {
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 0" }}>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <span style={{ fontSize: 32, fontWeight: 700 }}>{r.full_name}</span>
-            <span style={{ fontFamily: MONO, fontSize: 19, color: MUTED }}>{`${r.ts_last5}% TS LAST 5 · ${r.ts_season}% SEASON`}</span>
+            <span style={{ fontFamily: MONO, fontSize: 19, color: MUTED }}>{`${Number(r.ts_last5).toFixed(1)}% TS LAST 5 · ${Number(r.ts_season).toFixed(1)}% SEASON`}</span>
           </div>
-          <span style={{ fontFamily: MONO, fontSize: 52, color: up ? GOLD : LILAC }}>{`${up ? "+" : ""}${r.ts_delta}`}</span>
+          <span style={{ fontFamily: MONO, fontSize: 52, color: up ? GOLD : LILAC }}>{`${up ? "+" : ""}${Number(r.ts_delta).toFixed(1)}`}</span>
         </div>
       );
       return (
