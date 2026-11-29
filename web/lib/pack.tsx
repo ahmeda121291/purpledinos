@@ -70,7 +70,7 @@ async function heatersCard(db: any): Promise<PackCard | null> {
   const down = [...t].reverse().filter((r) => Number(r.ts_delta) < 0).slice(0, 3);
   if (!up.length && !down.length) return null;
   return { slot: "heaters", kind: "heaters", label: "Heaters", kicker: "True shooting · last 5 games vs season", title: "Who's", serif: "heating up",
-    blurb: up[0] ? `${up[0].full_name}: ${up[0].ts_last5}% true shooting over the last five, up ${up[0].ts_delta}.` : "Who's hot and who's cold over the last five.",
+    blurb: up[0] ? `${up[0].full_name}: ${up[0].ts_last5}% true shooting over the last five, up ${Number(up[0].ts_delta).toFixed(1)}.` : "Who's hot and who's cold over the last five.",
     caption: "Who's heating up for the Raptors 🔥", data: { up, down } };
 }
 
