@@ -29,7 +29,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
             ))}
           </div>
         ) : a.detail ? <span style={{ fontSize: 28, color: SOFT, marginTop: 20, lineHeight: 1.35 }}>{a.detail}</span> : null}
-        <div style={{ display: "flex", marginTop: 22 }}><K size={16} color={MUTED}>{`ASKED BY @${String(q.handle).startsWith("web") ? "A FAN" : String(q.handle).toUpperCase()} · RAPTORS BOX SCORES SINCE 1995–96 · ASK: @PURPLEDINOSTO LAB: …`}</K></div>
+        <div style={{ display: "flex", marginTop: 22 }}><K size={16} color={MUTED}>{`ASKED BY ${String(q.handle).startsWith("web") ? "A FAN" : "@" + String(q.handle).toUpperCase()} · RAPTORS BOX SCORES SINCE 1995–96 · ASK: @PURPLEDINOSTO LAB: …`}</K></div>
       </div>
     </Frame>,
     { width: W, height: H, fonts: await fonts(), headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } },
