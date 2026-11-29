@@ -54,7 +54,7 @@ export function ShareActions({ src, filename, text, url, compact = false }: { sr
 // The share kit: every card for this game, side by side, each one a tap away from X.
 export function ShareKit({ cards }: { cards: { kind: string; name: string; src: string; filename: string; text: string; url: string }[] }) {
   return (
-    <div style={{ display: "flex", gap: 18, overflowX: "auto", scrollSnapType: "x mandatory", paddingBottom: 10, margin: "0 -4px" }}>
+    <div style={{ display: "flex", gap: 18, overflowX: "auto", scrollSnapType: "x mandatory", paddingBottom: 10, margin: "0 -4px", scrollbarWidth: "thin", scrollbarColor: "rgba(243,238,230,.22) transparent" }}>
       {cards.map((c) => (
         <figure key={c.kind} style={{ margin: 0, flex: "0 0 auto", width: "min(78vw, 300px)", scrollSnapAlign: "start", display: "flex", flexDirection: "column", gap: 12, padding: 4 }}>
           <img src={c.src} alt={`${c.name}: shareable preview card`} width={1080} height={1350} loading="lazy" style={{ width: "100%", height: "auto", borderRadius: 18, border: "1px solid rgba(243,238,230,.14)", background: "#0A090C" }} />
