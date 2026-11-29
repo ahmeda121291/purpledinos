@@ -122,6 +122,7 @@ function MatchupCard({ pv }: { pv: any }) {
             </div>
           ))}
         </div>
+        {f.season_series?.summary ? <span style={{ fontFamily: MONO, fontSize: 22, color: SOFT, letterSpacing: 1 }}>{`SEASON SERIES: ${String(f.season_series.summary).toUpperCase()}`}</span> : null}
       </div>
     </Portrait>
   );
@@ -129,16 +130,16 @@ function MatchupCard({ pv }: { pv: any }) {
 
 function ThingsCard({ pv }: { pv: any }) {
   const s = ((pv.content.sections as any[]) ?? []).slice(0, 3);
-  const long = s.reduce((n, x) => n + String(x.body ?? "").length, 0) > 620;
+  const long = s.reduce((n, x) => n + String(x.body ?? "").length, 0) > 700;
   return (
     <Portrait pv={pv} label="3 things to know">
       <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
         {s.map((x, i) => (
           <div key={i} style={{ display: "flex", gap: 22, padding: "26px 28px", borderRadius: 28, border: "1.5px solid rgba(243,238,230,.12)", background: "rgba(20,17,28,.72)" }}>
-            <Serif size={64}>{String(i + 1)}</Serif>
+            <div style={{ display: "flex", width: 46, flexShrink: 0 }}><Serif size={64}>{String(i + 1)}</Serif></div>
             <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
               <span style={{ fontFamily: MONO, fontSize: 20, letterSpacing: 2.5, color: GOLD, textTransform: "uppercase" }}>{x.title}</span>
-              <span style={{ fontSize: long ? 23 : 26, lineHeight: 1.38, color: INK, marginTop: 8 }}>{x.body}</span>
+              <span style={{ fontSize: long ? 26 : 29, lineHeight: 1.36, color: INK, marginTop: 8 }}>{x.body}</span>
             </div>
           </div>
         ))}
@@ -146,6 +147,8 @@ function ThingsCard({ pv }: { pv: any }) {
     </Portrait>
   );
 }
+
+const trim = (t: string, n: number) => { const w = String(t ?? "").split(/\s+/); return w.length <= n ? t : w.slice(0, n).join(" ").replace(/[,;:]$/, "") + "…"; };
 
 function CallsCard({ pv }: { pv: any }) {
   const picks = ((pv.picks as any[]) ?? []).slice(0, 3);
@@ -168,7 +171,7 @@ function CallsCard({ pv }: { pv: any }) {
                 {graded ? <span style={{ display: "flex", fontFamily: MONO, fontSize: 17, letterSpacing: 2, padding: "6px 14px", borderRadius: 999, background: r.hit ? GOLD : "rgba(243,238,230,.1)", color: r.hit ? "#0B0A0F" : MUTED }}>{`${r.hit ? "CALLED IT" : "MISSED"} · ${r.actual}`}</span> : null}
               </div>
               <span style={{ fontFamily: MONO, fontSize: 52, color: GOLD, marginTop: 8, letterSpacing: -1 }}>{big}</span>
-              <span style={{ fontSize: 28, fontWeight: 700, marginTop: 4, lineHeight: 1.2 }}>{p.text}</span>
+              <span style={{ fontSize: 24, color: SOFT, marginTop: 6, lineHeight: 1.35 }}>{trim(p.why || p.text, 30)}</span>
             </div>
           );
         })}
