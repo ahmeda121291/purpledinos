@@ -246,12 +246,8 @@ async function morningQuote(db: any, mode: FeedMode, out: string[]) {
   const quotes = (done as any[]) ?? [];
   const forGame = quotes.filter((q) => q.payload?.game_id === last.game_id);
   if (forGame.length >= 2) return;
-  const lastAt = quotes.map((q) => Date.parse(q.posted_at)).sort().pop();
-  if (lastAt && Date.now() - lastAt < 45 * 60000) return;
-  const { data: ours } = await db.from("x_posts").select("posted_at").not("posted_at", "is", null).order("posted_at", { ascending: false }).limit(1).maybeSingle();
-  if (ours?.posted_at && Date.now() - Date.parse(ours.posted_at) < 20 * 60000) return;
-  const { data: rp } = await db.from("feed_posts").select("reposted_at").not("reposted_at", "is", null).order("reposted_at", { ascending: false }).limit(1).maybeSingle();
-  if (rp?.reposted_at && Date.now() - Date.parse(rp.reposted_at) < 20 * 60000) return;
+  const { canRepost } = await import("./cadence");
+  if (!(await canRepost(db)).ok) return;
 
   const usedPlayers = new Set(forGame.map((q) => q.payload?.player));
   const perAccount = (h: string) => quotes.filter((q) => q.payload?.handle === h).length;

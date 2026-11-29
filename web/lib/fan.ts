@@ -509,15 +509,15 @@ async function lineReplies(db: any, cap: number, out: string[]) {
 async function seedDrip(db: any, out: string[]) {
   if ((await setting(db, "fan_seed_drip", "off")) !== "on") return;
   if ((await setting(db, "posting_mode", "preview")) !== "live") return;
-  // Two a day: one from noon, one from 4 p.m., both before a typical tip-off.
+  // One a day, late afternoon or evening, only when the timeline has room (lib/cadence).
   const { hour } = etParts(Date.now());
-  if (hour < 12 || hour >= 18) return;
-  const perDay = Number(await setting(db, "fan_seed_per_day", "2")) || 2;
+  if (hour < 17 || hour >= 22) return;
+  const perDay = Number(await setting(db, "fan_seed_per_day", "1")) || 1;
   const { data: today } = await db.from("fan_diagnoses").select("promo_posted_at").gte("promo_posted_at", etDayStartISO()).order("promo_posted_at", { ascending: false });
   const n = (today as any[])?.length ?? 0;
   if (n >= perDay) return;
-  if (n === 1 && hour < 16) return;
-  if (n && Date.now() - Date.parse((today as any[])[0].promo_posted_at) < 3.5 * 3600000) return;
+  const { canPost, nearPosterRun } = await import("./cadence");
+  if (nearPosterRun() || !(await canPost(db)).ok) return;
   // Biggest audiences first.
   const { data } = await db.from("fan_diagnoses").select("*").eq("source", "seed").eq("status", "done").eq("hidden", false).is("promo_post_id", null).order("followers", { ascending: false, nullsFirst: false }).limit(1);
   const row = (data as any[])?.[0];

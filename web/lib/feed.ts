@@ -80,10 +80,10 @@ export async function raptorsMatcher(db: any) {
 // The feed follows the schedule: busiest while the Raptors are playing, quiet when they aren't.
 export type FeedMode = "live" | "postgame" | "morning" | "gameday" | "offday" | "quiet";
 const POLICY: Record<FeedMode, { perDay: number; gapMin: number; ageMin: number; minScore: number; reads: number }> = {
-  live:     { perDay: 6, gapMin: 20,  ageMin: 20, minScore: 1.0, reads: 160 },
-  postgame: { perDay: 6, gapMin: 30,  ageMin: 20, minScore: 1.0, reads: 160 },
-  morning:  { perDay: 3, gapMin: 60,  ageMin: 45, minScore: 1.2, reads: 160 },
-  gameday:  { perDay: 6, gapMin: 90,  ageMin: 60, minScore: 1.2, reads: 160 },
+  live:     { perDay: 3, gapMin: 45,  ageMin: 20, minScore: 1.1, reads: 160 },
+  postgame: { perDay: 3, gapMin: 60,  ageMin: 20, minScore: 1.1, reads: 160 },
+  morning:  { perDay: 2, gapMin: 90,  ageMin: 45, minScore: 1.3, reads: 160 },
+  gameday:  { perDay: 3, gapMin: 120, ageMin: 60, minScore: 1.3, reads: 160 },
   offday:   { perDay: 2, gapMin: 180, ageMin: 90, minScore: 1.3, reads: 60 },
   quiet:    { perDay: 1, gapMin: 360, ageMin: 90, minScore: 1.5, reads: 40 },
 };
@@ -263,9 +263,9 @@ export async function maybeRepost(db: any, mode: FeedMode = "offday") {
   if (done.length >= perDay) return out;
   const last = done.map((d) => Date.parse(d.reposted_at)).sort().pop();
   if (last && Date.now() - last < pol.gapMin * 60000) return out; // space them out
-  // Let our own posts (Final, Grades) sit on top of the profile for 20 minutes.
-  const { data: ours } = await db.from("x_posts").select("posted_at").not("posted_at", "is", null).order("posted_at", { ascending: false }).limit(1).maybeSingle();
-  if (ours?.posted_at && Date.now() - Date.parse(ours.posted_at) < 20 * 60000) return out;
+  // Shared spacing: our own posts get 30 minutes to themselves, and 4 reposts a day max overall.
+  const { canRepost } = await import("./cadence");
+  if (!(await canRepost(db)).ok) return out;
 
   const { data: cands } = await db.from("feed_posts").select("id, author_id, handle, score, created_at, metrics_at, media")
     .eq("raptors", true).eq("hidden", false).is("reposted_at", null)

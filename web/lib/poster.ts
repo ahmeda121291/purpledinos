@@ -6,6 +6,7 @@ import { xPost, xUploadImage } from "./x";
 import { playerHref, utm } from "./slug";
 import { overUnder, careerHighs } from "./social";
 import { monthSpendAll, setting } from "./feed";
+import { canPost, lastOriginalAt, etNow } from "./cadence";
 
 const TZ = "America/Toronto";
 function torontoNow() {
@@ -120,13 +121,16 @@ export async function runPoster(db: any, origin: string) {
   const { data: fp } = await db.from("x_posts").select("dedupe_key, created_at, posted_at, status").like("dedupe_key", "final:%").order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (fp && fp.status !== "failed") {
     const age = Date.now() - Date.parse(fp.posted_at ?? fp.created_at);
-    if (age >= 30 * 60000 && age < 6 * 3600000) cands.push({ type: "gradesopen", key: `gradesopen:${String(fp.dedupe_key).slice(6)}` });
+    if (age >= 45 * 60000 && age < 6 * 3600000) cands.push({ type: "gradesopen", key: `gradesopen:${String(fp.dedupe_key).slice(6)}` });
   }
 
   const next = await getNextGame();
   // A game that already went final today still makes today a game day.
   const gameToday = Boolean(next && new Date(next.tipISO).toLocaleDateString("en-CA", { timeZone: TZ }) === t.date) || Boolean(fin && fin.dateET === t.date);
-  if (gameToday && t.hour >= 10) cands.push({ type: "gameday", key: `gameday:${t.date}` });
+  // Game Day goes out about 6 hours before tip (never before 10), after the morning Vibe Check.
+  const now = etNow();
+  const tipMins = next ? (() => { const d = new Date(next.tipISO); const h = Number(d.toLocaleString("en-CA", { timeZone: TZ, hour: "2-digit", hourCycle: "h23" })); return h * 60 + d.getMinutes(); })() : 19 * 60;
+  if (gameToday && now.mins >= Math.max(600, tipMins - 360)) cands.push({ type: "gameday", key: `gameday:${t.date}` });
 
   // Jurassic Park Grades: noon the day after a game (fans vote overnight).
   if (t.hour >= 12) {
@@ -138,8 +142,8 @@ export async function runPoster(db: any, origin: string) {
   // The Company: the morning after a game, when someone did something rare in franchise history.
   if (t.hour >= 9 && t.hour < 14 && (await setting(db, "company_mode", "off")) === "live") cands.push({ type: "company", key: "", check: (card) => `company:${card.data.game_id}` });
 
-  // Vibe Check: once today's reading exists (10:30), from 11.
-  if (t.hour >= 11) cands.push({ type: "vibes", key: `vibes:${t.date}` });
+  // Vibe Check: as soon as today's reading exists (10:30): the morning post.
+  if (now.mins >= 630) cands.push({ type: "vibes", key: `vibes:${t.date}` });
 
   if (t.hour >= 14) {
     const { count } = await db.from("x_posts").select("id", { count: "exact", head: true }).eq("post_type", "record").gte("created_at", `${t.date}T00:00:00-05:00`);
@@ -154,18 +158,18 @@ export async function runPoster(db: any, origin: string) {
   }
   // Weekly series (one evergreen post a day).
   const wk = Math.floor(Date.parse(t.date) / (7 * 86400000));
-  if (t.weekday === "Mon" && t.hour >= 11) cands.push({ type: "report", key: `report:${t.date}` });
-  if (t.weekday === "Tue" && t.hour >= 11) cands.push({ type: "timemachine", key: `timemachine:${t.date}` });
-  if (t.weekday === "Wed" && t.hour >= 11) cands.push({ type: "lineup", key: `lineup:${t.date}` });
-  if (t.weekday === "Thu" && t.hour >= 11) {
+  if (t.weekday === "Mon" && t.hour >= 13) cands.push({ type: "report", key: `report:${t.date}` });
+  if (t.weekday === "Tue" && t.hour >= 13) cands.push({ type: "timemachine", key: `timemachine:${t.date}` });
+  if (t.weekday === "Wed" && t.hour >= 13) cands.push({ type: "lineup", key: `lineup:${t.date}` });
+  if (t.weekday === "Thu" && t.hour >= 13) {
     const first: CardType = wk % 2 ? "growth" : "tracker", second: CardType = wk % 2 ? "tracker" : "growth";
     cands.push({ type: first, key: `thu:${t.date}` }, { type: second, key: `thu:${t.date}` });
   }
-  if (t.weekday === "Fri" && t.hour >= 11) cands.push({ type: "legends", key: `legends:${t.date}` });
-  if (t.weekday === "Sat" && t.hour >= 12) cands.push({ type: "trivia", key: `trivia:${t.date}` });
-  if (t.weekday === "Sun" && t.hour >= 12) cands.push({ type: "reveal", key: `reveal:${t.date}` });
-  // On This Day fills quiet days only.
-  if (t.hour >= 12 && !gameToday) cands.push({ type: "onthisday", key: `onthisday:${t.date}` });
+  if (t.weekday === "Fri" && t.hour >= 13) cands.push({ type: "legends", key: `legends:${t.date}` });
+  if (t.weekday === "Sat" && t.hour >= 13) cands.push({ type: "trivia", key: `trivia:${t.date}` });
+  if (t.weekday === "Sun" && t.hour >= 13) cands.push({ type: "reveal", key: `reveal:${t.date}` });
+  // On This Day fills quiet evenings only.
+  if (t.hour >= 19 && !gameToday) cands.push({ type: "onthisday", key: `onthisday:${t.date}` });
 
   const CORE = new Set<CardType>(["gameday", "final", "gradesopen", "grades"]);
   const linkFree = !tight && !(await linkUsedToday(db, t.date));
@@ -173,9 +177,18 @@ export async function runPoster(db: any, origin: string) {
   const gameWindow = gameToday || Boolean(fin) || cands.some((c) => c.type === "gradesopen");
   const allowLink = (type: CardType) => type === "gameday" ? !tight : linkFree && Boolean(LINK_PRIORITY[type]) && (type === "gradesopen" || !gameWindow);
 
+  // Spacing (lib/cadence): 90+ minutes between our posts and a daily cap. The Final is news and
+  // skips the line; Grades Are Open only needs 45 minutes of air after whatever went before.
+  const gate = await canPost(db, { gameDay: gameToday });
+  const lastAt = await lastOriginalAt(db);
+  const clear45 = !lastAt || Date.now() - lastAt >= 45 * 60000;
+  const allowedNow = (type: CardType) => type === "final" ? true : type === "gradesopen" ? clear45 : gate.ok;
+  if (!gate.ok) log.push(`spacing: ${gate.reason}`);
+
   // One post per run, in priority order, so the feed never gets dumped all at once.
   for (const c of cands) {
     if (broke && !CORE.has(c.type)) continue;
+    if (!allowedNow(c.type)) continue;
     if (c.key) {
       const row = await existing(db, c.key);
       if (done(row, mode)) continue;
