@@ -140,10 +140,10 @@ function Frame({ f, card, children }: { f: PackFormat; card: PackCard; children:
           <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>{children}</div>
         </div>
       ) : (
-        <>
+        <div style={{ display: "flex", flex: 1, flexDirection: "column" }}>
           <div style={{ display: "flex", marginTop: f === "story" ? 120 : 52 }}>{head}</div>
           <div style={{ display: "flex", flex: 1, flexDirection: "column", justifyContent: "center" }}>{children}</div>
-        </>
+        </div>
       )}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1.5px solid rgba(217,184,120,.35)", paddingTop: 20 }}>
         <K size={19}>purpledinos.ca/pack</K>
