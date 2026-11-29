@@ -1,0 +1,108 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+// The Week in Purple: one email every Monday morning. Double opt-in, one-click unsubscribe.
+// Built only from our own tables and ESPN's schedule, so there are no numbers to invent.
+import { randomBytes } from "node:crypto";
+import { setting, setSetting } from "./feed";
+import { sendEmail, SUPPORT } from "./notify";
+import { archetypeById } from "./fanData";
+
+const SITE = "https://purpledinos.ca";
+const TZ = "America/Toronto";
+const etDate = (t: string | number) => new Date(t).toLocaleDateString("en-CA", { timeZone: TZ });
+const esc = (s: any) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const EMAIL = /^[^\s@<>()",;]{1,64}@[a-z0-9.-]{1,190}\.[a-z]{2,24}$/i;
+
+export async function subscribe(db: any, raw: string, source = "site") {
+  const email = String(raw ?? "").trim().toLowerCase();
+  if (!EMAIL.test(email)) return { ok: false, error: "That email doesn't look right." };
+  const { count } = await db.from("subscribers").select("id", { count: "exact", head: true }).gte("created_at", new Date(Date.now() - 3600000).toISOString());
+  if ((count ?? 0) > 60) return { ok: false, error: "Lots of signups right now. Try again in a bit." };
+  const { data: have } = await db.from("subscribers").select("id, token, confirmed, unsubscribed, created_at").eq("email", email).maybeSingle();
+  if (have?.confirmed && !have.unsubscribed) return { ok: true, already: true };
+  const token = have?.token ?? randomBytes(18).toString("base64url");
+  if (have) await db.from("subscribers").update({ unsubscribed: false, source }).eq("id", have.id);
+  else await db.from("subscribers").insert({ email, token, source, confirmed: false, unsubscribed: false });
+  const link = `${SITE}/api/email/confirm?t=${token}`;
+  const r = await sendEmail(email, "Confirm: The Week in Purple 🦖",
+    `One click and you're in.\n\n${link}\n\nEvery Monday: last week's games, the vibe check, the best fan diagnoses and what's coming up. If you didn't ask for this, ignore it and you won't hear from us.\n\nPurple Dinos · Toronto · ${SITE}`,
+    `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#1b1626"><h2 style="margin:0 0 12px">One click and you're in 🦖</h2><p>Every Monday: last week's games, the vibe check, the best fan diagnoses and what's coming up.</p><p><a href="${link}" style="display:inline-block;background:#6b3fd4;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:700">Confirm my email</a></p><p style="color:#666;font-size:13px">If you didn't ask for this, ignore it and you won't hear from us.<br>Purple Dinos · Toronto · <a href="${SITE}">purpledinos.ca</a></p></div>`);
+  return r.ok ? { ok: true } : { ok: true, pending: true }; // saved either way; confirmation goes out once email is live
+}
+
+export async function confirm(db: any, token: string) {
+  if (!/^[A-Za-z0-9_-]{16,40}$/.test(token)) return false;
+  const { data } = await db.from("subscribers").update({ confirmed: true, unsubscribed: false, confirmed_at: new Date().toISOString() }).eq("token", token).select("id");
+  return Boolean(data?.length);
+}
+export async function unsubscribe(db: any, token: string) {
+  if (!/^[A-Za-z0-9_-]{16,40}$/.test(token)) return false;
+  const { data } = await db.from("subscribers").update({ unsubscribed: true }).eq("token", token).select("id");
+  return Boolean(data?.length);
+}
+
+/* ---------- the issue ---------- */
+export async function buildIssue(db: any) {
+  const since = etDate(Date.now() - 7 * 86400000);
+  const [{ data: games }, { data: vibes }, { data: fans }, { data: asks }, { data: eps }, sched] = await Promise.all([
+    db.from("games").select("game_date, opponent_abbr, is_home, wl, team_pts, opp_pts").gte("game_date", since).order("game_date"),
+    db.from("v_vibes").select("check_date, score, label").order("check_date", { ascending: false }).limit(7),
+    db.from("v_fan").select("handle, display_handle, result, status").eq("status", "done").order("finished_at", { ascending: false }).limit(3),
+    db.from("v_lab_answers").select("id, question, answer").order("answered_at", { ascending: false }).limit(2),
+    db.from("v_pod_episodes").select("title, show, link").gte("published_at", new Date(Date.now() - 7 * 86400000).toISOString()).order("published_at", { ascending: false }).limit(4),
+    fetch("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/tor/schedule", { cache: "no-store" }).then((r) => r.json()).catch(() => ({})),
+  ]);
+  const g = (games as any[]) ?? [];
+  const w = g.filter((x) => x.wl === "W").length, l = g.length - w;
+  const upcoming = (((sched as any).events as any[]) ?? []).filter((e) => { const t = Date.parse(e.date); return t > Date.now() && t < Date.now() + 7 * 86400000; }).map((e) => {
+    const c = e.competitions?.[0]; const opp = c?.competitors?.find((x: any) => x.team?.abbreviation !== "TOR");
+    return { when: new Date(e.date).toLocaleString("en-CA", { timeZone: TZ, weekday: "short", hour: "numeric", minute: "2-digit" }), opp: opp?.team?.displayName ?? "TBD", home: c?.competitors?.find((x: any) => x.team?.abbreviation === "TOR")?.homeAway === "home" };
+  });
+  const v = (vibes as any[]) ?? [];
+  const sections: { title: string; lines: { text: string; href?: string }[] }[] = [];
+  if (g.length) sections.push({ title: `Last week: ${w}–${l}`, lines: g.map((x) => ({ text: `${new Date(x.game_date + "T12:00:00").toLocaleDateString("en-CA", { weekday: "short" })} ${x.is_home ? "vs" : "at"} ${x.opponent_abbr}: ${x.wl} ${x.team_pts}–${x.opp_pts}`, href: `${SITE}/grades` })) });
+  if (v.length) sections.push({ title: "The vibe check", lines: [{ text: `${v[0].score}/100: ${v[0].label}${v.length > 1 ? ` (${v[v.length - 1].score} a week ago)` : ""}`, href: SITE }] });
+  if (upcoming.length) sections.push({ title: "This week", lines: upcoming.map((u) => ({ text: `${u.when} ET ${u.home ? "vs" : "at"} ${u.opp}`, href: `${SITE}/preview` })) });
+  if ((fans as any[])?.length) sections.push({ title: "Fresh off the couch", lines: (fans as any[]).map((f) => ({ text: `@${f.display_handle ?? f.handle}: ${archetypeById(f.result?.archetype)?.name ?? "diagnosed"}`, href: `${SITE}/fan/${f.handle}` })) });
+  if ((asks as any[])?.length) sections.push({ title: "Asked the Lab", lines: (asks as any[]).map((a) => ({ text: `${a.question} → ${a.answer?.headline}`, href: `${SITE}/ask` })) });
+  if ((eps as any[])?.length) sections.push({ title: "On the pods", lines: (eps as any[]).map((e) => ({ text: `${e.show}: ${e.title}`, href: e.link ?? `${SITE}/pods` })) });
+  sections.push({ title: "Play along", lines: [{ text: "Beat the Lab's picks", href: `${SITE}/play` }, { text: "Get your fan diagnosis", href: `${SITE}/fan` }, { text: "Free cards for your posts", href: `${SITE}/pack` }] });
+  const subject = g.length ? `The Week in Purple: ${w}–${l} week${v.length ? `, vibes at ${v[0].score}` : ""} 🦖` : "The Week in Purple 🦖";
+  return { subject, sections };
+}
+
+export function render(issue: { subject: string; sections: any[] }, unsubUrl: string) {
+  const text = `${issue.subject}\n\n${issue.sections.map((s) => `${s.title.toUpperCase()}\n${s.lines.map((l: any) => `- ${l.text}${l.href ? ` (${l.href})` : ""}`).join("\n")}`).join("\n\n")}\n\nSpot an error? Reply or write ${SUPPORT}.\nUnsubscribe: ${unsubUrl}\nPurple Dinos · Toronto, Ontario · ${SITE}`;
+  const html = `<div style="background:#0d0b12;padding:28px 0"><div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;background:#16121f;color:#f3eee6;border-radius:18px;padding:28px">
+<div style="font-size:12px;letter-spacing:2px;color:#d9b878;text-transform:uppercase">The Week in Purple</div>
+<h1 style="font-size:26px;margin:8px 0 18px">${esc(issue.subject.replace(/^The Week in Purple: ?/, "").replace(" 🦖", "") || "Your Raptors week")}</h1>
+${issue.sections.map((s) => `<h2 style="font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:#d9b878;margin:22px 0 8px">${esc(s.title)}</h2>${s.lines.map((l: any) => `<p style="margin:6px 0;font-size:15px;line-height:1.4">${l.href ? `<a href="${esc(l.href)}" style="color:#f3eee6">${esc(l.text)}</a>` : esc(l.text)}</p>`).join("")}`).join("")}
+<p style="margin-top:28px;font-size:12px;color:#9a93a8">Spot an error? Just reply, or write <a href="mailto:${SUPPORT}" style="color:#9a93a8">${SUPPORT}</a>.<br>Purple Dinos · Toronto, Ontario · <a href="${SITE}" style="color:#9a93a8">purpledinos.ca</a> · <a href="${esc(unsubUrl)}" style="color:#9a93a8">Unsubscribe</a></p>
+</div></div>`;
+  return { text, html };
+}
+
+// Mondays from 9am ET, once a week.
+export async function runWeekly(db: any, force = false) {
+  if (!force) {
+    if ((await setting(db, "weekly_mode", "live")) !== "live") return [];
+    const now = new Date();
+    const day = now.toLocaleDateString("en-CA", { timeZone: TZ, weekday: "short" });
+    const hour = Number(now.toLocaleString("en-CA", { timeZone: TZ, hour: "numeric", hour12: false }));
+    if (day !== "Mon" || hour < 9) return [];
+    if ((await setting(db, "weekly_sent", "")) === etDate(Date.now())) return [];
+  }
+  if (!process.env.RESEND_API_KEY) return ["weekly: email not set up yet"];
+  const { data: subs } = await db.from("subscribers").select("email, token").eq("confirmed", true).eq("unsubscribed", false).limit(5000);
+  await setSetting(db, "weekly_sent", etDate(Date.now())); // claim the day first so two runs can't both send
+  if (!subs?.length) return ["weekly: no subscribers yet"];
+  const issue = await buildIssue(db);
+  let sent = 0;
+  for (const s of subs as any[]) {
+    const unsub = `${SITE}/api/email/unsubscribe?t=${s.token}`;
+    const { text, html } = render(issue, unsub);
+    const r = await sendEmail(s.email, issue.subject, text, html, { reply_to: SUPPORT, headers: { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } });
+    if (r.ok) sent++;
+    await new Promise((res) => setTimeout(res, 120)); // stay under Resend's rate limit
+  }
+  return [`weekly: sent ${sent}/${subs.length}`];
+}
