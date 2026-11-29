@@ -2,6 +2,8 @@
 import Link from "next/link";
 import Countdown from "./Countdown";
 import { playerHref } from "@/lib/slug";
+import { ShareActions, ShareKit } from "./ShareCard";
+import { availableCards, shareText, PREVIEW_CARD_NAMES, type PreviewCardKind } from "@/lib/previewCards";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-CA", { timeZone: "America/Toronto", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).replace(/\./g, "");
 const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" }).replace(/\./g, "");
@@ -57,6 +59,15 @@ export default function PreviewView({ pv }: { pv: any }) {
   const on = c.one_number;
   const upcoming = Date.parse(g.tip) > Date.now();
   const inj = (f.injuries as any[]) ?? [];
+  const pageUrl = `https://purpledinos.ca/preview/${pv.game_date}`;
+  const oppSlug = String(opp).toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const card = (k: PreviewCardKind) => ({
+    kind: k, name: PREVIEW_CARD_NAMES[k], url: pageUrl, text: shareText(k, pv),
+    src: `/api/preview-card/${pv.game_date}/${k}?v=${encodeURIComponent(String(pv.updated_at ?? ""))}`,
+    filename: `raptors-${oppSlug}-${k}-${pv.game_date}.png`,
+  });
+  const kit = availableCards(pv).map(card);
+  const share = (k: PreviewCardKind) => { const c = card(k); return <div style={{ marginTop: 8 }}><ShareActions src={c.src} filename={c.filename} text={c.text} url={c.url} compact /></div>; };
 
   const ld = {
     "@context": "https://schema.org",
@@ -81,6 +92,16 @@ export default function PreviewView({ pv }: { pv: any }) {
         {upcoming ? <div style={{ marginTop: 26 }}><Countdown tipISO={g.tip} /></div> : null}
       </div>
 
+      {kit.length ? (
+        <section aria-labelledby="kit-h" style={{ marginTop: 48, position: "relative" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 16, flexWrap: "wrap", marginBottom: 16 }}>
+            <h2 id="kit-h" style={{ margin: 0, fontWeight: 800, fontSize: 24, letterSpacing: "-.02em" }}>Post it <span className="se" style={{ fontSize: "1.15em" }}>yourself</span></h2>
+            <span className="k muted" style={{ fontSize: 11 }}>Tap share · pick X · post</span>
+          </div>
+          <ShareKit cards={kit} />
+        </section>
+      ) : null}
+
       {/* The one number + matchup board */}
       <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(420px,100%),1fr))", gap: 20, marginTop: 56, position: "relative" }}>
         {on ? (
@@ -103,6 +124,7 @@ export default function PreviewView({ pv }: { pv: any }) {
                 <span className="mono muted" style={{ fontSize: 11 }}>{on.unit}</span>
               </div>
             ) : null}
+            {share("number")}
           </article>
         ) : null}
 
@@ -132,6 +154,7 @@ export default function PreviewView({ pv }: { pv: any }) {
             ))}
           </div>
           {f.season_series?.summary ? <div className="mono muted" style={{ fontSize: 12.5 }}>Season series: {f.season_series.summary}</div> : null}
+          {share("matchup")}
         </article>
       </section>
 
@@ -144,6 +167,10 @@ export default function PreviewView({ pv }: { pv: any }) {
               <p style={{ margin: 0, fontSize: 17, lineHeight: 1.6 }}>{s.body}</p>
             </article>
           ))}
+          <div style={{ gridColumn: "1 / -1", display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+            <span className="k muted" style={{ fontSize: 11 }}>All three, one image</span>
+            {share("things")}
+          </div>
         </section>
       ) : null}
 
@@ -159,6 +186,7 @@ export default function PreviewView({ pv }: { pv: any }) {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(280px,100%),1fr))", gap: 20 }}>
           {((pv.picks as any[]) ?? []).map((p) => <Call key={p.id} p={p} res={resById.get(p.id)} />)}
         </div>
+        {(pv.picks as any[])?.length ? share("calls") : null}
       </section>
 
       {/* History, milestones, injuries */}
