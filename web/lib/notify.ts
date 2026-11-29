@@ -1,10 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-// Emails to the team inbox (support@purpledinos.ca) and to subscribers, through Resend.
+// Emails to the team inbox (ahmed@purpledinos.ca) and to subscribers, through Resend.
 // Until purpledinos.ca is verified in Resend and RESEND_API_KEY is set, sends are skipped
 // quietly and recorded in the notifications table, so nothing is lost.
 import { admin } from "./ingest";
 
-export const SUPPORT = "support@purpledinos.ca";
+export const SUPPORT = "ahmed@purpledinos.ca";
 const FROM = process.env.RESEND_FROM || "Purple Dinos <lab@purpledinos.ca>";
 
 export async function sendEmail(to: string | string[], subject: string, text: string, html?: string, extra: Record<string, any> = {}) {

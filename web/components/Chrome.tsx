@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LogoMark, Wordmark } from "./Logo";
 import EmailSignup from "./EmailSignup";
 
-export const SUPPORT_EMAIL = "support@purpledinos.ca";
+export const SUPPORT_EMAIL = "ahmed@purpledinos.ca";
 
 export const X_URL = "https://x.com/PurpleDinosTO";
 
@@ -39,7 +39,7 @@ export function Footer() {
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <Wordmark size={30} />
           <span className="k muted">Made in the 6ix <span className="gold">·</span> Here since the purple days</span>
-          <span className="muted" style={{ fontSize: 13 }}>Spot an error? <a href={`mailto:${SUPPORT_EMAIL}?subject=Spotted%20an%20error`} style={{ color: "var(--soft)" }}>{SUPPORT_EMAIL}</a></span>
+          <span className="muted" style={{ fontSize: 13 }}>Spot an error? <a href={`mailto:${SUPPORT_EMAIL}?subject=Spotted%20an%20error`} style={{ color: "var(--soft)" }}>{SUPPORT_EMAIL}</a> or DM <a href={X_URL} style={{ color: "var(--soft)" }}>@PurpleDinosTO</a></span>
         </div>
         <nav aria-label="Footer" style={{ display: "flex", gap: "4px 8px", flexWrap: "wrap", fontWeight: 500 }}>
           <Link className="nl" href="/stats-lab">Stats Lab</Link>
