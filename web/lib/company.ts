@@ -48,11 +48,10 @@ export async function pickCompany(db: any, gameId: string) {
 export function headline(c: any) {
   const others = (c.club as any[]).filter((m) => m.name !== c.full_name);
   const self = (c.club as any[]).find((m) => m.name === c.full_name);
-  const where = c.season_type === "Playoffs" ? "Raptors playoff history" : "Raptors history";
-  if (!c.prior_games) return { big: "A first.", small: `Never done before in ${where}.` };
-  if (self && !others.length) return { big: `Only ${c.full_name.split(" ").pop()}.`, small: `${self.times === 1 ? "Second time he's done it" : `Time No. ${self.times + 1} for him`}. No other Raptor ever has.` };
-  const total = others.length + 1;
-  return { big: `Only ${word(total)} Raptors.`, small: `Ever. In ${where.replace("Raptors ", "")} since 1995–96.` };
+  const po = c.season_type === "Playoffs" ? " in the playoffs" : "";
+  if (!c.prior_games) return { big: "A Raptors first", small: `Nobody in franchise history had done this${po}.` };
+  if (self && !others.length) return { big: `Only ${c.full_name.split(" ").pop()}`, small: `${self.times === 1 ? "Second time he's done it" : `Time No. ${self.times + 1} for him`}. No other Raptor ever has${po}.` };
+  return { big: `Only ${word(others.length + 1)} Raptors`, small: `have ever done this${po}.` };
 }
 
 export async function handlesFor(db: any, names: string[]) {

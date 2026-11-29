@@ -309,7 +309,7 @@ function render(type: CardType, d: any) {
                   </div>
                 ))}
               </div>
-              <span style={{ fontFamily: MONO, fontSize: 13, letterSpacing: 1.5, color: MUTED, marginTop: 12 }}>{d.label.req}{d.season_type === "Playoffs" ? " · PLAYOFFS" : " · REGULAR SEASON SINCE 1995–96"}</span>
+              <span style={{ fontFamily: MONO, fontSize: 13, letterSpacing: 1.5, color: MUTED, marginTop: 12 }}>{d.label.req}{d.season_type === "Playoffs" ? " · PLAYOFFS" : " · SINCE 1995–96"}</span>
             </div>
           </div>
         </Frame>
