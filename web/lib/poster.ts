@@ -5,7 +5,7 @@ import { runIngest } from "./ingest";
 import { xPost, xUploadImage } from "./x";
 import { playerHref, utm } from "./slug";
 import { overUnder, careerHighs } from "./social";
-import { monthSpendAll } from "./feed";
+import { monthSpendAll, setting } from "./feed";
 
 const TZ = "America/Toronto";
 function torontoNow() {
@@ -136,7 +136,7 @@ export async function runPoster(db: any, origin: string) {
   }
 
   // The Company: the morning after a game, when someone did something rare in franchise history.
-  if (t.hour >= 9 && t.hour < 14) cands.push({ type: "company", key: "", check: (card) => `company:${card.data.game_id}` });
+  if (t.hour >= 9 && t.hour < 14 && (await setting(db, "company_mode", "off")) === "live") cands.push({ type: "company", key: "", check: (card) => `company:${card.data.game_id}` });
 
   // Vibe Check: once today's reading exists (10:30), from 11.
   if (t.hour >= 11) cands.push({ type: "vibes", key: `vibes:${t.date}` });
