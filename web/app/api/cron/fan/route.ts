@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { admin, tokenOk } from "@/lib/ingest";
 import { runFan } from "@/lib/fan";
 import { runVibes } from "@/lib/vibes";
+import { runPackPost } from "@/lib/packPost";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -15,7 +16,8 @@ export async function GET(req: Request) {
   try {
     const vibes = await runVibes(db).catch((e: any) => [`vibes failed: ${String(e?.message ?? e).slice(0, 160)}`]);
     if (vibes.some((l) => l.startsWith("vibes: ") && !l.includes("skipped"))) { revalidatePath("/"); revalidatePath("/feed"); }
-    const log = [...vibes, ...(await runFan(db))];
+    const pack = await runPackPost(db).catch((e: any) => [`pack post failed: ${String(e?.message ?? e).slice(0, 160)}`]);
+    const log = [...vibes, ...pack, ...(await runFan(db))];
     if (log.some((l) => l.startsWith("@"))) revalidatePath("/fan");
     if (run?.id) await db.from("job_runs").update({ status: "ok", finished_at: new Date().toISOString(), detail: log.join(" | ").slice(0, 900) }).eq("id", run.id);
     return Response.json({ ok: true, log });
