@@ -6,7 +6,7 @@ import { raptorsMatcher } from "./feed";
 import { notify } from "./notify";
 
 const MIN_RAPTORS = 3, CHECK = 20;
-const strip = (s: any) => String(s ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const strip = (s: any) => String(s ?? "").replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/<[^>]+>/g, " ").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 const text = (v: any): string => (v == null ? "" : typeof v === "object" ? text(v["#text"] ?? v["@_href"] ?? "") : String(v));
 
 // Only public http(s) feeds: no local or private addresses.
@@ -33,7 +33,7 @@ async function fetchFeed(url: string) {
 }
 
 export function parseFeed(xml: string) {
-  const p = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_", textNodeName: "#text" });
+  const p = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_", textNodeName: "#text", processEntities: false });
   const j: any = p.parse(xml);
   const ch = j?.rss?.channel ?? j?.feed;
   if (!ch) throw new Error("that isn't a podcast RSS feed");
@@ -47,8 +47,8 @@ export function parseFeed(xml: string) {
       title: strip(text(it.title)).slice(0, 300),
       published_at: it.pubDate ? new Date(text(it.pubDate)).toISOString() : null,
       duration: text(it["itunes:duration"]) || null,
-      audio_url: it.enclosure?.["@_url"] ?? null,
-      link: text(it.link) || null,
+      audio_url: it.enclosure?.["@_url"] ? String(it.enclosure["@_url"]).replace(/&amp;/g, "&") : null,
+      link: text(it.link).replace(/&amp;/g, "&") || null,
       image: it["itunes:image"]?.["@_href"] ?? null,
       summary: strip(text(it.description ?? it["itunes:summary"] ?? it["content:encoded"])).slice(0, 400),
     })).filter((e) => e.guid && e.title),
