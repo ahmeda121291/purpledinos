@@ -6,7 +6,7 @@ import { setting, setSetting } from "./feed";
 import { sendEmail, SUPPORT } from "./notify";
 import { archetypeById } from "./fanData";
 
-const SITE = "https://purpledinos.ca";
+const SITE = "https://www.purpledinos.ca"; // canonical host: links skip the apex redirect
 const TZ = "America/Toronto";
 const etDate = (t: string | number) => new Date(t).toLocaleDateString("en-CA", { timeZone: TZ });
 const esc = (s: any) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -25,7 +25,7 @@ export async function subscribe(db: any, raw: string, source = "site") {
   const link = `${SITE}/api/email/confirm?t=${token}`;
   const r = await sendEmail(email, "Confirm: The Week in Purple 🦖",
     `One click and you're in.\n\n${link}\n\nEvery Monday: last week's games, the vibe check, the best fan diagnoses and what's coming up. If you didn't ask for this, ignore it and you won't hear from us.\n\nPurple Dinos · Toronto · ${SITE}`,
-    `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#1b1626"><h2 style="margin:0 0 12px">One click and you're in 🦖</h2><p>Every Monday: last week's games, the vibe check, the best fan diagnoses and what's coming up.</p><p><a href="${link}" style="display:inline-block;background:#6b3fd4;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:700">Confirm my email</a></p><p style="color:#666;font-size:13px">If you didn't ask for this, ignore it and you won't hear from us.<br>Purple Dinos · Toronto · <a href="${SITE}">purpledinos.ca</a></p></div>`);
+    `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#1b1626"><h2 style="margin:0 0 12px">One click and you're in 🦖</h2><p>Every Monday: last week's games, the vibe check, the best fan diagnoses and what's coming up.</p><p><a href="${link}" style="display:inline-block;background:#6b3fd4;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:700">Confirm my email</a></p><p style="font-size:13px;color:#666">Button not working? Tap or paste this link:<br><a href="${link}" style="color:#6b3fd4;word-break:break-all">${link}</a></p><p style="color:#666;font-size:13px">If you didn't ask for this, ignore it and you won't hear from us.<br>Purple Dinos · Toronto · <a href="${SITE}">purpledinos.ca</a></p></div>`);
   return r.ok ? { ok: true } : { ok: true, pending: true }; // saved either way; confirmation goes out once email is live
 }
 
