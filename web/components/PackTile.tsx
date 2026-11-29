@@ -41,8 +41,8 @@ export default function PackTile({ slot, label, title, blurb, caption, version }
   const btn = (primary: boolean): React.CSSProperties => ({ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44, padding: "0 18px", borderRadius: 999, cursor: "pointer", fontFamily: "inherit", fontSize: 15, fontWeight: 700, background: primary ? "var(--gold)" : "transparent", color: primary ? "#0B0A0F" : "var(--ink)", border: primary ? 0 : "1px solid rgba(243,238,230,.25)" });
   return (
     <article className="glass" style={{ padding: 18, borderRadius: 26, display: "flex", flexDirection: "column", gap: 14 }}>
-      <div style={{ position: "relative", borderRadius: 18, overflow: "hidden", background: "#0A090C", border: "1px solid rgba(243,238,230,.12)", aspectRatio: f === "post" ? "4 / 5" : f === "story" ? "9 / 16" : "16 / 9", maxHeight: 560, display: "flex", justifyContent: "center" }}>
-        <img src={src} alt={`${label}: ${title}`} loading="lazy" style={{ height: "100%", width: "auto", maxWidth: "100%", objectFit: "contain" }} />
+      <div style={{ borderRadius: 18, overflow: "hidden", background: "#0A090C", border: "1px solid rgba(243,238,230,.12)", aspectRatio: "4 / 5" }}>
+        <img key={src} src={src} alt={`${label}: ${title}`} width={1080} height={1350} loading="lazy" decoding="async" style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }} />
       </div>
       <div>
         <div className="k gold" style={{ fontSize: 11, marginBottom: 6 }}>{label}</div>
