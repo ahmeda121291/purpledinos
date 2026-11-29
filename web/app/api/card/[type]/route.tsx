@@ -270,6 +270,51 @@ function render(type: CardType, d: any) {
           </div>
         </Frame>
       );
+    case "company": {
+      const others = (d.club ?? []).filter((m: any) => m.name !== d.full_name);
+      const date = (x: string) => new Date(x + "T12:00:00Z").toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" });
+      const mline = (m: any) => (d.label.line as any[]).map((x: any) => {
+        const key = ({ PTS: "pts", REB: "reb", AST: "ast", STL: "stl", BLK: "blk", "3PM": "fg3m", TOV: "tov", "TS%": "ts" } as any)[x.k];
+        return key === "ts" ? `${Math.round(Number(m.ts) * 1000) / 10}` : m[key];
+      }).join(" / ");
+      const first = d.full_name.split(" ")[0], last = d.full_name.split(" ").slice(1).join(" ");
+      const rows = [{ name: d.full_name, date: d.game_date, line: mline(d.stats), now: true }, ...others.slice(0, 4).map((m: any) => ({ name: m.name, date: m.date, line: mline(m), times: m.times }))];
+      return (
+        <Frame label="Raptors History · The Company">
+          <div style={{ display: "flex", gap: 48, alignItems: "center" }}>
+            <div style={{ display: "flex", flexDirection: "column", width: 560 }}>
+              <span style={{ fontSize: 30, color: SOFT, fontWeight: 600 }}>{first}</span>
+              <span style={{ fontSize: last.length > 12 ? 64 : 80, fontWeight: 800, letterSpacing: -3, lineHeight: 0.95 }}>{last}</span>
+              <div style={{ display: "flex", gap: 22, marginTop: 22 }}>
+                {(d.label.line as any[]).map((x: any) => (
+                  <div key={x.k} style={{ display: "flex", flexDirection: "column" }}>
+                    <span style={{ fontFamily: MONO, fontSize: 76, lineHeight: 1, color: GOLD }}>{x.v}</span>
+                    <span style={{ fontFamily: MONO, fontSize: 16, letterSpacing: 2, color: MUTED, marginTop: 6 }}>{x.k}</span>
+                  </div>
+                ))}
+              </div>
+              <span style={{ fontFamily: MONO, fontSize: 16, letterSpacing: 1.5, color: MUTED, marginTop: 14 }}>{`${d.home ? "VS" : "AT"} ${String(d.opp).toUpperCase()} · ${date(d.game_date).toUpperCase()}`}</span>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+              <span style={{ fontSize: 58, fontWeight: 800, letterSpacing: -2.5, lineHeight: 1 }}>{d.head.big}</span>
+              <div style={{ display: "flex", marginTop: 6 }}><Serif size={30}>{d.head.small}</Serif></div>
+              <div style={{ display: "flex", flexDirection: "column", marginTop: 22, borderRadius: 22, border: "1.5px solid rgba(217,184,120,.4)", background: "rgba(20,17,28,.8)", padding: "8px 20px" }}>
+                {rows.map((r: any, i: number) => (
+                  <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 0", borderTop: i ? "1px solid rgba(243,238,230,.1)" : "none" }}>
+                    <div style={{ display: "flex", flexDirection: "column" }}>
+                      <span style={{ fontSize: 22, fontWeight: 800, color: r.now ? GOLD : INK }}>{r.name}{r.times > 1 ? ` ×${r.times}` : ""}</span>
+                      <span style={{ fontFamily: MONO, fontSize: 13, letterSpacing: 1.5, color: MUTED }}>{r.now ? "THE NEWEST MEMBER" : date(r.date).toUpperCase()}</span>
+                    </div>
+                    <span style={{ fontFamily: MONO, fontSize: 24, color: r.now ? GOLD : SOFT }}>{r.line}</span>
+                  </div>
+                ))}
+              </div>
+              <span style={{ fontFamily: MONO, fontSize: 13, letterSpacing: 1.5, color: MUTED, marginTop: 12 }}>{d.label.req}{d.season_type === "Playoffs" ? " · PLAYOFFS" : " · REGULAR SEASON SINCE 1995–96"}</span>
+            </div>
+          </div>
+        </Frame>
+      );
+    }
     case "vibes": {
       const c = d.score >= 70 ? GOLD : d.score >= 45 ? LILAC : d.score >= 25 ? "#8C8CB8" : "#6E7390";
       const day = new Date(`${d.check_date}T12:00:00`).toLocaleDateString("en-CA", { weekday: "long", month: "short", day: "numeric" });

@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { admin, tokenOk } from "@/lib/ingest";
 import { adminDiagnose, forget, classify } from "@/lib/fan";
 import { runVibes } from "@/lib/vibes";
+import { discoverHandles } from "@/lib/company";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -16,6 +17,12 @@ export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   const out: string[] = [];
   if (q.get("vibes")) { const v = await runVibes(db, { force: true }); revalidatePath("/"); revalidatePath("/feed"); return Response.json({ ok: true, out: v }); }
+  if (q.get("handles") === "discover") return Response.json({ ok: true, ...(await discoverHandles(db)) });
+  if (q.get("confirm")) {
+    const names = q.get("confirm")!.split("|").map((x) => x.trim()).filter(Boolean);
+    const { data } = await db.from("player_handles").update({ confirmed: true }).in("full_name", names).select("full_name, handle");
+    return Response.json({ ok: true, confirmed: data });
+  }
   if (q.get("classify")) return Response.json({ kind: classify(q.get("classify")!) });
   const t0 = Date.now();
   for (const h of (q.get("seed") ?? "").split(",").map((s) => s.trim()).filter(Boolean)) {

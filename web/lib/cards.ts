@@ -4,8 +4,9 @@ import { fmt, getLastGame, getLegendComps, getLineups, getOnThisDay, getRecordWa
 import { getInjuries, getNextGame } from "./feeds";
 import { teamName } from "./teams";
 import { timeMachine, tracker, growth, trivia, triviaReveal } from "./social";
+import { pickCompany, headline as companyHeadline, LABEL as COMPANY_LABEL, shortLine, handlesFor } from "./company";
 
-export const CARD_TYPES = ["gameday", "final", "gradesopen", "grades", "record", "onthisday", "report", "lineup", "legends", "timemachine", "tracker", "growth", "trivia", "reveal", "vibes"] as const;
+export const CARD_TYPES = ["gameday", "final", "gradesopen", "grades", "record", "onthisday", "report", "lineup", "legends", "timemachine", "tracker", "growth", "trivia", "reveal", "vibes", "company"] as const;
 export type CardType = (typeof CARD_TYPES)[number];
 
 export const CARD_META: Record<CardType, { name: string; when: string }> = {
@@ -24,6 +25,7 @@ export const CARD_META: Record<CardType, { name: string; when: string }> = {
   trivia: { name: "Raptors Trivia poll", when: "Saturdays" },
   reveal: { name: "Trivia answer", when: "Sundays" },
   vibes: { name: "Vibe Check", when: "Daily, 11 AM" },
+  company: { name: "The Company", when: "Morning after a game, 9 AM, when someone does something rare" },
 };
 
 const tz = "America/Toronto";
@@ -103,6 +105,35 @@ export async function getCard(type: CardType): Promise<Card> {
       const r = rows[0];
       const caption = `RECORD WATCH 👀 ${r.full_name} is ${fmt.int(r.gap)} ${r.category} from passing ${r.next_name} for #${Number(r.rank_now) - 1} on the Raptors' all-time list.`;
       return { type, caption, data: { lead: r, rest: rows.slice(1) } };
+    }
+    case "company": {
+      const { data: lg } = await db.from("games").select("game_id, game_date, opponent_abbr, is_home").order("game_date", { ascending: false }).limit(1).maybeSingle();
+      if (!lg) return null;
+      const today = new Date().toLocaleDateString("en-CA", { timeZone: tz });
+      const ageDays = Math.round((Date.parse(today) - Date.parse(lg.game_date)) / 86400000);
+      if (ageDays < 1 || ageDays > 2) return null; // the morning after (or the one after that)
+      const c: any = await pickCompany(db, lg.game_id);
+      if (!c) return null;
+      const others = (c.club as any[]).filter((m) => m.name !== c.full_name);
+      const self = (c.club as any[]).find((m) => m.name === c.full_name);
+      // Tag the player (and teammates in the club), at most once a week each.
+      const handles = await handlesFor(db, [c.full_name, ...others.map((m) => m.name)]);
+      const { data: recent } = await db.from("x_posts").select("payload").eq("post_type", "company").gte("created_at", new Date(Date.now() - 7 * 86400000).toISOString());
+      const taggedLately = new Set(((recent as any[]) ?? []).flatMap((r) => r.payload?.tagged ?? []));
+      const tagged: string[] = [];
+      const who = (name: string) => { const h = handles.get(name); if (h && !taggedLately.has(name)) { tagged.push(name); return `@${h}`; } return name; };
+      const when = ageDays === 1 ? "last night" : `on ${new Date(lg.game_date + "T12:00:00Z").toLocaleDateString("en-CA", { weekday: "long" })}`;
+      const me = who(c.full_name);
+      const line = shortLine(c.tmpl, c.stats);
+      let caption: string;
+      if (!c.prior_games) caption = `${me} ${when}: ${line}. First time in Raptors history. 🦖`;
+      else if (self && !others.length) caption = `${me} ${when}: ${line}. Nobody else in Raptors history has done it. He's now done it ${self.times === 1 ? "twice" : `${self.times + 1} times`}. 🦖`;
+      else if (others.length === 1) caption = `${me} ${when}: ${line}. Only two Raptors have ever done that: him and ${who(others[0].name)}. 🦖`;
+      else caption = `${me} ${when}: ${line}. Only ${others.length + 1} Raptors have ever done that. 🦖`;
+      return {
+        type, caption,
+        data: { ...c, game_id: lg.game_id, opp: teamName(lg.opponent_abbr), home: lg.is_home, game_date: lg.game_date, when, head: companyHeadline(c), label: COMPANY_LABEL[c.tmpl](c.stats), tagged },
+      };
     }
     case "vibes": {
       const today = new Date().toLocaleDateString("en-CA", { timeZone: tz });

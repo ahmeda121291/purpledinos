@@ -135,6 +135,9 @@ export async function runPoster(db: any, origin: string) {
       cands.push({ type: "grades", key: `grades:${lg.game_id}` });
   }
 
+  // The Company: the morning after a game, when someone did something rare in franchise history.
+  if (t.hour >= 9 && t.hour < 14) cands.push({ type: "company", key: "", check: (card) => `company:${card.data.game_id}` });
+
   // Vibe Check: once today's reading exists (10:30), from 11.
   if (t.hour >= 11) cands.push({ type: "vibes", key: `vibes:${t.date}` });
 
