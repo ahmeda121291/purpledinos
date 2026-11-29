@@ -32,6 +32,10 @@ export default async function Feed() {
           <p className="soft rise" style={{ margin: "22px 0 0", maxWidth: "38em", fontSize: 18 }}>
             Beat writers, podcasters and film-room nerds worth following. Original posts only: no replies, no reposts, no rage bait.
           </p>
+          <div className="rise" style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 22 }}>
+            <a className="btn btn-o" href="/wire">Post about the Raptors? Get on the Wire →</a>
+            <a className="btn btn-o" href="/pods">Raptors podcasts →</a>
+          </div>
         </div>
       </main>
       <aside aria-label="Vibe Check"><VibeCheck v={vibes?.[0]} prev={vibes?.[1]} compact /></aside>

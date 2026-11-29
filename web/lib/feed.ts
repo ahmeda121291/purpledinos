@@ -127,10 +127,24 @@ export async function ingestFeed(db: any, mode: FeedMode = "offday") {
   let remaining = cap - ((used as any[]) ?? []).reduce((s, r) => s + r.units, 0);
   if (remaining <= 0) { out.push(`feed: daily cap of ${cap} reads reached`); return out; }
 
-  const { data: accts } = await db.from("feed_accounts").select("handle, user_id").eq("active", true).eq("status", "ok").eq("lane", "writers");
+  remaining = await ingestLane(db, "writers", "feed_since_", remaining, out);
+  // Community (the Wire's open tier): its own daily read cap, checked every 30 minutes at most.
+  const commCap = Number(await setting(db, "wire_comm_reads", "60")) || 60;
+  const lastComm = Number(await setting(db, "feed_comm_last", "0"));
+  if (Date.now() - lastComm >= 30 * 60000) {
+    const { data: cu } = await db.from("x_usage").select("units").eq("kind", "feed_comm_posts").gte("at", utcMidnight());
+    const commLeft = commCap - ((cu as any[]) ?? []).reduce((s, r) => s + r.units, 0);
+    if (commLeft > 0) { await setSetting(db, "feed_comm_last", String(Date.now())); await ingestLane(db, "community", "feed_since_c", commLeft, out, "feed_comm_posts"); }
+  }
+  return out;
+}
+
+async function ingestLane(db: any, lane: string, sincePrefix: string, budgetReads: number, out: string[], usageKind = "feed_posts") {
+  let remaining = budgetReads;
+  const { data: accts } = await db.from("feed_accounts").select("handle, user_id").eq("active", true).eq("status", "ok").eq("lane", lane).order("added_at");
   const handles = ((accts as any[]) ?? []).map((a) => a.handle);
   const byId = new Map(((accts as any[]) ?? []).map((a) => [a.user_id, a.handle]));
-  if (!handles.length) { out.push("feed: no accounts"); return out; }
+  if (!handles.length) return remaining;
   const { test: isRaps, clause } = await raptorsMatcher(db);
 
   // Small groups keep each query (handles + Raptors terms) under X's 512-character limit.
@@ -139,7 +153,7 @@ export async function ingestFeed(db: any, mode: FeedMode = "offday") {
   for (let i = 0; i < handles.length; i += per) groups.push(handles.slice(i, i + per));
   for (let gi = 0; gi < groups.length && remaining > 0; gi++) {
     const q = `(${groups[gi].map((h) => `from:${h}`).join(" OR ")}) ${clause} -is:retweet -is:reply`;
-    const sinceKey = `feed_since_${gi}`;
+    const sinceKey = `${sincePrefix}${gi}`;
     const since = await setting(db, sinceKey, "");
     const params: Record<string, string> = {
       query: q, max_results: String(Math.max(10, Math.min(100, remaining))),
@@ -155,7 +169,7 @@ export async function ingestFeed(db: any, mode: FeedMode = "offday") {
     const body = await xGet("/2/tweets/search/recent", params);
     const posts = (body.data as any[]) ?? [];
     remaining -= posts.length;
-    await log(db, "feed_posts", posts.length, posts.length * READ);
+    await log(db, usageKind, posts.length, posts.length * READ);
     const media = new Map(((body.includes?.media as any[]) ?? []).map((m) => [m.media_key, m]));
     const rows = posts.map((p) => {
       const urls = ((p.entities?.urls as any[]) ?? []).filter((u) => !u.media_key && !/^pic\./.test(u.display_url ?? "") && !String(u.expanded_url ?? "").match(/\/status\/\d+/));
@@ -182,9 +196,9 @@ export async function ingestFeed(db: any, mode: FeedMode = "offday") {
       const newest = body.meta?.newest_id ?? rows[0].id;
       await setSetting(db, sinceKey, newest);
     }
-    out.push(`feed group ${gi + 1}: ${keep.length} Raptors posts (${rows.length} read)`);
+    out.push(`${lane} group ${gi + 1}: ${keep.length} Raptors posts (${rows.length} read)`);
   }
-  return out;
+  return remaining;
 }
 
 /* ---------- metrics refresh + scoring ---------- */
@@ -262,7 +276,9 @@ export async function maybeRepost(db: any, mode: FeedMode = "offday") {
   const used = new Set(((recentReposts as any[]) ?? []).map((d) => d.author_id));
   // During games, clips and photos get a boost: they're what people want mid-game.
   const live = mode === "live" || mode === "postgame";
-  const ranked = ((cands as any[]) ?? []).map((c) => ({ ...c, s: Number(c.score) * (live && c.media?.length ? 1.3 : 1) })).sort((a, b) => b.s - a.s);
+  const { data: writerRows } = await db.from("feed_accounts").select("user_id").eq("lane", "writers").eq("active", true);
+  const writers = new Set(((writerRows as any[]) ?? []).map((w) => w.user_id)); // Community accounts show on the site, never reposted
+  const ranked = ((cands as any[]) ?? []).filter((c) => writers.has(c.author_id)).map((c) => ({ ...c, s: Number(c.score) * (live && c.media?.length ? 1.3 : 1) })).sort((a, b) => b.s - a.s);
   const pick = ranked.find((c) => !used.has(c.author_id) && c.s >= pol.minScore
     && Date.parse(c.metrics_at) - Date.parse(c.created_at) >= pol.ageMin * 60000); // only once we've seen how it's doing
   if (!pick) return out;

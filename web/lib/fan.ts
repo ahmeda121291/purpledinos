@@ -44,8 +44,12 @@ const body = (t: string) => decode(t).replace(/^(\s*@\w{1,15})+\s*/, "").trim();
 const SELF = /\b(diagnose|diag|scan|read|roast|analy[sz]e|rate|test|do)\s+(me|myself|mine|my\s+(feed|account|tweets|timeline|fandom|page))\b|\b(my|me a|give me|run|get|want|do)\s+(a\s+|my\s+)?(fan\s+)?diagnosis\b|^\W*(diagnosis|diagnose)\W*(me|please|pls|plz)?\W*$|\bwhat\s+(kind|type|sort)\s+of\s+(raptors?\s+)?fan\s+am\s+i\b|\bfan\s+(card|test|type|diagnosis)\b/i;
 const FRIEND = /\b(diagnose|diag|scan|read|roast|analy[sz]e|rate|do)\s+@(\w{1,15})/i;
 const DELETE = /\b(delete|remove|erase|take\s+down|undo)\b[^.]{0,40}\b(diagnosis|card|result|me|mine|it)\b/i;
-export function classify(text: string): "self" | "friend" | "delete" | null {
+const WIRE = /\b(add me to (the|your) (wire|feed|list)|(join|apply (to|for)|get me on) the wire|wire me)\b/i;
+const ASK = /^\s*(lab|ask the lab)\s*[:,-]?\s+\S/i;
+export function classify(text: string): "self" | "friend" | "delete" | "wire" | "ask" | null {
   const b = body(text);
+  if (WIRE.test(b)) return "wire";
+  if (ASK.test(b)) return "ask";
   if (DELETE.test(b) && /\b(diagnos|card|result|delete me|remove me)/i.test(b)) return "delete";
   const f = b.match(FRIEND);
   if (f && f[2].toLowerCase() !== ME.toLowerCase() && !/^me$/i.test(f[2])) return "friend";
@@ -54,7 +58,7 @@ export function classify(text: string): "self" | "friend" | "delete" | null {
 }
 
 /* ---------------- reading their posts ---------------- */
-async function searchTheirPosts(db: any, handle: string) {
+export async function searchTheirPosts(db: any, handle: string) {
   const { clause } = await raptorsMatcher(db);
   const query = `from:${handle} ${clause} -is:retweet`;
   const fields = { "tweet.fields": "created_at,public_metrics,referenced_tweets,note_tweet,lang" };
@@ -308,7 +312,7 @@ function thinResult(handle: string, n: number, days: number): FanResult {
 }
 
 /* ---------------- one diagnosis ---------------- */
-async function lookupUser(db: any, handle: string) {
+export async function lookupUser(db: any, handle: string) {
   const r = await xGet(`/2/users/by/username/${handle}`, { "user.fields": "name,profile_image_url,description,public_metrics,protected" });
   await logX(db, "fan_users", 1, USER_READ);
   return r.data ?? null;
@@ -363,7 +367,7 @@ async function replyWithCard(db: any, row: any) {
   await logX(db, "fan_reply", 1, POST);
   return posted.id as string;
 }
-async function replyPlain(db: any, text: string, to: string) {
+export async function replyPlain(db: any, text: string, to: string) {
   const r = await xPost(text, undefined, to);
   await logX(db, "fan_reply", 1, POST);
   return r.id as string;
@@ -373,7 +377,7 @@ async function replyPlain(db: any, text: string, to: string) {
 async function pollMentions(db: any, out: string[]) {
   const since = await setting(db, "fan_since", "");
   const params: Record<string, string> = {
-    query: `@${ME} (diagnose OR diagnosis OR diag OR "what kind of fan" OR "what type of fan" OR "fan card" OR "fan test" OR roast OR scan OR delete OR remove) -is:retweet -from:${ME}`,
+    query: `@${ME} (diagnose OR diagnosis OR diag OR "what kind of fan" OR "what type of fan" OR "fan card" OR "fan test" OR roast OR scan OR delete OR remove OR wire OR lab) -is:retweet -from:${ME}`,
     max_results: "25", "tweet.fields": "created_at,author_id,text,note_tweet", expansions: "author_id",
     "user.fields": "name,username,profile_image_url,description,public_metrics,protected",
   };
@@ -392,6 +396,18 @@ async function pollMentions(db: any, out: string[]) {
     if (!kind) continue;
     const base = { handle, display_handle: u.username, x_user_id: u.id, mention_id: t.id, source: "mention", signals: { user: u } };
     if (kind === "delete") { await forget(db, handle); out.push(`forgot @${handle}`); continue; }
+    if (kind === "wire") {
+      const { applyToWire } = await import("./wire");
+      const r = await applyToWire(db, handle, "mention", { mention_id: t.id });
+      out.push(`wire application @${handle}: ${r.ok ? r.status : r.error}`);
+      continue;
+    }
+    if (kind === "ask") {
+      const { queueQuestion } = await import("./ask");
+      await queueQuestion(db, { handle, mention_id: t.id, text: body(t.note_tweet?.text ?? t.text) });
+      out.push(`lab question from @${handle}`);
+      continue;
+    }
     if (kind === "friend") { await db.from("fan_diagnoses").insert({ ...base, status: "friend" }); continue; }
     // One open request per person; extra "diagnose me"s while waiting are ignored.
     const { data: open } = await db.from("fan_diagnoses").select("id").eq("handle", handle).in("status", ["queued", "running"]).limit(1);

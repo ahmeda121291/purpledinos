@@ -4,6 +4,8 @@ import { admin, tokenOk } from "@/lib/ingest";
 import { runFan } from "@/lib/fan";
 import { runVibes } from "@/lib/vibes";
 import { runPackPost } from "@/lib/packPost";
+import { runWire } from "@/lib/wire";
+import { runAsk } from "@/lib/ask";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -17,7 +19,12 @@ export async function GET(req: Request) {
     const vibes = await runVibes(db).catch((e: any) => [`vibes failed: ${String(e?.message ?? e).slice(0, 160)}`]);
     if (vibes.some((l) => l.startsWith("vibes: ") && !l.includes("skipped"))) { revalidatePath("/"); revalidatePath("/feed"); }
     const pack = await runPackPost(db).catch((e: any) => [`pack post failed: ${String(e?.message ?? e).slice(0, 160)}`]);
-    const log = [...vibes, ...pack, ...(await runFan(db))];
+    const t0 = Date.now();
+    const log = [...vibes, ...pack, ...(await runFan(db, 150000))];
+    const left = 270000 - (Date.now() - t0);
+    if (left > 40000) log.push(...(await runAsk(db, Math.min(60000, left - 30000)).catch((e: any) => [`ask failed: ${String(e?.message ?? e).slice(0, 120)}`])));
+    const left2 = 270000 - (Date.now() - t0);
+    if (left2 > 40000) log.push(...(await runWire(db, Math.min(60000, left2 - 30000)).catch((e: any) => [`wire failed: ${String(e?.message ?? e).slice(0, 120)}`])));
     if (log.some((l) => l.startsWith("@"))) revalidatePath("/fan");
     if (run?.id) await db.from("job_runs").update({ status: "ok", finished_at: new Date().toISOString(), detail: log.join(" | ").slice(0, 900) }).eq("id", run.id);
     return Response.json({ ok: true, log });
