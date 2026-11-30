@@ -23,7 +23,7 @@ export async function GET() {
 - [Feed](https://purpledinos.ca/feed): curated posts from Raptors beat writers and podcasters.
 
 ## How our numbers work
-- Lab grade: a letter grade from Game Score (John Hollinger's single-game box-score metric), adjusted by plus-minus. Players under 8 minutes are marked INC.
+- Lab grade: a role-adjusted letter grade. Production per 36 minutes (Game Score), points added above league-average shooting (true shooting), and a small plus-minus nudge, shrunk toward average for short stints. Letter cutoffs are set so grades spread like a curve across recent Raptors games (top 5% A+). Players under 8 minutes are marked INC.
 - Fan consensus: the average of every fan grade submitted on the site.
 - Era-adjusted stats: scoring scaled for league pace and offensive rating; rebounds, assists, steals, blocks and threes scaled for pace; true shooting expressed relative to league average.
 - Box scores come from the NBA's stats service, with ESPN as a backup. Pregame data (form, injuries, win probability) comes from ESPN.

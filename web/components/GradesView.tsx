@@ -31,7 +31,7 @@ export default function GradesView({ g, history, latestId, jerseys = {}, clips =
           Raptors {game.team_pts}–{game.opp_pts} <span className="se" style={{ fontSize: "1.02em" }}>{game.is_home ? "vs" : "at"} {teamName(game.opponent_abbr)}</span>
         </h1>
         <p className="soft" style={{ maxWidth: "44em", fontSize: 17, margin: "16px 0 8px" }}>
-          {day(game.game_date)} · {game.wl === "W" ? "Win" : "Loss"}. The <b style={{ color: "#B9A4F0" }}>Lab grade</b> is pure numbers: Game Score, nudged by plus-minus, with anyone under 8 minutes marked incomplete. The <b className="gold">Fan consensus</b> is every fan&apos;s grade averaged together. Grade every guy, then see where you and the numbers disagree.
+          {day(game.game_date)} · {game.wl === "W" ? "Win" : "Loss"}. The <b style={{ color: "#B9A4F0" }}>Lab grade</b> is pure numbers, graded per minute so role players are judged on their role: production, shooting efficiency and a little plus-minus. Under 8 minutes is incomplete. The <b className="gold">Fan consensus</b> is every fan&apos;s grade averaged together. Grade every guy, then see where you and the numbers disagree.
         </p>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "20px 0 36px" }}>
           {open ? <a className="btn btn-g" href="#board">Grade them, then share your card ↓</a> : <a className="btn btn-g" href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`}>Share on X</a>}

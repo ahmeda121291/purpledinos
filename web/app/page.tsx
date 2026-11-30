@@ -340,7 +340,7 @@ export default async function Home() {
           <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 16, minWidth: 0, flex: "1 1 520px" }}>
             <span className="k gold">Jurassic Park Grades{grades ? ` · ${grades.game.is_home ? "vs" : "at"} ${teamName(grades.game.opponent_abbr)}` : ""}</span>
             <h2 style={{ margin: 0, fontWeight: 800, fontSize: "clamp(38px, 5.6vw, 80px)", lineHeight: 0.95, letterSpacing: "-.045em" }}>Grade the squad.<br /><span className="se" style={{ fontSize: "1.02em" }}>Then argue with the numbers.</span></h2>
-            <p style={{ margin: 0, color: "#E2DCD2", maxWidth: "36em", fontSize: 17 }}>Hand out a grade to every Raptor after the buzzer. The Lab grades them too, straight from Game Score and plus-minus. We post where fans and the numbers disagree.</p>
+            <p style={{ margin: 0, color: "#E2DCD2", maxWidth: "36em", fontSize: 17 }}>Hand out a grade to every Raptor after the buzzer. The Lab grades them too, per minute played, so a bench guy who nails his role gets his A. We post where fans and the numbers disagree.</p>
             {grades ? (
               <div style={{ display: "flex", flexDirection: "column", gap: 4, maxWidth: 460 }}>
                 {[...grades.rows].filter((r: any) => r.lab !== "INC").sort((x: any, y: any) => Number(y.lab_score) - Number(x.lab_score)).slice(0, 3).map((r: any) => (

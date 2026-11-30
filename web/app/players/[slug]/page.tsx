@@ -105,7 +105,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ slug: s
               <GradeBadge g={career.season_lab} kind="lab" size={84} />
               <div style={{ flex: "1 1 300px" }}>
                 <div className="k" style={{ color: "#B9A4F0", marginBottom: 6 }}>Lab report card · this season<Tip term="lab" /></div>
-                <p style={{ margin: 0, fontSize: 18 }}>Averaging a <b>{career.season_lab}</b> from the Lab across <b>{career.season_games}</b> games. Grades come from Game Score, nudged by plus-minus.</p>
+                <p style={{ margin: 0, fontSize: 18 }}>Averaging a <b>{career.season_lab}</b> from the Lab across <b>{career.season_games}</b> games. Grades are per minute, so they judge how well he played his role, not how big the role is.</p>
               </div>
               <Link className="btn btn-o" href="/grades">Grade the last game →</Link>
             </div>
