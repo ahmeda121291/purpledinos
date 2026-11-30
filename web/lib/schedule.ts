@@ -5,6 +5,7 @@ const URLS = [
   "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/tor/schedule?seasontype=3",
 ];
 const TZ = "America/Toronto";
+const NATIONAL = /^(ESPN|ABC|TNT|NBC|Peacock|Prime Video|NBA TV|TSN|Sportsnet|SN)\b/i;
 const ABBR: Record<string, string> = { GS: "GSW", NY: "NYK", SA: "SAS", NO: "NOP", UTAH: "UTA", WSH: "WAS", PHO: "PHX" };
 
 export type Game = {
@@ -25,7 +26,8 @@ export async function getSchedule(): Promise<Game[]> {
       const st = c?.status?.type ?? {};
       const sc = (x: any) => (x?.score == null ? null : Number(x.score?.value ?? x.score?.displayValue ?? x.score));
       const u = sc(us), t = sc(them);
-      const tv = ((c?.broadcasts as any[]) ?? []).map((b) => b?.media?.shortName).filter(Boolean);
+      // ESPN lists every local feed (mostly the other team's); keep the national ones Canadians can actually find.
+      const tv = ((c?.broadcasts as any[]) ?? []).map((b) => String(b?.media?.shortName ?? "")).filter((n) => NATIONAL.test(n));
       all.push({
         id: String(e.id), tipISO: e.date, dateET: new Date(e.date).toLocaleDateString("en-CA", { timeZone: TZ }),
         opp: them.team.displayName, oppShort: them.team.shortDisplayName ?? them.team.name ?? them.team.displayName,

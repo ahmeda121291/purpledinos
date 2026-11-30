@@ -17,8 +17,8 @@ const month = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZ
 export default async function SchedulePage() {
   const [games, { data: played }, { data: previews }] = await Promise.all([
     getSchedule(),
-    db.from("games").select("game_id, game_date"),
-    db.from("game_previews").select("game_date").not("content", "is", null),
+    db.from("games").select("game_id, game_date").gte("game_date", "2026-09-01").limit(200),
+    db.from("game_previews").select("game_date").not("content", "is", null).gte("game_date", "2026-09-01").limit(200),
   ]);
   const gid = new Map(((played as any[]) ?? []).map((g) => [g.game_date, g.game_id]));
   const pv = new Set(((previews as any[]) ?? []).map((p) => p.game_date));
