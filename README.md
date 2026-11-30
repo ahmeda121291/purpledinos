@@ -56,7 +56,7 @@ supabase/   schema migration (core tables); later changes were applied live
 
 | Page | What it does |
 |---|---|
-| `/` **Tonight** (home) | Next game + countdown, the one number, season pulse, injuries, Vibe Check, schedule strip, Record Watch ticker, highlight reel, last game decoded, archives, the wire, grades, email signup |
+| `/` **Tonight** (home) | **The Jumbotron** hero (`components/Jumbotron.tsx`): story-style screens that auto-advance (tap, swipe, hold to pause), ordered by the moment (live / game day / post-game / off day), with inline actions (grade the top performer, first Raptordle guess), a vibe needle, Team Pulse margins, Record Watch, an LED ticker, and a glow tinted by the Vibe score. Below: schedule strip, today row, tabbed game hub (`HomeTabs`), numbers desk, Play with the Lab, Archives, email. Live score from `/api/live` |
 | `/schedule` | Full season schedule from ESPN, national TV only, results with links to each game's grades |
 | `/stats-lab` | **Team Pulse** (record, power rank, point diff, last 10, what's up/down, game-by-game margin chart, power rankings, league ranks, East race, splits, road ahead; every card shareable and downloadable) + **Explorer** (Now / Then vs Now / Make a chart; players, lineups, game logs, clutch; every season since 1995; Chart Studio turns any view into an image) |
 | `/players`, `/players/[slug]` | Every Raptor since 1995: career as a Raptor, this season, Lab grade average, game logs, career arcs, share card |
@@ -273,6 +273,7 @@ Names only; values live in Vercel (never in code, chat or email).
 ## 14. Changelog
 
 **Nov 30, 2026**
+- **New homepage:** the Jumbotron hero and a 6-section page (replaced 10 stacked sections; news wire moved to /feed). PostHog events `hero_view`, `hero_nav`, `hero_action`, `home_tab`.
 - **Raptordle:** daily game, optional X/email accounts, tag opt-in, weekly and season boards, 9:00 daily post, Monday leaders post and email section.
 - **In-game posts:** halftime card and end-of-3rd Vibe Check; #WeTheNorth on game-night posts; game-day cap raised to 8.
 - **Lab grades are per-minute and role-adjusted** (bench players were getting D/F 61% of the time; now 24%).
