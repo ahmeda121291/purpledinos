@@ -5,12 +5,13 @@ import { Header, Footer } from "@/components/Chrome";
 import { getSchedule, fmtDay, fmtTime, type Game } from "@/lib/schedule";
 import { db } from "@/lib/supabase";
 import { sharePreview } from "@/lib/seo";
+import { gameHref } from "@/lib/gameHref";
 
 export const revalidate = 300;
 export const metadata: Metadata = {
   title: "Raptors schedule 2026-27 · scores, tip times & TV · Purple Dinos",
-  description: "The full Toronto Raptors 2026-27 schedule with tip times in Eastern, TV, and every result so far, linked to the Lab's game preview and player grades.",
-  alternates: { canonical: "/schedule" }, ...sharePreview("Raptors schedule 2026-27", "Every Raptors game with tip times in Eastern, TV, and results linked to the Lab’s preview and player grades.", "/opengraph-image"),
+  description: "The full Toronto Raptors 2026-27 schedule with tip times in Eastern, TV, and every result so far, each linked to a box score with Lab and fan grades for every Raptor.",
+  alternates: { canonical: "/schedule" }, ...sharePreview("Raptors schedule 2026-27", "Every Raptors game with tip times in Eastern, TV, and results linked to box scores, player grades and the Lab’s preview.", "/opengraph-image"),
 };
 
 const month = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Toronto", month: "long", year: "numeric" });
@@ -18,10 +19,10 @@ const month = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZ
 export default async function SchedulePage() {
   const [games, { data: played }, { data: previews }] = await Promise.all([
     getSchedule(),
-    db.from("games").select("game_id, game_date").gte("game_date", "2026-09-01").limit(200),
+    db.from("games").select("game_id, game_date, opponent_abbr, is_home").gte("game_date", "2026-09-01").limit(200),
     db.from("game_previews").select("game_date").not("content", "is", null).gte("game_date", "2026-09-01").limit(200),
   ]);
-  const gid = new Map(((played as any[]) ?? []).map((g) => [g.game_date, g.game_id]));
+  const gid = new Map(((played as any[]) ?? []).map((g) => [g.game_date, gameHref(g)]));
   const pv = new Set(((previews as any[]) ?? []).map((p) => p.game_date));
   const done = games.filter((g) => g.done && !g.playoffs);
   const w = done.filter((g) => g.wl === "W").length, l = done.length - w;
@@ -59,8 +60,10 @@ export default async function SchedulePage() {
                     <span style={{ display: "flex", alignItems: "center", gap: 12, justifySelf: "end", whiteSpace: "nowrap" }}>
                       {g.done ? (
                         <>
-                          <span className="mono" style={{ color: g.wl === "W" ? "var(--gold)" : "var(--soft)" }}>{g.wl} {g.us}–{g.them}</span>
-                          {id ? <Link href={`/grades/${id}`} className="k gold" style={{ fontSize: 11 }}>Grades</Link> : null}
+                          {id ? (
+                            <Link href={id} className="mono ul" style={{ color: g.wl === "W" ? "var(--gold)" : "var(--soft)" }} aria-label={`${g.wl === "W" ? "Win" : "Loss"} ${g.us}–${g.them} ${g.home ? "vs" : "at"} ${g.opp}: box score and grades`}>{g.wl} {g.us}–{g.them}</Link>
+                          ) : <span className="mono" style={{ color: g.wl === "W" ? "var(--gold)" : "var(--soft)" }}>{g.wl} {g.us}–{g.them}</span>}
+                          {id ? <Link href={id} className="k gold" style={{ fontSize: 11 }}>Box score</Link> : null}
                         </>
                       ) : g.live ? <span className="mono">{g.us}–{g.them}</span> : (
                         <>

@@ -2,11 +2,12 @@ import { ClipRail, type Clip } from "./Highlight";
 import { GradeBadge } from "./GradeBoard";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
-import { Header, Footer, X_URL } from "@/components/Chrome";
+import { Header, Footer } from "@/components/Chrome";
 import GradeBoard from "@/components/GradeBoard";
 import { teamName } from "@/lib/teams";
 import { tagShare } from "@/lib/slug";
 import { SHOW_COUNTS_FROM } from "@/lib/counts";
+import { gameHref } from "@/lib/gameHref";
 
 const day = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 
@@ -22,7 +23,7 @@ export default function GradesView({ g, history, latestId, jerseys = {}, clips =
     awayTeam: { "@type": "SportsTeam", name: game.is_home ? teamName(game.opponent_abbr) : "Toronto Raptors" },
   };
   const shareText = `Grading the Raptors ${game.is_home ? "vs" : "at"} ${teamName(game.opponent_abbr)} on @PurpleDinosTO 🦖 What did you give them?`;
-  const shareUrl = `https://www.purpledinos.ca/grades/${game.game_id}`;
+  const shareUrl = `https://www.purpledinos.ca${gameHref(game)}`;
   return (
     <div style={{ overflow: "hidden" }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
@@ -37,7 +38,7 @@ export default function GradesView({ g, history, latestId, jerseys = {}, clips =
         </p>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "20px 0 36px" }}>
           {open ? <a className="btn btn-g" href="#board">Grade them, then share your card ↓</a> : <a className="btn btn-g" href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(tagShare(shareUrl, "x", "grades"))}`}>Share on X</a>}
-          <a className="btn btn-o" href={X_URL}>Follow @PurpleDinosTO</a>
+          <Link className="btn btn-o" href={gameHref(game)}>Box score &amp; recap →</Link>
         </div>
         <div className="glass" style={{ padding: "18px 22px", marginBottom: 28, display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", borderColor: open ? "rgba(217,184,120,.5)" : undefined }}>
           {open ? (
@@ -60,7 +61,7 @@ export default function GradesView({ g, history, latestId, jerseys = {}, clips =
             <h2 style={{ margin: "0 0 14px", fontSize: 22, fontWeight: 800 }}>Past report cards</h2>
             <div style={{ display: "flex", flexDirection: "column" }}>
               {history.map((h) => (
-                <Link key={h.game_id} href={`/grades/${h.game_id}`} className={`row hist${h.game_id === game.game_id ? " on" : ""}`} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "12px 10px", textDecoration: "none", color: "var(--ink)" }}>
+                <Link key={h.game_id} href={gameHref(h)} className={`row hist${h.game_id === game.game_id ? " on" : ""}`} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "12px 10px", textDecoration: "none", color: "var(--ink)" }}>
                   <span><b style={{ color: h.wl === "W" ? "var(--gold)" : "#B9A4F0" }}>{h.wl}</b> {h.is_home ? "vs" : "@"} {h.opponent_abbr} <span className="muted mono" style={{ fontSize: 13 }}>{h.team_pts}–{h.opp_pts}</span></span>
                   <span className="muted mono" style={{ fontSize: 12 }}>{Number(h.voters) >= SHOW_COUNTS_FROM ? `${h.voters} graded` : day(h.game_date).replace(/, \d{4}$/, "")}</span>
                 </Link>
