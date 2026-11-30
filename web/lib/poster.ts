@@ -7,6 +7,7 @@ import { playerHref, utm } from "./slug";
 import { overUnder, careerHighs } from "./social";
 import { monthSpendAll, setting } from "./feed";
 import { canPost, lastOriginalAt, etNow } from "./cadence";
+import { LAUNCH as RAPTORDLE_LAUNCH } from "./raptordle";
 
 const TZ = "America/Toronto";
 function torontoNow() {
@@ -143,7 +144,7 @@ export async function runPoster(db: any, origin: string) {
   }
 
   // Raptordle: every morning from 9, the new puzzle plus yesterday's answer and shout-outs.
-  if (t.hour >= 9) cands.push({ type: "raptordle", key: `raptordle:${t.date}` });
+  if (t.hour >= 9 && t.date >= RAPTORDLE_LAUNCH) cands.push({ type: "raptordle", key: `raptordle:${t.date}` });
   // Mondays at noon: last week's Raptordle leaders (skipped until at least three people are ranked).
   if (t.weekday === "Mon" && t.hour >= 12) cands.push({ type: "rdweek", key: `rdweek:${t.date}` });
 
