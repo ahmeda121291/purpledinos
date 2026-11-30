@@ -4,6 +4,7 @@ import PostCard, { type FeedPost } from "@/components/PostCard";
 import { ClipRail } from "@/components/Highlight";
 import VibeCheck from "@/components/VibeCheck";
 import ScheduleStrip from "@/components/ScheduleStrip";
+import EmailSignup from "@/components/EmailSignup";
 import { getSchedule } from "@/lib/schedule";
 import { latestGameClips } from "@/lib/clips";
 import { Header, Footer, X_URL } from "@/components/Chrome";
@@ -164,6 +165,9 @@ export default async function Home() {
       </section>
 
       <ScheduleStrip games={schedule} />
+      <section aria-label="Email signup" style={{ borderBottom: "1px solid rgba(243,238,230,.1)" }}>
+        <div className="wrap" style={{ paddingTop: 18, paddingBottom: 18 }}><EmailSignup source="home" compact pitch="Grade the Raptors after every game: we email you the link" /></div>
+      </section>
 
       <VibeCheck v={vibes?.[0]} prev={vibes?.[1]} />
 

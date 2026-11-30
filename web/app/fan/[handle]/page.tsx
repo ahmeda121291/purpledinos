@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Header, Footer } from "@/components/Chrome";
 import { CopyLink } from "@/components/FanBits";
+import EmailSignup from "@/components/EmailSignup";
 import { db } from "@/lib/supabase";
 import { archetypeById, compById, METERS, askIntent, type FanResult } from "@/lib/fanData";
 import { SITE } from "@/lib/slug";
@@ -188,7 +189,12 @@ export default async function FanResultPage({ params }: { params: Promise<{ hand
           </section>
         ) : null}
 
-        <p className="muted" style={{ marginTop: 56, fontSize: 14, maxWidth: "48em" }}>
+        <section className="glass" style={{ marginTop: 48, padding: "22px 24px", borderRadius: 24, maxWidth: 640 }}>
+          <p style={{ margin: "0 0 12px", fontWeight: 700, fontSize: 18 }}>Now prove it. Grade the players after every game.</p>
+          <EmailSignup source="fan" pitch="The grades link, the morning after every game" />
+        </section>
+
+        <p className="muted" style={{ marginTop: 40, fontSize: 14, maxWidth: "48em" }}>
           Diagnosed from {r.evidence.posts} public Raptors post{r.evidence.posts === 1 ? "" : "s"} from the last {r.evidence.days} days, written by the Purple Dinos Lab. It&apos;s a bit. Want it gone? Tweet &quot;@PurpleDinosTO delete my diagnosis&quot; and it disappears, card and reply included.
         </p>
       </main>

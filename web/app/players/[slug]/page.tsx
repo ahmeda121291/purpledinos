@@ -76,7 +76,13 @@ export default async function PlayerPage({ params }: { params: Promise<{ slug: s
               </div>
             ))}
           </div>
-          <p className="k muted" style={{ fontSize: 11, marginTop: 12 }}>Regular season, as a Raptor</p>
+          <p className="k muted" style={{ fontSize: 11, marginTop: 12 }}>Career regular season, as a Raptor</p>
+          {p.is_active && reg[0] && Number(String(reg[0].season_id).slice(0, 4)) === (new Date().getUTCMonth() >= 8 ? new Date().getUTCFullYear() : new Date().getUTCFullYear() - 1) ? (
+            <p style={{ margin: "10px 0 0", fontSize: 17 }}>
+              <span className="k gold" style={{ fontSize: 11, marginRight: 10 }}>This season</span>
+              <b className="mono">{fmt.n1(reg[0].ppg)}</b> PPG · <b className="mono">{fmt.n1(reg[0].rpg)}</b> RPG · <b className="mono">{fmt.n1(reg[0].apg)}</b> APG · <span className="muted">{reg[0].gp} games</span>
+            </p>
+          ) : null}
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 20 }}>
             <Link className="btn btn-g" href={`/stats-lab?tab=machine&a=${encodeURIComponent(p.full_name)}&as=${reg[0]?.season_id ?? ""}#explorer`}>Put this season in the Time Machine</Link>
             <Link className="btn btn-o" href={`/stats-lab?tab=similar&sp=${encodeURIComponent(p.full_name)}&ss=${reg[0]?.season_id ?? ""}#explorer`}>Who&apos;s he most like?</Link>

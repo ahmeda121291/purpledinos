@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { track } from "./Analytics";
+import EmailSignup from "./EmailSignup";
 
 type Pick = { id: string; prompt: string; options: string[]; mine: string | null; lab: string | null };
 
@@ -35,6 +36,7 @@ export default function PlayPicks({ date, picks, signedIn, authOn }: { date: str
         {err ? <p className="soft" style={{ margin: 0 }}>{err}</p> : null}
         {!signedIn ? <p className="soft" style={{ margin: 0 }}>{authOn ? "Tap a pick to sign in with X. We only read your handle and avatar for the leaderboard." : "Sign in with X is switching on shortly. Picks open as soon as it does."}</p> : null}
         {done && signedIn ? <p className="soft" style={{ margin: 0 }}>Locked in. You&apos;re with the Lab on {agree} of 3. Picks can change until tip-off.</p> : null}
+        {done && signedIn ? <div style={{ marginTop: 14 }}><EmailSignup source="play" compact pitch="Your results and the next game's picks, by email" /></div> : null}
       </div>
     </div>
   );

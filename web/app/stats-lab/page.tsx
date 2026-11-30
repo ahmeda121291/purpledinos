@@ -3,22 +3,21 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Header, Footer } from "@/components/Chrome";
 import StatsExplorer from "@/components/StatsExplorer";
-import Tip from "@/components/Tip";
+import TeamPulse from "@/components/TeamPulse";
+import { getTeamPulse } from "@/lib/teamPulse";
 import { db } from "@/lib/supabase";
-import { fmt, getCurrentSeason, getSeasonPulse } from "@/lib/data";
+import { getCurrentSeason } from "@/lib/data";
 
-export const revalidate = 600;
+export const revalidate = 300;
 export const metadata: Metadata = { title: "Stats Lab · Purple Dinos", description: "Raptors lineups, efficiency and franchise history, ranked against every season since 1995.", alternates: { canonical: "/stats-lab" } };
 
 export default async function StatsLab() {
-  const [season, pulse, seasonRows] = await Promise.all([
+  const [season, pulseData, seasonRows] = await Promise.all([
     getCurrentSeason(),
-    getSeasonPulse(),
+    getTeamPulse(),
     db.from("v_seasons").select("season_id, has_lineups").order("season_id", { ascending: false }),
   ]);
   const seasons = ((seasonRows.data as any[]) ?? []).map((r) => ({ season_id: r.season_id, has_lineups: Boolean(r.has_lineups) }));
-  const sp = pulse.find((p: any) => p.span === "season");
-  const l10 = pulse.find((p: any) => p.span === "last10");
 
   return (
     <div style={{ overflow: "hidden" }}>
@@ -33,24 +32,7 @@ export default async function StatsLab() {
         </div>
       </section>
 
-      {sp && l10 ? (
-        <section className="wrap sec" style={{ paddingTop: 72 }}>
-          <div className="sechead"><h2 className="h2">Team <span className="se" style={{ fontSize: "1.1em" }}>pulse</span></h2><span className="k muted">Per 100 possessions · regular season</span></div>
-          <div className="glass scroll" style={{ padding: "8px 22px" }}>
-            <table className="t">
-              <thead><tr><th>Span</th><th>Record</th><th>Off rtg<Tip term="ortg" /></th><th>Def rtg<Tip term="drtg" /></th><th>Net<Tip term="net" /></th><th>TS%<Tip term="ts" /></th><th>TOV%<Tip term="tov" /></th><th>3PA rate<Tip term="par3" /></th></tr></thead>
-              <tbody>
-                {[["Season", sp], ["Last 10", l10]].map(([label, r]: any) => (
-                  <tr key={label}>
-                    <td>{label}</td><td>{r.wins}–{Number(r.games) - Number(r.wins)}</td><td>{fmt.n1(r.ortg)}</td><td>{fmt.n1(r.drtg)}</td>
-                    <td className="gold">{fmt.signed(r.net)}</td><td>{fmt.n1(r.ts_pct)}</td><td>{fmt.n1(r.tov_pct)}</td><td>{fmt.n1(r.three_rate)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      ) : null}
+      <TeamPulse p={pulseData} />
 
       <section id="explorer" className="wrap sec">
         <div className="sechead">

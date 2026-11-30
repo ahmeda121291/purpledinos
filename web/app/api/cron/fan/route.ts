@@ -7,7 +7,7 @@ import { runPackPost } from "@/lib/packPost";
 import { runWire } from "@/lib/wire";
 import { runAsk } from "@/lib/ask";
 import { refreshPods } from "@/lib/pods";
-import { runWeekly } from "@/lib/weekly";
+import { runWeekly, runGradesEmail } from "@/lib/weekly";
 import { runGradeReplies } from "@/lib/gradeReplies";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +29,7 @@ export async function GET(req: Request) {
     log.push(...(await refreshPods(db).catch(() => [])));
     log.push(...(await runGradeReplies(db).catch((e) => [`grade replies: ${String(e?.message ?? e).slice(0, 100)}`])));
     log.push(...(await runWeekly(db).catch((e) => [`weekly: ${String(e).slice(0, 120)}`])));
+    log.push(...(await runGradesEmail(db).catch((e) => [`grades email: ${String(e).slice(0, 120)}`])));
     const left2 = 270000 - (Date.now() - t0);
     if (left2 > 40000) log.push(...(await runWire(db, Math.min(60000, left2 - 30000)).catch((e: any) => [`wire failed: ${String(e?.message ?? e).slice(0, 120)}`])));
     if (log.some((l) => l.startsWith("@"))) revalidatePath("/fan");

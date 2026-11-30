@@ -7,6 +7,7 @@ import { track } from "./Analytics";
 import Tip from "./Tip";
 import Jersey from "./Jersey";
 import { ShareActions } from "./ShareCard";
+import EmailSignup from "./EmailSignup";
 import { encodeMine } from "@/lib/myGrades";
 
 const GRADES = ["A+", "A", "B+", "B", "C+", "C", "D", "F"];
@@ -127,6 +128,11 @@ export default function GradeBoard({ gameId, rows: initial, open, jerseys = {}, 
             <div className="muted" style={{ fontSize: 13 }}>{done}/{total} graded · posts as an image with your grades next to the Lab&apos;s</div>
           </div>
           <ShareActions src={card} filename={`raptors-report-card-${gameId}.png`} text={`My report card for ${title} 🦖 Agree?`} url={link} />
+        </div>
+      ) : null}
+      {open && done >= 3 ? (
+        <div className="glass" style={{ marginTop: 14, padding: "18px 20px", borderRadius: 20 }}>
+          <EmailSignup source="grades" pitch="Get this link the morning after every game" />
         </div>
       ) : null}
     </div>

@@ -41,7 +41,7 @@ export function Header({ active }: { active: Active }) {
 export function Footer() {
   return (
     <footer style={{ marginTop: 104, borderTop: "1px solid rgba(243,238,230,.1)" }}>
-      <div className="wrap" style={{ paddingTop: 44, paddingBottom: 20 }}><EmailSignup source="footer" compact /></div>
+      <div className="wrap" style={{ paddingTop: 44, paddingBottom: 20 }}><EmailSignup source="footer" compact pitch="Get the grades link after every game, plus a Monday recap" /></div>
       <div className="wrap" style={{ paddingTop: 24, paddingBottom: 52, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 24, flexWrap: "wrap" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <Wordmark size={30} />
