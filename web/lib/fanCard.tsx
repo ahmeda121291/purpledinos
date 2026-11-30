@@ -97,7 +97,7 @@ export type FanFormat = keyof typeof FAN_FORMATS;
 
 const Stat = ({ k, v, color }: { k: string; v: string; color: string }) => (
   <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: "16px 18px", borderRadius: 18, border: "1px solid rgba(243,238,230,.14)", background: "rgba(20,17,28,.7)" }}>
-    <span style={{ fontFamily: MONO, fontSize: 34, color }}>{v}</span>
+    <span style={{ fontFamily: MONO, fontSize: 46, color }}>{v}</span>
     <K size={13} color={MUTED}>{k}</K>
   </div>
 );
@@ -108,11 +108,11 @@ export function FanCardTall({ r, handle, name, avatar, format }: { r: FanResult;
   const c = compById(r.comp.id);
   const story = format === "story";
   const { w, h } = FAN_FORMATS[format];
-  const s = story ? 1.12 : 1;
+  const s = story ? 1.4 : 1;
   const nameSize = Math.round((a.name.length > 18 ? 64 : 78) * s);
   return (
     <Frame label="Fan Diagnosis" w={w} h={h}>
-      <div style={{ display: "flex", flexDirection: "column", gap: story ? 34 : 22 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: story ? 46 : 22 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
           {avatar
             ? <img src={avatar} width={Math.round(84 * s)} height={Math.round(84 * s)} style={{ borderRadius: 999, border: `3px solid ${a.color}` }} alt="" />
@@ -166,8 +166,8 @@ export function FanCardTall({ r, handle, name, avatar, format }: { r: FanResult;
         ) : null}
         {story ? (
           <div style={{ display: "flex", alignItems: "center", gap: 18, padding: "18px 22px", borderRadius: 22, border: "1px solid rgba(243,238,230,.14)" }}>
-            <Serif size={64}>Rx</Serif>
-            <span style={{ fontSize: 26, fontWeight: 600, lineHeight: 1.25, flex: 1 }}>{r.prescription}</span>
+            <Serif size={84}>Rx</Serif>
+            <span style={{ fontSize: 34, fontWeight: 600, lineHeight: 1.25, flex: 1 }}>{r.prescription}</span>
           </div>
         ) : null}
       </div>
