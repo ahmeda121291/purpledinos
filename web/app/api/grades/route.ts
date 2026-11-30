@@ -2,6 +2,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { admin } from "@/lib/ingest";
+import { gateFan } from "@/lib/cards";
 
 export const dynamic = "force-dynamic";
 const GRADES = ["A+", "A", "B+", "B", "C+", "C", "D", "F"];
@@ -39,7 +40,8 @@ export async function POST(req: Request) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   const { data: rows } = await db.rpc("game_grades", { p_game: game_id });
-  const row = ((rows as any[]) ?? []).find((r) => Number(r.player_id) === player_id);
+  const found = ((rows as any[]) ?? []).find((r) => Number(r.player_id) === player_id);
+  const row = found ? gateFan(found) : found;
   const res = NextResponse.json({ ok: true, row });
   if (fresh) res.cookies.set("pd_vid", vid, { httpOnly: true, sameSite: "lax", secure: true, maxAge: 60 * 60 * 24 * 400, path: "/" });
   return res;

@@ -107,7 +107,7 @@ function render(type: CardType, d: any) {
               <span style={{ fontSize: 40, fontWeight: 800, letterSpacing: -1.5 }}>Raptors {d.game.team_pts}–{d.game.opp_pts}</span>
               <Serif size={40}>{d.game.is_home ? "vs" : "at"} {d.game.opponent}</Serif>
             </div>
-            <div style={{ display: "flex", gap: 22 }}><K size={15} color={LILAC}>Lab</K><K size={15}>{d.open ? "You?" : `Fan consensus${d.voters ? ` · ${d.voters}` : ""}`}</K></div>
+            <div style={{ display: "flex", gap: 22 }}><K size={15} color={LILAC}>Lab</K>{d.open || d.rows.some((r: any) => r.fan) ? <K size={15}>{d.open ? "You?" : `Fan consensus · ${d.voters}`}</K> : null}</div>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", columnGap: 28 }}>
             {d.rows.map((r: any) => (
@@ -117,7 +117,7 @@ function render(type: CardType, d: any) {
                   <span style={{ fontFamily: MONO, fontSize: 15, color: MUTED, whiteSpace: "nowrap" }}>{r.pts} PTS · {r.reb} REB · {r.ast} AST · {Number(r.plus_minus) > 0 ? "+" : ""}{r.plus_minus}</span>
                 </div>
                 <Badge g={r.lab} />
-                <Badge g={d.open ? "?" : r.fan} fan />
+                {d.open ? <Badge g="?" fan /> : r.fan ? <Badge g={r.fan} fan /> : d.rows.some((x: any) => x.fan) ? <div style={{ display: "flex", width: 64 }} /> : null}
               </div>
             ))}
           </div>

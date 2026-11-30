@@ -343,7 +343,7 @@ export default async function Home() {
                   <div key={r.player_id} className="row" style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 6px" }}>
                     <Link className="ul" href={playerHref(r.full_name)} style={{ flex: 1, color: "var(--ink)", fontWeight: 600 }}>{r.full_name}</Link>
                     <GradeBadge g={r.lab} kind="lab" size={40} />
-                    <GradeBadge g={r.fan} kind="fan" size={40} />
+                    {r.fan ? <GradeBadge g={r.fan} kind="fan" size={40} /> : null}
                   </div>
                 ))}
               </div>

@@ -87,7 +87,7 @@ export async function getCard(type: CardType): Promise<Card> {
       const g = await getLatestGrades();
       if (!g) return null;
       const rows = g.rows.filter((r: any) => r.lab !== "INC").slice(0, 8);
-      const voted = rows.filter((r: any) => Number(r.votes) > 0);
+      const voted = rows.filter((r: any) => r.fan);
       const vs = `${g.game.is_home ? "vs" : "at"} ${teamName(g.game.opponent_abbr)}`;
       let caption: string;
       if (g.voters >= 10 && voted.length) {
@@ -190,6 +190,10 @@ export const intentUrl = (type: CardType, caption: string) =>
 const GPA: Record<string, number> = { "A+": 4.3, A: 4, "B+": 3.3, B: 3, "C+": 2.3, C: 2, D: 1, F: 0 };
 const gpa = (g: string) => GPA[g] ?? 0;
 
+// A fan consensus only shows once enough fans have graded that player; until then it stays hidden.
+export const FAN_MIN = 5;
+export const gateFan = (r: any) => (Number(r?.votes ?? 0) >= FAN_MIN ? r : { ...r, fan: null, fan_avg: null });
+
 export async function getLatestGrades(gameId?: string) {
   let game: any;
   if (gameId) ({ data: game } = await db.from("games").select("game_id, game_date, opponent_abbr, is_home, wl, team_pts, opp_pts").eq("game_id", gameId).maybeSingle());
@@ -200,5 +204,6 @@ export async function getLatestGrades(gameId?: string) {
     db.rpc("recent_grade_games", { p_limit: 30 }),
   ]);
   const m = ((meta as any[]) ?? []).find((x) => x.game_id === game.game_id);
-  return { game, rows: (rows as any[]) ?? [], voters: Number(m?.voters ?? 0), votes: Number(m?.votes ?? 0) };
+  const graded = ((rows as any[]) ?? []).map(gateFan);
+  return { game, rows: graded, voters: Number(m?.voters ?? 0), votes: Number(m?.votes ?? 0), fanReady: graded.some((r) => r.fan) };
 }

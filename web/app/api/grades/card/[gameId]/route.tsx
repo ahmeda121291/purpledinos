@@ -29,7 +29,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ gameId: 
           <span style={{ fontSize: 46, fontWeight: 800, letterSpacing: -2, color: INK }}>{`Raptors ${g.game.team_pts}–${g.game.opp_pts}`}</span>
           <Serif size={44}>{`${g.game.is_home ? "vs" : "at"} ${teamName(g.game.opponent_abbr)}`}</Serif>
         </div>
-        <div style={{ display: "flex", marginTop: 4 }}><K size={17} color={MUTED}>{`${verdict.toUpperCase()} · MY GRADE / LAB / FANS`}</K></div>
+        <div style={{ display: "flex", marginTop: 4 }}><K size={17} color={MUTED}>{`${verdict.toUpperCase()} · MY GRADE / LAB${g.fanReady ? " / FANS" : ""}`}</K></div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 20 }}>
           {rows.map((r) => {
             const me = mine[String(r.player_id)];
@@ -41,7 +41,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ gameId: 
                   <span style={{ fontFamily: MONO, fontSize: 15, color: MUTED }}>{`${r.pts} PTS · ${r.reb} REB · ${r.ast} AST`}</span>
                 </div>
                 <span style={{ fontFamily: MONO, fontSize: 20, color: LILAC }}>{r.lab === "INC" ? "INC" : r.lab ?? "–"}</span>
-                <span style={{ fontFamily: MONO, fontSize: 20, color: GOLD, width: 40, textAlign: "right" }}>{r.fan ?? "–"}</span>
+                {g.fanReady ? <span style={{ fontFamily: MONO, fontSize: 20, color: GOLD, width: 40, textAlign: "right" }}>{r.fan ?? ""}</span> : null}
               </div>
             );
           })}

@@ -37,6 +37,6 @@ export async function getPlayerProfile(id: number) {
     ranks: (ranks.data as any[]) ?? [],
     best: (best.data as any[]) ?? [],
     progression: (prog.data as any[]) ?? [],
-    recent: ((recent.data as any[]) ?? []).map((r) => ({ ...r, lab: gmap.get(r.game_id)?.lab, fan: gmap.get(r.game_id)?.fan })),
+    recent: ((recent.data as any[]) ?? []).map((r) => ({ ...r, lab: gmap.get(r.game_id)?.lab, fan: (gmap.get(r.game_id)?.votes ?? 0) >= 5 ? gmap.get(r.game_id)?.fan : null })),
   };
 }

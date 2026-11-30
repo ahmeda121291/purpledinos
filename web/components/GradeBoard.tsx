@@ -59,7 +59,7 @@ export default function GradeBoard({ gameId, rows: initial, open, jerseys = {}, 
     <div>
       {open ? (
         <div className="k muted" style={{ marginBottom: 16, fontSize: 11 }} aria-live="polite">
-          {done ? <><span className="gold">{done}/{total}</span> graded · change any grade until voting closes</> : "Tap a grade under each player. Lab = the numbers. Fan consensus = every fan's average. You = yours."}
+          {done ? <><span className="gold">{done}/{total}</span> graded · change any grade until voting closes</> : "Tap a grade under each player. Lab = the numbers. You = yours. The fan consensus appears once five fans have graded a player."}
           {msg ? <span style={{ color: "#E5484D", marginLeft: 10 }}>{msg}</span> : null}
         </div>
       ) : null}
@@ -84,11 +84,13 @@ export default function GradeBoard({ gameId, rows: initial, open, jerseys = {}, 
                     <GradeBadge g={inc ? "INC" : r.lab} kind="lab" size={50} />
                     <span className="k" style={{ fontSize: 10, color: "#B9A4F0" }}>Lab<Tip term="lab" /></span>
                   </div>
-                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-                    <GradeBadge g={r.fan} kind="fan" size={50} />
-                    <span className="k gold" style={{ fontSize: 10, whiteSpace: "nowrap" }}>Fan consensus<Tip term="fan" /></span>
-                    <span className="mono muted" style={{ fontSize: 10 }}>{Number(r.votes) ? `${r.votes} vote${Number(r.votes) === 1 ? "" : "s"}` : "no votes yet"}</span>
-                  </div>
+                  {r.fan ? (
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+                      <GradeBadge g={r.fan} kind="fan" size={50} />
+                      <span className="k gold" style={{ fontSize: 10, whiteSpace: "nowrap" }}>Fan consensus<Tip term="fan" /></span>
+                      <span className="mono muted" style={{ fontSize: 10 }}>{r.votes} votes</span>
+                    </div>
+                  ) : null}
                   {open && !inc ? (
                     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
                       <span className={`gb ${mine[id] ? "gb-you" : "gb-empty"}`} style={{ width: 50, height: 41, fontSize: 21 }}>{mine[id] ?? "?"}</span>
