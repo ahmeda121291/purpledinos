@@ -59,7 +59,7 @@ export default function PreviewView({ pv }: { pv: any }) {
   const on = c.one_number;
   const upcoming = Date.parse(g.tip) > Date.now();
   const inj = (f.injuries as any[]) ?? [];
-  const pageUrl = `https://purpledinos.ca/preview/${pv.game_date}`;
+  const pageUrl = `https://www.purpledinos.ca/preview/${pv.game_date}`;
   const oppSlug = String(opp).toLowerCase().replace(/[^a-z0-9]+/g, "-");
   const card = (k: PreviewCardKind) => ({
     kind: k, name: PREVIEW_CARD_NAMES[k], url: pageUrl, text: shareText(k, pv),
@@ -72,7 +72,7 @@ export default function PreviewView({ pv }: { pv: any }) {
   const ld = {
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "Article", headline: c.headline, description: c.dek, datePublished: pv.updated_at, dateModified: pv.updated_at, inLanguage: "en-CA", author: { "@type": "Organization", name: "Purple Dinos", url: "https://purpledinos.ca" }, publisher: { "@id": "https://purpledinos.ca/#org" }, mainEntityOfPage: `https://purpledinos.ca/preview/${pv.game_date}`, about: { "@id": "#game" } },
+      { "@type": "Article", headline: c.headline, description: c.dek, datePublished: pv.updated_at, dateModified: pv.updated_at, inLanguage: "en-CA", author: { "@type": "Organization", name: "Purple Dinos", url: "https://www.purpledinos.ca" }, publisher: { "@id": "https://www.purpledinos.ca/#org" }, mainEntityOfPage: `https://www.purpledinos.ca/preview/${pv.game_date}`, about: { "@id": "#game" } },
       { "@type": "SportsEvent", "@id": "#game", name: `${g.home ? `${opp} at Raptors` : `Raptors at ${opp}`}`, startDate: g.tip, sport: "Basketball", eventStatus: "https://schema.org/EventScheduled",
         location: g.venue ? { "@type": "Place", name: g.venue } : undefined,
         homeTeam: { "@type": "SportsTeam", name: g.home ? "Toronto Raptors" : opp }, awayTeam: { "@type": "SportsTeam", name: g.home ? opp : "Toronto Raptors" } },

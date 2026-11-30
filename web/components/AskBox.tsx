@@ -38,7 +38,7 @@ export default function AskBox() {
             <img src={`/api/ask/card/${res.id}`} alt={res.headline} width={1200} height={675} style={{ width: "100%", height: "auto", borderRadius: 16, border: "1px solid rgba(243,238,230,.14)" }} />
             {res.detail ? <p className="soft" style={{ margin: 0 }}>{res.detail}</p> : null}
             <a className="muted" style={{ fontSize: 13 }} href={`mailto:ahmed@purpledinos.ca?subject=Ask%20the%20Lab%20%23${res.id}%20looks%20wrong`}>Spot an error? Tell us.</a>
-            <ShareActions src={`/api/ask/card/${res.id}`} filename={`ask-the-lab-${res.id}.png`} text={`${res.headline} 🦖`} url="https://purpledinos.ca/ask" compact />
+            <ShareActions src={`/api/ask/card/${res.id}`} filename={`ask-the-lab-${res.id}.png`} text={`${res.headline} 🦖`} url="https://www.purpledinos.ca/ask" compact />
           </div>
         ) : res && !res.ok ? <p style={{ margin: 0 }} className="soft">{res.error}</p> : null}
       </div>

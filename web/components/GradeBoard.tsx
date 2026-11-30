@@ -54,7 +54,7 @@ export default function GradeBoard({ gameId, rows: initial, open, jerseys = {}, 
   const total = rows.filter((r) => r.lab !== "INC").length;
   const v = encodeMine(mine);
   const card = `/api/grades/card/${gameId}?v=${v}`;
-  const link = `https://purpledinos.ca/grades/${gameId}/mine?v=${v}`;
+  const link = `https://www.purpledinos.ca/grades/${gameId}/mine?v=${v}`;
 
   return (
     <div>

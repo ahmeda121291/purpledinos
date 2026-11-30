@@ -21,7 +21,7 @@ export default function GradesView({ g, history, latestId, jerseys = {}, clips =
     awayTeam: { "@type": "SportsTeam", name: game.is_home ? teamName(game.opponent_abbr) : "Toronto Raptors" },
   };
   const shareText = `Grading the Raptors ${game.is_home ? "vs" : "at"} ${teamName(game.opponent_abbr)} on @PurpleDinosTO 🦖 What did you give them?`;
-  const shareUrl = `https://purpledinos.ca/grades/${game.game_id}`;
+  const shareUrl = `https://www.purpledinos.ca/grades/${game.game_id}`;
   return (
     <div style={{ overflow: "hidden" }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />

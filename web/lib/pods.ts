@@ -23,7 +23,7 @@ async function fetchFeed(url: string) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), 12000);
   try {
-    const res = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "User-Agent": "PurpleDinosPods/1.0 (+https://purpledinos.ca/pods)", Accept: "application/rss+xml, application/xml, text/xml" } });
+    const res = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "User-Agent": "PurpleDinosPods/1.0 (+https://www.purpledinos.ca/pods)", Accept: "application/rss+xml, application/xml, text/xml" } });
     if (!res.ok) throw new Error(`feed returned ${res.status}`);
     if (res.url && !safeFeedUrl(res.url)) throw new Error("feed redirected somewhere we won't follow");
     const body = await res.text();

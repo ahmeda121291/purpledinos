@@ -5,7 +5,7 @@ import { db } from "@/lib/supabase";
 
 export const revalidate = 3600;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = "https://purpledinos.ca";
+  const base = "https://www.purpledinos.ca";
   const [players, { data: previews }, { data: games }] = await Promise.all([
     getAllPlayers(),
     db.from("v_previews").select("game_date, updated_at").order("game_date", { ascending: false }).limit(200),

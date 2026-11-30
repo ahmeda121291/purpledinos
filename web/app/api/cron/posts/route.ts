@@ -11,7 +11,7 @@ export async function GET(req: Request) {
   if (!(await tokenOk(db, req))) return new Response("Unauthorized", { status: 401 });
   const { data: run } = await db.from("job_runs").insert({ job: "poster" }).select("id").single();
   try {
-    const res = await runPoster(db, "https://purpledinos.ca");
+    const res = await runPoster(db, "https://www.purpledinos.ca");
     if (run?.id) await db.from("job_runs").update({ status: "ok", finished_at: new Date().toISOString(), detail: res.log.join(" | ").slice(0, 900) }).eq("id", run.id);
     return Response.json({ ok: true, ...res });
   } catch (e: any) {

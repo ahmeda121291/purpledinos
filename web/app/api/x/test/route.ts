@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   const steps: Record<string, any> = {};
   let postId: string | undefined, replyId: string | undefined;
   try {
-    const img = await fetch(`https://purpledinos.ca/api/card/onthisday?v=${Date.now()}`, { cache: "no-store" });
+    const img = await fetch(`https://www.purpledinos.ca/api/card/onthisday?v=${Date.now()}`, { cache: "no-store" });
     steps.card = img.status;
     const media = await xUploadImage(await img.arrayBuffer());
     steps.upload = media;

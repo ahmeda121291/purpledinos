@@ -40,7 +40,7 @@ function PowerRow({ t, max }: { t: Team; max: number }) {
 function Share({ kind, text }: { kind: string; text: string }) {
   return (
     <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid rgba(243,238,230,.08)" }}>
-      <ShareActions compact src={`/api/pulse-card/${kind}`} filename={`raptors-${kind}.png`} text={text} url="https://purpledinos.ca/stats-lab" />
+      <ShareActions compact src={`/api/pulse-card/${kind}`} filename={`raptors-${kind}.png`} text={text} url="https://www.purpledinos.ca/stats-lab" />
     </div>
   );
 }
@@ -82,7 +82,7 @@ export default function TeamPulse({ p }: { p: any }) {
           <Tile k="Power rank" v={`#${ranks.power}`} sub="of 30 · point differential, weighted for recent form" tone="gold" />
           <Tile k="Point differential" v={sign(tor.diff)} sub={`${ordinal(ranks.diff)} in the NBA`} tone={tor.diff >= 0 ? "gold" : "lilac"} />
           <Tile k="Last 10" v={`${tor.l10.w}–${tor.l10.l}`} sub={`Streak: ${tor.streak || "–"}`} />
-          <div style={{ gridColumn: "1 / -1", marginTop: -4 }}><ShareActions compact src="/api/pulse-card/overview" filename="raptors-pulse.png" text={`Raptors right now: ${tor.wins}-${tor.losses}, power rank #${ranks.power} 🦖`} url="https://purpledinos.ca/stats-lab" /></div>
+          <div style={{ gridColumn: "1 / -1", marginTop: -4 }}><ShareActions compact src="/api/pulse-card/overview" filename="raptors-pulse.png" text={`Raptors right now: ${tor.wins}-${tor.losses}, power rank #${ranks.power} 🦖`} url="https://www.purpledinos.ca/stats-lab" /></div>
         </div>
       ) : null}
 
@@ -103,7 +103,7 @@ export default function TeamPulse({ p }: { p: any }) {
               ) : <p className="soft" style={{ margin: 0 }}>{dir === "up" ? "Nothing meaningfully better lately." : "Nothing meaningfully worse lately."}</p>}
             </div>
           ))}
-          <div style={{ gridColumn: "1 / -1", marginTop: -4 }}><ShareActions compact src="/api/pulse-card/trends" filename="raptors-trends.png" text="Raptors over the last 10: what's up, what's down 🦖" url="https://purpledinos.ca/stats-lab" /></div>
+          <div style={{ gridColumn: "1 / -1", marginTop: -4 }}><ShareActions compact src="/api/pulse-card/trends" filename="raptors-trends.png" text="Raptors over the last 10: what's up, what's down 🦖" url="https://www.purpledinos.ca/stats-lab" /></div>
         </div>
       ) : null}
 

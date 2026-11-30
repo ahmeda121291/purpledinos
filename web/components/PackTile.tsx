@@ -36,7 +36,7 @@ export default function PackTile({ slot, label, title, blurb, caption, version }
   };
   const copy = async () => {
     track("pack_copy_link", { slot, format: f });
-    try { await navigator.clipboard.writeText(`https://purpledinos.ca${path(f)}`); flash("Link copied ✓"); } catch { /* ignore */ }
+    try { await navigator.clipboard.writeText(`https://www.purpledinos.ca${path(f)}`); flash("Link copied ✓"); } catch { /* ignore */ }
   };
   const btn = (primary: boolean): React.CSSProperties => ({ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44, padding: "0 18px", borderRadius: 999, cursor: "pointer", fontFamily: "inherit", fontSize: 15, fontWeight: 700, background: primary ? "var(--gold)" : "transparent", color: primary ? "#0B0A0F" : "var(--ink)", border: primary ? 0 : "1px solid rgba(243,238,230,.25)" });
   return (

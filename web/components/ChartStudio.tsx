@@ -28,7 +28,7 @@ export function vizQuery(sp: URLSearchParams, kind: string) {
 
 export function ShareActions({ qs, label = "image", compact = false }: { qs: string; label?: string; compact?: boolean }) {
   const [copied, setCopied] = useState(false);
-  const page = `https://purpledinos.ca/v?${qs}`;
+  const page = `https://www.purpledinos.ca/v?${qs}`;
   const intent = `https://x.com/intent/post?text=${encodeURIComponent("Made this in the Purple Dinos Stats Lab 🦖 via @PurpleDinosTO")}&url=${encodeURIComponent(tagShare(page, "x", "chart"))}`;
   return (
     <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>

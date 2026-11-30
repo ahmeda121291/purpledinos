@@ -9,7 +9,7 @@ import Analytics from "@/components/Analytics";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://purpledinos.ca"),
+  metadataBase: new URL("https://www.purpledinos.ca"),
   title: "Purple Dinos · Raptors basketball from the 6ix",
   description: "Toronto Raptors stats, game previews, player grades, lineups and franchise history since 1995. An independent fan site, made in the 6ix.",
   applicationName: "Purple Dinos",
@@ -22,8 +22,8 @@ export const metadata: Metadata = {
 const siteLd = {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "Organization", "@id": "https://purpledinos.ca/#org", name: "Purple Dinos", url: "https://purpledinos.ca", logo: "https://purpledinos.ca/icon.svg", sameAs: ["https://x.com/PurpleDinosTO"], description: "Independent Toronto Raptors fan site: stats, previews, grades and history since 1995." },
-    { "@type": "WebSite", "@id": "https://purpledinos.ca/#site", name: "Purple Dinos", url: "https://purpledinos.ca", inLanguage: "en-CA", publisher: { "@id": "https://purpledinos.ca/#org" }, about: { "@type": "SportsTeam", name: "Toronto Raptors", sport: "Basketball", memberOf: { "@type": "SportsOrganization", name: "NBA" } } },
+    { "@type": "Organization", "@id": "https://www.purpledinos.ca/#org", name: "Purple Dinos", url: "https://www.purpledinos.ca", logo: "https://www.purpledinos.ca/icon.svg", sameAs: ["https://x.com/PurpleDinosTO"], description: "Independent Toronto Raptors fan site: stats, previews, grades and history since 1995." },
+    { "@type": "WebSite", "@id": "https://www.purpledinos.ca/#site", name: "Purple Dinos", url: "https://www.purpledinos.ca", inLanguage: "en-CA", publisher: { "@id": "https://www.purpledinos.ca/#org" }, about: { "@type": "SportsTeam", name: "Toronto Raptors", sport: "Basketball", memberOf: { "@type": "SportsOrganization", name: "NBA" } } },
   ],
 };
 

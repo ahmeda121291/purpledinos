@@ -32,7 +32,7 @@ export default function WireApply() {
 
   const shown = s.app?.display_handle ?? s.handle;
   const onWire = s.member || ["community", "featured"].includes(s.app?.status);
-  const share = `https://x.com/intent/tweet?text=${encodeURIComponent(`I'm on the @PurpleDinosTO Wire 🦖`)}&url=${encodeURIComponent(tagShare("https://purpledinos.ca/wire", "x", "wire"))}`;
+  const share = `https://x.com/intent/tweet?text=${encodeURIComponent(`I'm on the @PurpleDinosTO Wire 🦖`)}&url=${encodeURIComponent(tagShare("https://www.purpledinos.ca/wire", "x", "wire"))}`;
   return (
     <div className="glass" style={{ padding: "clamp(22px,3vw,32px)", borderRadius: 28 }}>
       {s.phase === "done" ? (

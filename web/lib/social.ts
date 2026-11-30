@@ -7,7 +7,7 @@ import { getNextGame, getInjuries } from "./feeds";
 export type Poll = { options: string[]; minutes: number };
 export type Social = { caption: string; data: any; image?: string | null; poll?: Poll; pollText?: string };
 
-const SITE = "https://purpledinos.ca";
+const SITE = "https://www.purpledinos.ca";
 const last = (n: string) => n.split(" ").filter((p) => !/^(Jr\.?|II|III|IV)$/.test(p)).pop() ?? n;
 const yr = (season: string) => `'${season.slice(5, 7)}`; // 2009-10 -> '10
 const opt = (s: string) => (s.length <= 25 ? s : s.slice(0, 24) + "…");

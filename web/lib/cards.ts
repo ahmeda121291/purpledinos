@@ -184,7 +184,7 @@ export async function getCard(type: CardType): Promise<Card> {
   }
 }
 
-export const shareUrl = (type: CardType) => `https://purpledinos.ca/c/${type}`;
+export const shareUrl = (type: CardType) => `https://www.purpledinos.ca/c/${type}`;
 export const intentUrl = (type: CardType, caption: string) =>
   `https://x.com/intent/post?text=${encodeURIComponent(caption + " via @PurpleDinosTO")}&url=${encodeURIComponent(tagShare(shareUrl(type), "x", `card-${type}`))}`;
 
@@ -197,7 +197,14 @@ export const gateFan = (r: any) => (Number(r?.votes ?? 0) >= FAN_MIN ? r : { ...
 
 export async function getLatestGrades(gameId?: string) {
   let game: any;
-  if (gameId) ({ data: game } = await db.from("games").select("game_id, game_date, opponent_abbr, is_home, wl, team_pts, opp_pts").eq("game_id", gameId).maybeSingle());
+  if (gameId) {
+    ({ data: game } = await db.from("games").select("game_id, game_date, opponent_abbr, is_home, wl, team_pts, opp_pts").eq("game_id", gameId).maybeSingle());
+    // A game filed under a stand-in id (E…) later gets its official id; old links follow it.
+    if (!game) {
+      const { data: alias } = await db.from("game_id_alias").select("new_id").eq("old_id", gameId).maybeSingle();
+      if (alias?.new_id) ({ data: game } = await db.from("games").select("game_id, game_date, opponent_abbr, is_home, wl, team_pts, opp_pts").eq("game_id", alias.new_id).maybeSingle());
+    }
+  }
   else ({ data: game } = await db.from("games").select("game_id, game_date, opponent_abbr, is_home, wl, team_pts, opp_pts").order("game_date", { ascending: false }).limit(1).maybeSingle());
   if (!game) return null;
   const [{ data: rows }, { data: meta }] = await Promise.all([

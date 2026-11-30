@@ -110,7 +110,7 @@ export async function reviewOne(db: any, row: any) {
   const featureCandidate = Boolean(review.feature_worthy) && Number(review.originality) >= 65 && Number(review.tone) >= 80;
   await finish(db, row.id, { status: "community", pending_feature: featureCandidate, review, reason: null, decided_at: new Date().toISOString() }, row,
     `You're on the Wire 🦖 Your Raptors posts now show on the Purple Dinos Feed.`);
-  if (featureCandidate) await notify(`Wire: @${u.username} could be Featured`, `@${u.username} (${profile.followers} followers) passed the Wire review and looks Featured-worthy.\n\n"${review.summary}"\n\nApprove or skip (sign in with X): https://purpledinos.ca/wire/review`, "wire").catch(() => null);
+  if (featureCandidate) await notify(`Wire: @${u.username} could be Featured`, `@${u.username} (${profile.followers} followers) passed the Wire review and looks Featured-worthy.\n\n"${review.summary}"\n\nApprove or skip (sign in with X): https://www.purpledinos.ca/wire/review`, "wire").catch(() => null);
 }
 
 export async function runWire(db: any, budgetMs = 60000) {
