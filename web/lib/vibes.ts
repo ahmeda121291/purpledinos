@@ -22,7 +22,7 @@ const tidy = (s: any, max: number) => {
   return words(t) <= max ? t : t.split(" ").slice(0, max).join(" ").replace(/[,;:\-–—]+$/, "") + "…";
 };
 
-async function sampleFans(db: any, sinceMs = Date.now() - 24 * 3600000) {
+export async function sampleFans(db: any, sinceMs = Date.now() - 24 * 3600000) {
   const res = await xGet("/2/tweets/search/recent", {
     // Opinions, not news: no links, no retweets, no team account, English.
     query: `(raptors OR #Raptors OR #WeTheNorth OR "we the north") -is:retweet -has:links -from:Raptors -from:PurpleDinosTO lang:en`,

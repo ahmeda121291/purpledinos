@@ -8,7 +8,7 @@
 //  - Reposts: at most 4 a day across writers and highlights, 45+ minutes apart,
 //    and never within 30 minutes of one of our own posts.
 const TZ = "America/Toronto";
-export const RULES = { gapMin: 90, capDay: 5, capGameDay: 6, repostCap: 4, repostGap: 45, repostAfterOurs: 30 };
+export const RULES = { gapMin: 90, capDay: 5, capGameDay: 8, repostCap: 4, repostGap: 45, repostAfterOurs: 30 };
 
 export const etNow = () => {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", weekday: "short", hourCycle: "h23" }).formatToParts(new Date()).map((x) => [x.type, x.value]));

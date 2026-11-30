@@ -11,7 +11,7 @@ const etDate = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { time
 const num = (v: any) => (v == null || v === "" || v === "--" ? 0 : Number(String(v).replace("+", "")) || 0);
 const pair = (v: any) => { const [a, b] = String(v ?? "0-0").split("-"); return [num(a), num(b)]; };
 
-function readLine(keys: string[], vals: any[]) {
+export function readLine(keys: string[], vals: any[]) {
   const g = (k: string) => vals[keys.indexOf(k)];
   const [fgm, fga] = pair(g("fieldGoalsMade-fieldGoalsAttempted"));
   const [fg3m, fg3a] = pair(g("threePointFieldGoalsMade-threePointFieldGoalsAttempted"));

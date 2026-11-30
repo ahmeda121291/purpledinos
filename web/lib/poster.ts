@@ -59,7 +59,7 @@ async function existing(db: any, key: string) {
 // Skip a key if it was already made, unless it failed and still has retries left (live mode only).
 const done = (row: any, mode: string) => row && !(mode === "live" && row.status === "failed" && Number(row.attempts) < MAX_ATTEMPTS);
 
-async function publish(db: any, row: any, log: string[], opts: { allowLink: boolean }) {
+export async function publish(db: any, row: any, log: string[], opts: { allowLink: boolean }) {
   const attempts = Number(row.attempts ?? 0) + 1;
   const p = row.payload ?? {};
   let cost = 0;
@@ -231,6 +231,8 @@ export async function runPoster(db: any, origin: string) {
       if ((tv as any)?.x_post_id) payload.reply_to = (tv as any).x_post_id;
     }
 
+    // One tag on game-night posts so they show up in the live #WeTheNorth feed.
+    if (["gameday", "final", "gradesopen"].includes(c.type) && !/#WeTheNorth/i.test(caption) && caption.length <= 266) caption += " #WeTheNorth";
     const image_url = c.type === "trivia" ? null : card.image ?? `${origin}/api/card/${c.type}?v=${Date.now()}`;
     const { data: row, error } = await db.from("x_posts").insert({
       post_type: c.type, payload, caption, image_url,
