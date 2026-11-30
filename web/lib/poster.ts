@@ -25,11 +25,13 @@ type Candidate = { type: CardType; key: string; check?: (card: any) => string | 
 
 // X charges $0.20 for a post with a link (vs $0.015), so only one link reply a day,
 // on the post most likely to get clicks. Every card already shows purpledinos.ca.
-const LINK_PRIORITY: Partial<Record<CardType, number>> = { gameday: 1, gradesopen: 1, grades: 1, growth: 2, tracker: 2, record: 3, reveal: 4 };
+const LINK_PRIORITY: Partial<Record<CardType, number>> = { raptordle: 1, gameday: 1, gradesopen: 1, grades: 1, growth: 2, tracker: 2, record: 3, reveal: 4 };
 function linkReply(type: CardType, card: any): string | null {
   switch (type) {
     case "gameday": return card.data?.preview ? `The full preview: the one number, the Lab's three calls, and 30 years of history 👇\n${utm(`/preview/${card.data.preview.date}`, "preview")}` : null;
     case "gradesopen": return `Grade every Raptor here. Results drop tomorrow at noon 👇\n${utm("/grades", "gradesopen")}`;
+    case "raptordle": return `Play today's Raptordle 👇\n${utm("/raptordle", "raptordle")}`;
+    case "rdweek": return `This week's board is wide open 👇\n${utm("/raptordle", "rdweek")}`;
     case "grades": return card.data?.game?.game_id ? `Grade them yourself and get your own report card 👇\n${utm(`/grades/${card.data.game.game_id}`, "grades")}` : null;
     case "record": return `${card.data.lead.full_name}'s full Raptors résumé 👇\n${utm(playerHref(card.data.lead.full_name), "record")}`;
     case "tracker": return `Every Raptors season ranked, any stat 👇\n${utm("/stats-lab?tab=best", "tracker")}`;
@@ -47,7 +49,7 @@ async function budget(db: any) {
 }
 async function linkUsedToday(db: any, date: string) {
   // The preview link on the Game Day post has its own allowance; this counts everything else.
-  const { data } = await db.from("x_posts").select("id").gte("created_at", `${date}T05:00:00Z`).eq("payload->>linked", "true").neq("post_type", "gameday").limit(1);
+  const { data } = await db.from("x_posts").select("id").gte("created_at", `${date}T05:00:00Z`).eq("payload->>linked", "true").not("post_type", "in", "(gameday,raptordle)").limit(1);
   return Boolean(data?.length);
 }
 
@@ -140,6 +142,11 @@ export async function runPoster(db: any, origin: string) {
       cands.push({ type: "grades", key: `grades:${lg.game_id}` });
   }
 
+  // Raptordle: every morning from 9, the new puzzle plus yesterday's answer and shout-outs.
+  if (t.hour >= 9) cands.push({ type: "raptordle", key: `raptordle:${t.date}` });
+  // Mondays at noon: last week's Raptordle leaders (skipped until at least three people are ranked).
+  if (t.weekday === "Mon" && t.hour >= 12) cands.push({ type: "rdweek", key: `rdweek:${t.date}` });
+
   // The Company: the morning after a game, when someone did something rare in franchise history.
   if (t.hour >= 9 && t.hour < 14 && (await setting(db, "company_mode", "off")) === "live") cands.push({ type: "company", key: "", check: (card) => `company:${card.data.game_id}` });
 
@@ -176,7 +183,8 @@ export async function runPoster(db: any, origin: string) {
   const linkFree = !tight && !(await linkUsedToday(db, t.date));
   // On game days the one link is saved for Grades Are Open; other days the first eligible post gets it.
   const gameWindow = gameToday || Boolean(fin) || cands.some((c) => c.type === "gradesopen");
-  const allowLink = (type: CardType) => type === "gameday" ? !tight : linkFree && Boolean(LINK_PRIORITY[type]) && (type === "gradesopen" || type === "grades" || !gameWindow);
+  // Game Day and the daily Raptordle post each get their own link; everything else shares one a day.
+  const allowLink = (type: CardType) => type === "gameday" || type === "raptordle" ? !tight : linkFree && Boolean(LINK_PRIORITY[type]) && (type === "gradesopen" || type === "grades" || !gameWindow);
 
   // Spacing (lib/cadence): 90+ minutes between our posts and a daily cap. The Final is news and
   // skips the line; Grades Are Open only needs 45 minutes of air after whatever went before.

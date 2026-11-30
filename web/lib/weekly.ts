@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import { setting, setSetting } from "./feed";
 import { sendEmail, SUPPORT } from "./notify";
 import { archetypeById } from "./fanData";
+import { lastWeekBoard } from "./raptordle";
 
 const SITE = "https://www.purpledinos.ca"; // canonical host: links skip the apex redirect
 const TZ = "America/Toronto";
@@ -66,7 +67,9 @@ export async function buildIssue(db: any) {
   if ((fans as any[])?.length) sections.push({ title: "Fresh off the couch", lines: (fans as any[]).map((f) => ({ text: `@${f.display_handle ?? f.handle}: ${archetypeById(f.result?.archetype)?.name ?? "diagnosed"}`, href: `${SITE}/fan/${f.handle}` })) });
   if ((asks as any[])?.length) sections.push({ title: "Asked the Lab", lines: (asks as any[]).map((a) => ({ text: `${a.question} → ${a.answer?.headline}`, href: `${SITE}/ask` })) });
   if ((eps as any[])?.length) sections.push({ title: "On the pods", lines: (eps as any[]).map((e) => ({ text: `${e.show}: ${e.title}`, href: e.link ?? `${SITE}/pods` })) });
-  sections.push({ title: "Play along", lines: [{ text: "Beat the Lab's picks", href: `${SITE}/play` }, { text: "Get your fan diagnosis", href: `${SITE}/fan` }, { text: "Free cards for your posts", href: `${SITE}/pack` }] });
+  const rd = await lastWeekBoard(db).catch(() => null);
+  if (rd) sections.push({ title: "Raptordle leaders", lines: [...rd.rows.map((r) => ({ text: `${r.rank}. ${r.tag ? `@${r.tag}` : r.name}: ${r.points} pts (${r.solved}/${r.played} solved)` })), { text: "Play today's Raptordle →", href: `${SITE}/raptordle?utm_source=email&utm_medium=weekly` }] });
+  sections.push({ title: "Play along", lines: [{ text: "Today's Raptordle", href: `${SITE}/raptordle?utm_source=email&utm_medium=weekly` }, { text: "Beat the Lab's picks", href: `${SITE}/play` }, { text: "Get your fan diagnosis", href: `${SITE}/fan` }, { text: "Free cards for your posts", href: `${SITE}/pack` }] });
   const subject = g.length ? `The Week in Purple: ${w}–${l} week${v.length ? `, vibes at ${v[0].score}` : ""} 🦖` : "The Week in Purple 🦖";
   return { subject, sections };
 }

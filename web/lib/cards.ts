@@ -7,8 +7,10 @@ import { teamName } from "./teams";
 import { timeMachine, tracker, growth, trivia, triviaReveal } from "./social";
 import { pickCompany, headline as companyHeadline, LABEL as COMPANY_LABEL, shortLine, handlesFor } from "./company";
 import { tagShare } from "./slug";
+import { dailyRecap, lastWeekBoard } from "./raptordle";
+import { admin } from "./ingest";
 
-export const CARD_TYPES = ["gameday", "final", "gradesopen", "grades", "record", "onthisday", "report", "lineup", "legends", "timemachine", "tracker", "growth", "trivia", "reveal", "vibes", "company"] as const;
+export const CARD_TYPES = ["gameday", "final", "gradesopen", "grades", "record", "onthisday", "report", "lineup", "legends", "timemachine", "tracker", "growth", "trivia", "reveal", "vibes", "company", "raptordle", "rdweek"] as const;
 export type CardType = (typeof CARD_TYPES)[number];
 
 export const CARD_META: Record<CardType, { name: string; when: string }> = {
@@ -28,6 +30,8 @@ export const CARD_META: Record<CardType, { name: string; when: string }> = {
   reveal: { name: "Trivia answer", when: "Sundays" },
   vibes: { name: "Vibe Check", when: "Daily, 11 AM" },
   company: { name: "The Company", when: "Morning after a game, 9 AM, when someone does something rare" },
+  raptordle: { name: "Raptordle", when: "Daily, 9 AM" },
+  rdweek: { name: "Raptordle weekly leaders", when: "Mondays, noon" },
 };
 
 const tz = "America/Toronto";
@@ -107,6 +111,25 @@ export async function getCard(type: CardType): Promise<Card> {
       const r = rows[0];
       const caption = `RECORD WATCH 👀 ${r.full_name} is ${fmt.int(r.gap)} ${r.category} from passing ${r.next_name} for #${Number(r.rank_now) - 1} on the Raptors' all-time list.`;
       return { type, caption, data: { lead: r, rest: rows.slice(1) } };
+    }
+    case "raptordle": {
+      const r = await dailyRecap(admin()); // puzzle tables are server-only
+      if (!r) return null;
+      let caption: string;
+      if (r.launch || !r.y?.answer) caption = `Raptordle #${r.no} is live 🦖 Guess the mystery Raptor from his numbers. Eight tries, new one every day.`;
+      else {
+        const pct = r.y.played ? Math.round((100 * r.y.solved) / r.y.played) : 0;
+        caption = `Raptordle #${r.no} is live 🦖 Yesterday's Raptor: ${r.y.answer}.`;
+        if (r.y.played >= 5) caption += ` ${r.y.played} played, ${pct}% got him.`;
+        if (r.y.shout.length) caption += ` ${r.y.fastest === 1 ? "First try" : `In ${r.y.fastest}`}: ${r.y.shout.join(" ")}`;
+      }
+      return { type, caption, data: r };
+    }
+    case "rdweek": {
+      const b = await lastWeekBoard(admin());
+      if (!b) return null;
+      const top = b.rows.slice(0, 3).map((x) => `${x.rank}. ${x.tag ? `@${x.tag}` : x.name} (${x.points})`).join(" ");
+      return { type, caption: `Raptordle leaders, last week 🦖 ${top}. New week, new board.`, data: b };
     }
     case "company": {
       const { data: lg } = await db.from("games").select("game_id, game_date, opponent_abbr, is_home").order("game_date", { ascending: false }).limit(1).maybeSingle();

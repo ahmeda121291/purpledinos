@@ -140,3 +140,47 @@ export function cleanName(raw: string) {
   if (/^@|purple ?dinos|raptors?$/i.test(n)) return { error: "Pick a different name." };
   return { name: n };
 }
+
+const addDays = (day: string, n: number) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+// Only people who opted in get tagged on X, ever.
+const taggable = async (db: any, ids: string[]) => {
+  if (!ids.length) return new Map<string, string>();
+  const { data } = await db.from("members").select("x_user_id, handle").in("x_user_id", ids).eq("kind", "x").eq("tag_ok", true);
+  return new Map(((data as any[]) ?? []).map((m) => [m.x_user_id as string, m.handle as string]));
+};
+
+// The morning post: today's number, yesterday's answer and how people did.
+export async function dailyRecap(db: any, today = etToday()) {
+  if (today < LAUNCH) return null;
+  const yday = addDays(today, -1);
+  const { data: t } = await db.from("raptordle_days").select("puzzle_no").eq("day", today).maybeSingle();
+  if (!t) return null;
+  const launch = yday < LAUNCH;
+  let y: any = null;
+  if (!launch) {
+    const { data: yd } = await db.from("raptordle_days").select("puzzle_no, player_id").eq("day", yday).maybeSingle();
+    const { data: ans } = yd ? await db.from("raptordle_players").select("full_name").eq("player_id", yd.player_id).maybeSingle() : { data: null };
+    const { data: plays } = await db.from("raptordle_plays").select("member_id, guesses, solved, finished_at").eq("day", yday).not("finished_at", "is", null);
+    const ps = (plays as any[]) ?? [];
+    const dist = Array.from({ length: MAX }, (_, i) => ps.filter((p) => p.solved && p.guesses.length === i + 1).length);
+    const best = ps.filter((p) => p.solved && p.member_id).sort((a, b) => a.guesses.length - b.guesses.length || Date.parse(a.finished_at) - Date.parse(b.finished_at));
+    const tags = await taggable(db, best.map((p) => p.member_id));
+    const fastest = best.length ? best[0].guesses.length : null;
+    const shout = best.filter((p) => p.guesses.length === fastest && tags.has(p.member_id)).slice(0, 3).map((p) => `@${tags.get(p.member_id)}`);
+    y = { no: yd?.puzzle_no, answer: ans?.full_name ?? null, played: ps.length, solved: ps.filter((p) => p.solved).length, dist, fastest, shout };
+  }
+  return { no: Number(t.puzzle_no), launch, y };
+}
+
+// Monday: last week's top five.
+export async function lastWeekBoard(db: any, today = etToday()) {
+  const d = new Date(`${today}T12:00:00Z`);
+  const monday = addDays(today, -((d.getUTCDay() + 6) % 7));
+  const from = addDays(monday, -7), to = addDays(monday, -1);
+  if (to < LAUNCH) return null;
+  const { data } = await db.rpc("raptordle_board", { p_from: from, p_to: to, p_limit: 5 });
+  const rows = (data as any[]) ?? [];
+  if (rows.length < 3) return null;
+  const tags = await taggable(db, rows.map((r) => r.member_id));
+  return { from, to, rows: rows.map((r) => ({ rank: Number(r.rank), name: r.name, points: Number(r.points), solved: Number(r.solved), played: Number(r.played), avg: r.avg_guesses, tag: tags.get(r.member_id) ?? null })) };
+}

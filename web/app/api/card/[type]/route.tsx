@@ -270,6 +270,61 @@ function render(type: CardType, d: any) {
           </div>
         </Frame>
       );
+    case "raptordle": {
+      const y = d.y;
+      const showDist = y && y.played >= 5;
+      const max = showDist ? Math.max(1, ...y.dist) : 1;
+      const EX = "#3E9B5C", CL = "#C8922E", MS = "rgba(243,238,230,.08)";
+      const demo = [[MS, CL, MS, MS, CL, MS], [CL, EX, MS, CL, EX, MS], [EX, EX, CL, EX, EX, CL], [EX, EX, EX, EX, EX, EX]];
+      return (
+        <Frame label="Daily game">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 40 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12, width: 560 }}>
+              <span style={{ fontSize: 96, fontWeight: 800, letterSpacing: -4.5, lineHeight: 0.9 }}>{`Raptordle #${d.no}`}</span>
+              <Serif size={52}>is live</Serif>
+              <span style={{ fontSize: 26, color: SOFT, lineHeight: 1.3, marginTop: 6 }}>Guess the mystery Raptor from his numbers. Eight tries. Every Raptor since 1995.</span>
+              {y?.answer ? <div style={{ display: "flex", marginTop: 10, gap: 10, alignItems: "baseline" }}><K size={16} color={MUTED}>Yesterday</K><span style={{ fontSize: 30, fontWeight: 700, color: GOLD }}>{y.answer}</span></div> : null}
+            </div>
+            {showDist ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: 7, width: 420 }}>
+                <K size={15} color={MUTED}>{`#${y.no}: guesses to solve`}</K>
+                {y.dist.map((n: number, i: number) => (
+                  <div key={i} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                    <span style={{ fontFamily: MONO, fontSize: 20, color: SOFT, width: 18 }}>{i + 1}</span>
+                    <div style={{ display: "flex", height: 26, width: `${Math.max(3, (n / max) * 300)}px`, borderRadius: "0 6px 6px 0", background: i + 1 === y.fastest ? EX : PURPLE }} />
+                    <span style={{ fontFamily: MONO, fontSize: 18, color: INK }}>{n}</span>
+                  </div>
+                ))}
+                <span style={{ fontFamily: MONO, fontSize: 18, color: SOFT, marginTop: 4 }}>{`${y.played} played · ${y.solved} solved`}</span>
+              </div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {demo.map((row, i) => <div key={i} style={{ display: "flex", gap: 10 }}>{row.map((c, j) => <div key={j} style={{ display: "flex", width: 60, height: 60, borderRadius: 14, background: c, border: c === MS ? "1.5px solid rgba(243,238,230,.14)" : "0" }} />)}</div>)}
+              </div>
+            )}
+          </div>
+        </Frame>
+      );
+    }
+    case "rdweek":
+      return (
+        <Frame label="Raptordle · weekly leaders">
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 16, marginBottom: 14 }}>
+              <span style={{ fontSize: 60, fontWeight: 800, letterSpacing: -2.5 }}>Raptor knowledge</span>
+              <Serif size={54}>leaders</Serif>
+            </div>
+            {(d.rows as any[]).map((r) => (
+              <div key={r.rank} style={{ display: "flex", alignItems: "center", gap: 22, padding: "10px 20px", borderRadius: 16, background: r.rank === 1 ? "rgba(217,184,120,.14)" : "rgba(243,238,230,.04)" }}>
+                <span style={{ fontFamily: MONO, fontSize: 30, color: r.rank === 1 ? GOLD : MUTED, width: 40 }}>{r.rank}</span>
+                <span style={{ fontSize: 34, fontWeight: 700, flex: 1 }}>{r.tag ? `@${r.tag}` : r.name}</span>
+                <span style={{ fontFamily: MONO, fontSize: 30, color: GOLD }}>{`${r.points} pts`}</span>
+                <span style={{ fontFamily: MONO, fontSize: 22, color: SOFT, width: 120, textAlign: "right" }}>{`${r.solved}/${r.played}`}</span>
+              </div>
+            ))}
+          </div>
+        </Frame>
+      );
     case "company": {
       const others = (d.club ?? []).filter((m: any) => m.name !== d.full_name);
       const date = (x: string) => new Date(x + "T12:00:00Z").toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" });
