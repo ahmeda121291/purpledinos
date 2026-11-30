@@ -6,12 +6,13 @@ import { db } from "@/lib/supabase";
 import { ClipRail } from "@/components/Highlight";
 import { latestGameClips } from "@/lib/clips";
 import VibeCheck from "@/components/VibeCheck";
+import { sharePreview } from "@/lib/seo";
 
 export const revalidate = 120;
 export const metadata: Metadata = {
   title: "Raptors Twitter, curated · The Feed · Purple Dinos",
   description: "The best Toronto Raptors writers, podcasters and film nerds on X, in one feed. Original posts only, refreshed every 10 minutes.",
-  alternates: { canonical: "/feed" },
+  alternates: { canonical: "/feed" }, ...sharePreview("Raptors Twitter, minus the noise", "The best Raptors writers, podcasters and film nerds on X, in one feed.", "/opengraph-image"),
 };
 
 export default async function Feed() {

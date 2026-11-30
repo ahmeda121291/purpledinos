@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { SHOW_COUNTS_FROM } from "./counts";
 import { db } from "./supabase";
 import { vibeDelta } from "./vibeDelta";
 import { fmt, getLastGame, getLegendComps, getLineups, getOnThisDay, getRecordWatch, getSeasonPulse, getTrendReport } from "./data";
@@ -120,7 +121,7 @@ export async function getCard(type: CardType): Promise<Card> {
       else {
         const pct = r.y.played ? Math.round((100 * r.y.solved) / r.y.played) : 0;
         caption = `Raptordle #${r.no} is live 🦖 Yesterday's Raptor: ${r.y.answer}.`;
-        if (r.y.played >= 5) caption += ` ${r.y.played} played, ${pct}% got him.`;
+        if (r.y.played >= SHOW_COUNTS_FROM) caption += ` ${r.y.played} played, ${pct}% got him.`;
         if (r.y.shout.length) caption += ` ${r.y.fastest === 1 ? "First try" : `In ${r.y.fastest}`}: ${r.y.shout.join(" ")}`;
       }
       return { type, caption, data: r };

@@ -13,10 +13,11 @@ export function Header({ active }: { active: Active }) {
   return <NavShell active={active} />;
 }
 
-export function Footer() {
+// email={false} on pages that already have their own signup box, so there is only one.
+export function Footer({ email = true }: { email?: boolean } = {}) {
   return (
     <footer style={{ marginTop: 104, borderTop: "1px solid rgba(243,238,230,.1)" }}>
-      <div className="wrap" style={{ paddingTop: 44, paddingBottom: 20 }}><EmailSignup source="footer" compact pitch="Get the grades link after every game, plus a Monday recap" /></div>
+      {email ? <div className="wrap" style={{ paddingTop: 44, paddingBottom: 20 }}><EmailSignup source="footer" compact pitch="Get the grades link after every game, plus a Monday recap" /></div> : null}
       <div className="wrap" style={{ paddingTop: 24, paddingBottom: 52, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 24, flexWrap: "wrap" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <Wordmark size={30} />

@@ -127,8 +127,16 @@ export type FanResult = {
   comp: { id: string; line: string };
   meters: { doom: number; spreadsheet: number; heat: number; loyalty: number };
   prescription: string;
+  // Added Dec 2026. Older results don't have these.
+  superpower?: string;
+  game_night?: string;
+  signature?: string;
+  stats?: { per_week: number; game_night_pct: number; late_night_pct: number; top_players: string[] };
+  tone?: "cool" | "roast";
   evidence: { posts: number; days: number };
 };
 
 export const ASK_TEXT = "@PurpleDinosTO diagnose me 🦖";
+export const ROAST_TEXT = "@PurpleDinosTO roast me 🦖";
 export const askIntent = (extra = "") => `https://x.com/intent/tweet?text=${encodeURIComponent(ASK_TEXT + extra)}`;
+export const roastIntent = () => `https://x.com/intent/tweet?text=${encodeURIComponent(ROAST_TEXT)}`;

@@ -4,12 +4,13 @@ import Link from "next/link";
 import { Header, Footer } from "@/components/Chrome";
 import WireApply from "@/components/WireApply";
 import { db } from "@/lib/supabase";
+import { sharePreview } from "@/lib/seo";
 
 export const revalidate = 300;
 export const metadata: Metadata = {
   title: "Get on the Wire · Purple Dinos",
   description: "Post about the Raptors? Apply to the Purple Dinos Wire. The Lab reads your Raptors posts, and if you're in, your takes show on our Feed. The best get reposted.",
-  alternates: { canonical: "/wire" },
+  alternates: { canonical: "/wire" }, ...sharePreview("Get on the Purple Dinos Wire", "Post about the Raptors? Apply to have your takes on our Feed.", "/opengraph-image"),
 };
 
 export default async function WirePage() {

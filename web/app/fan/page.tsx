@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Header, Footer } from "@/components/Chrome";
 import { Lookup } from "@/components/FanBits";
 import { db } from "@/lib/supabase";
-import { ARCHETYPES, COMPS, archetypeById, askIntent, METERS } from "@/lib/fanData";
+import { ARCHETYPES, COMPS, archetypeById, askIntent, roastIntent, METERS } from "@/lib/fanData";
 import { moodIndex } from "@/lib/fan";
 
 export const revalidate = 120;
@@ -22,7 +22,9 @@ export default async function FanHub() {
     moodIndex(db, 3650),
   ]);
   const wall = ((recent as any[]) ?? []).filter((r) => r.result && r.result.archetype !== "lurker").slice(0, 24);
-  const m = week.n >= 5 ? week : all;
+  // Small numbers stay off the page until there is a real crowd to report on.
+  const m = week.n >= 8 ? week : all;
+  const showMood = m.n >= 8, showWall = wall.length >= 6, showCounts = all.n >= 20;
   const counts = new Map(all.mix.map((x: any) => [x.id, x.count]));
 
   return (
@@ -38,17 +40,18 @@ export default async function FanHub() {
             What kind of Raptors fan <span className="se" style={{ fontSize: "1.04em" }}>are you, really?</span>
           </h1>
           <p className="soft rise" style={{ margin: "26px 0 0", maxWidth: "36em", fontSize: 19 }}>
-            Tag us on X and say &quot;diagnose me&quot;. The Lab reads your Raptors posts, then replies with your diagnosis, your Raptors comp, your guy, and exactly how doomed you sound. It&apos;s a roast. A loving one.
+            Tag us on X and say &quot;diagnose me&quot;. The Lab reads your Raptors posts, then replies with your diagnosis, your Raptors comp, your guy, your fan superpower and exactly how doomed you sound. Want it spicier? Say &quot;roast me&quot; instead.
           </p>
           <div className="rise" style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 32 }}>
             <a className="btn btn-g" href={askIntent()} style={{ fontSize: 17 }}>Get diagnosed on X →</a>
+            <a className="btn btn-o" href={roastIntent()}>Get roasted instead</a>
             <a className="btn btn-o" href="#archetypes">See all the diagnoses</a>
           </div>
           <ol style={{ listStyle: "none", padding: 0, margin: "48px 0 0", display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit,minmax(min(240px,100%),1fr))" }}>
             {[
               ["01", "Tag us", "Post \"@PurpleDinosTO diagnose me\" from your own account. Self-diagnosis only."],
               ["02", "The Lab reads", "Your recent public Raptors posts: when you post, who you post about, how you take a loss."],
-              ["03", "Get your card", "A reply with your card within minutes. Busy night? You get a spot in line."],
+              ["03", "Get your cards", "A reply within minutes, plus a page with your full read and cards for X, feeds and stories."],
             ].map(([n, t, d]) => (
               <li key={n} className="glass" style={{ padding: 24 }}>
                 <div className="se" style={{ fontSize: 34, lineHeight: 1 }}>{n}</div>
@@ -60,7 +63,7 @@ export default async function FanHub() {
           <div style={{ marginTop: 32 }}><Lookup /></div>
         </section>
 
-        {m.n ? (
+        {showMood ? (
           <section className="sec" aria-labelledby="mood-h">
             <div className="sechead">
               <div>
@@ -97,7 +100,7 @@ export default async function FanHub() {
           </section>
         ) : null}
 
-        {wall.length ? (
+        {showWall ? (
           <section className="sec" aria-labelledby="wall-h">
             <div className="sechead">
               <div>
@@ -135,7 +138,7 @@ export default async function FanHub() {
               <article key={a.id} className="glass" style={{ padding: 24, display: "flex", flexDirection: "column", gap: 8 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span style={{ fontSize: 32 }} aria-hidden="true">{a.emoji}</span>
-                  {counts.get(a.id) ? <span className="k muted">{counts.get(a.id)} diagnosed</span> : null}
+                  {showCounts && counts.get(a.id) ? <span className="k muted">{counts.get(a.id)} diagnosed</span> : null}
                 </div>
                 <h3 style={{ margin: 0, fontWeight: 800, fontSize: 22, letterSpacing: "-.02em", color: a.color }}>{a.name}</h3>
                 <p className="soft" style={{ margin: 0, fontSize: 15 }}>{a.tagline}</p>

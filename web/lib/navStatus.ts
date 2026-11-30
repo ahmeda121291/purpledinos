@@ -7,6 +7,7 @@ import { db } from "./supabase";
 import { admin } from "./ingest";
 import { todayStats } from "./raptordle";
 import { teamName } from "./teams";
+import { SHOW_COUNTS_FROM } from "./counts";
 
 const tz = "America/Toronto";
 const etDay = (t: number | string) => new Date(t).toLocaleDateString("en-CA", { timeZone: tz });
@@ -35,12 +36,12 @@ export async function getNavStatus() {
   } else if (last && now - Date.parse(`${last.game_date}T22:00:00-05:00`) < 36 * 3600000) {
     chip = { kind: "grades", label: `${last.wl} ${last.team_pts}–${last.opp_pts} · grade them`, href: `/grades/${last.game_id}` };
   } else if (rd) {
-    chip = { kind: "raptordle", label: rd.played >= 5 ? `Raptordle #${rd.no} · ${Math.round((100 * rd.solved) / rd.played)}% solved` : `Raptordle #${rd.no} is live`, href: "/raptordle" };
+    chip = { kind: "raptordle", label: rd.played >= SHOW_COUNTS_FROM ? `Raptordle #${rd.no} · ${Math.round((100 * rd.solved) / rd.played)}% solved` : `Raptordle #${rd.no} is live`, href: "/raptordle" };
   }
 
   return {
     chip,
-    raptordle: rd ? { no: rd.no, played: rd.played, pct: rd.played >= 5 ? Math.round((100 * rd.solved) / rd.played) : null } : null,
+    raptordle: rd ? { no: rd.no, played: rd.played, pct: rd.played >= SHOW_COUNTS_FROM ? Math.round((100 * rd.solved) / rd.played) : null } : null,
     vibe: vibe ? { score: Number((vibe as any).score), label: (vibe as any).label, emoji: (vibe as any).emoji } : null,
     next: next ? { opp: next.opponent, home: next.isHome, tipISO: next.tipISO } : null,
     last: last ? { id: (last as any).game_id, line: `${(last as any).wl} ${(last as any).team_pts}–${(last as any).opp_pts} ${teamName((last as any).opponent_abbr).split(" ").pop()}` } : null,

@@ -6,6 +6,7 @@ import { Header, Footer, X_URL } from "@/components/Chrome";
 import GradeBoard from "@/components/GradeBoard";
 import { teamName } from "@/lib/teams";
 import { tagShare } from "@/lib/slug";
+import { SHOW_COUNTS_FROM } from "@/lib/counts";
 
 const day = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 
@@ -61,7 +62,7 @@ export default function GradesView({ g, history, latestId, jerseys = {}, clips =
               {history.map((h) => (
                 <Link key={h.game_id} href={`/grades/${h.game_id}`} className={`row hist${h.game_id === game.game_id ? " on" : ""}`} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "12px 10px", textDecoration: "none", color: "var(--ink)" }}>
                   <span><b style={{ color: h.wl === "W" ? "var(--gold)" : "#B9A4F0" }}>{h.wl}</b> {h.is_home ? "vs" : "@"} {h.opponent_abbr} <span className="muted mono" style={{ fontSize: 13 }}>{h.team_pts}–{h.opp_pts}</span></span>
-                  <span className="muted mono" style={{ fontSize: 12 }}>{Number(h.voters) ? `${h.voters} graded` : day(h.game_date).replace(/, \d{4}$/, "")}</span>
+                  <span className="muted mono" style={{ fontSize: 12 }}>{Number(h.voters) >= SHOW_COUNTS_FROM ? `${h.voters} graded` : day(h.game_date).replace(/, \d{4}$/, "")}</span>
                 </Link>
               ))}
             </div>

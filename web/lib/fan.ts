@@ -166,23 +166,40 @@ export async function buildSignals(db: any, posts: any[], days: number) {
 }
 
 /* ---------------- Claude ---------------- */
-const VOICE = `You are the Purple Dinos Lab running a Fan Diagnosis on a Toronto Raptors fan, using only their own posts.
-You write like the funniest, sharpest person in a Raptors group chat: specific, affectionate, a little savage. It is a roast with love. The test: would this person screenshot it and post it themselves, proudly? If they'd feel attacked, you failed. If it could describe anyone, you also failed.
-
-Rules:
-- Roast the fandom and the takes, never the person. Nothing about looks, age, gender, race, religion, body, job, money, relationships, family, health or mental health. Never imply a real condition ("stressed" is fine, clinical words are not).
+const SHARED_RULES = `Rules:
+- About the fandom and the takes, never the person. Nothing about looks, age, gender, race, religion, body, job, money, relationships, family, health or mental health. Never imply a real condition ("stressed" is fine, clinical words are not).
 - Be specific. Point at what they actually did: posting at 1 a.m. after a loss, tweeting about one player eleven times, all-caps in the fourth quarter. Horoscope lines ("you're passionate!") are a failure.
 - Numbers: only use numbers that appear in SIGNALS or in their posts, and keep the post's meaning: a number about the Leafs, the arena, another team or a different season never becomes a Raptors stat. Records, streaks and standings are risky; when in doubt, describe the behaviour instead of the number.
-- receipts: 0-3 short excerpts copied character-for-character from POSTS (max 15 words each), the funniest or most telling ones. Never pick a post with profanity, slurs, insults aimed at a person, or anything personal. note: a deadpan 3-10 word annotation.
+- receipts: 0-3 short excerpts copied character-for-character from POSTS (max 15 words each), the most telling ones. Never pick a post with profanity, slurs, insults aimed at a person, or anything personal. note: a deadpan 3-10 word annotation.
 - headline: max 14 words. The line they'll screenshot. Present tense, punchy, no hashtags, no pun on their name.
-- diagnosis: 2-3 sentences, plain and funny, grounded in the evidence.
+- diagnosis: 2-3 sentences, plain, grounded in the evidence.
 - archetype: the single best fit by evidence, by id. Prefer the most specific type the posts support; Group Chat General and Box Score Goblin are fallbacks for when nothing more distinctive fits. trait: optional secondary flavour, max 6 words, e.g. "with Tank Commander tendencies".
 - their_guy: the Raptor (current or past) they post about most, with a one-line why (max 14 words). null if there's no clear one.
-- comp: the Raptors comparison whose personality matches how they fan, by id, plus a line (max 20 words) tying it to their posting. Bargnani, Hedo and Oakley are roast tier: only when clearly earned, and gently.
+- comp: the Raptors comparison whose personality matches how they fan, by id, plus a line (max 20 words) tying it to their posting.
+- superpower: what they bring to Raptors Twitter that nobody else does, max 14 words, grounded in their posts.
+- game_night: how they watch a game, as seen in their posts, one sentence, max 22 words.
+- signature: their signature move as a fan, max 10 words, e.g. "The 1 a.m. lineup proposal".
 - meters 0-100, grounded in SIGNALS: doom (0 eternal optimist, 100 full doom), spreadsheet (0 pure vibes, 100 spreadsheet), heat (0 zen, 100 ref rage), loyalty (0 fair-weather, 100 lifer).
-- prescription: a funny Rx, max 16 words. e.g. "Two Scottie dunks, one muted group chat, no box scores until Tuesday."
+- prescription: a playful Rx, max 16 words. e.g. "Two Scottie dunks, one muted group chat, no box scores until Tuesday."
 - No profanity. Canadian spelling. If their posts contain hate or harassment, quote nothing and keep it to basketball.
 Publish by calling write_diagnosis exactly once.`;
+
+// Cool is the default: a scouting report on them as a fan that they'd be proud to post.
+// Roast only when they asked for one ("roast me").
+const VOICE_COOL = `You are the Purple Dinos Lab writing a Fan Diagnosis on a Toronto Raptors fan, using only their own posts.
+Write it like a sharp, warm scouting report on them as a fan: specific, confident, a little playful, and flattering. The test: would this person screenshot it and post it, proud of it? Celebrate what makes their fandom distinctive. Light teasing is fine when it is obviously affectionate; no digs, no punchlines at their expense. If it could describe anyone, you failed.
+Comps: pick the comp whose best qualities match them. Bargnani and Hedo are never used in this mode.
+
+${SHARED_RULES}`;
+
+const VOICE_ROAST = `You are the Purple Dinos Lab running a Fan Diagnosis on a Toronto Raptors fan who asked to be roasted, using only their own posts.
+You write like the funniest, sharpest person in a Raptors group chat: specific, affectionate, a little savage. It is a roast with love. The test: would this person screenshot it and post it themselves, proudly? If they'd feel attacked, you failed. If it could describe anyone, you also failed.
+Roast the fandom and the takes, never the person. Bargnani, Hedo and Oakley are roast tier: only when clearly earned, and gently.
+
+${SHARED_RULES}`;
+
+export type Tone = "cool" | "roast";
+export const toneOf = (text: string): Tone => (/\broast\b/i.test(body(text)) ? "roast" : "cool");
 
 const TOOL = {
   name: "write_diagnosis",
@@ -199,18 +216,21 @@ const TOOL = {
       comp: { type: "object", properties: { id: { type: "string", enum: COMPS.map((c) => c.id) }, line: { type: "string" } }, required: ["id", "line"] },
       meters: { type: "object", properties: { doom: { type: "number" }, spreadsheet: { type: "number" }, heat: { type: "number" }, loyalty: { type: "number" } }, required: ["doom", "spreadsheet", "heat", "loyalty"] },
       prescription: { type: "string" },
+      superpower: { type: "string" },
+      game_night: { type: "string" },
+      signature: { type: "string" },
     },
     required: ["archetype", "headline", "diagnosis", "receipts", "comp", "meters", "prescription"],
   },
 };
 
-async function callClaude(model: string, user: string) {
+async function callClaude(model: string, user: string, system: string) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new Error("ANTHROPIC_API_KEY is not set");
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model, max_tokens: 8000, system: VOICE, tools: [TOOL], tool_choice: { type: "auto" }, messages: [{ role: "user", content: user }] }),
+    body: JSON.stringify({ model, max_tokens: 8000, system, tools: [TOOL], tool_choice: { type: "auto" }, messages: [{ role: "user", content: user }] }),
   });
   const b: any = await res.json().catch(() => ({}));
   if (!res.ok) { const err: any = new Error(`Claude ${res.status}: ${JSON.stringify(b).slice(0, 240)}`); err.status = res.status; throw err; }
@@ -225,7 +245,8 @@ async function callClaude(model: string, user: string) {
   return { input, usage: b.usage ?? null, model };
 }
 
-async function writeWithClaude(db: any, profile: any, signals: any, lines: string[]) {
+async function writeWithClaude(db: any, profile: any, signals: any, lines: string[], tone: Tone = "cool") {
+  const system = tone === "roast" ? VOICE_ROAST : VOICE_COOL;
   let user = `ARCHETYPES:\n${JSON.stringify(ARCHETYPES.map(({ id, name, tells }) => ({ id, name, tells })))}\n\nCOMPS:\n${JSON.stringify(COMPS.map(({ id, name, line, fits }) => ({ id, name, line, fits })))}\n\nFAN:\n${JSON.stringify({ handle: profile.handle, name: profile.name, bio: profile.bio })}\n\nSIGNALS:\n${JSON.stringify(signals)}\n\nPOSTS (their Raptors posts, newest first):\n${lines.join("\n\n")}\n\nRun the diagnosis and publish it with write_diagnosis.`;
   // Keep the comps varied: the last 40 picks are shown so near-ties go to someone fresh.
   const { data: recent } = await db.from("fan_diagnoses").select("result").in("status", ["done"]).eq("hidden", false).order("finished_at", { ascending: false }).limit(40);
@@ -238,10 +259,10 @@ async function writeWithClaude(db: any, profile: any, signals: any, lines: strin
   if (archUsed.size) user += `\n\nRECENT_ARCHETYPES (handed out lately): ${JSON.stringify(Object.fromEntries(archUsed))}. Never pick a type just because it's rare, but on a genuine near-tie, take the less-used one, and avoid any type already handed out 4+ times unless nothing else fits.`;
   if (used.size) user += `\n\nRECENT_COMPS (how often each comp was handed out lately): ${JSON.stringify(Object.fromEntries(used))}. Accuracy first, but when two comps fit about equally, pick the one used less, and avoid any comp already handed out 3+ times unless nothing else fits. Every comp in the list is fair game.`;
   const preferred = await setting(db, "fan_model", "claude-fable-5-2");
-  try { return await callClaude(preferred, user); }
+  try { return await callClaude(preferred, user, system); }
   catch (e: any) {
     // Model unavailable on this key, overloaded, or refused: the reliable model takes over.
-    if (preferred !== FALLBACK_MODEL && (e.status === 400 || e.status === 403 || e.status === 404 || e.status === 429 || e.status >= 500 || /no diagnosis/.test(e.message))) return await callClaude(FALLBACK_MODEL, user);
+    if (preferred !== FALLBACK_MODEL && (e.status === 400 || e.status === 403 || e.status === 404 || e.status === 429 || e.status >= 500 || /no diagnosis/.test(e.message))) return await callClaude(FALLBACK_MODEL, user, system);
     throw e;
   }
 }
@@ -267,10 +288,12 @@ const clean = (s: string, ok: Set<string>, maxWords: number) => {
   return out.split(/\s+/).slice(0, maxWords).join(" ").replace(/[,;:\-–—]+$/, "") + "…";
 };
 
-export function validate(raw: any, signals: any, lines: string[], posts: any[]): FanResult {
+export function validate(raw: any, signals: any, lines: string[], posts: any[], tone: Tone = "cool"): FanResult {
   const ok = numbersAllowed(signals, lines);
   const arch = ARCHETYPES.find((a) => a.id === raw?.archetype)?.id ?? "group_chat_general";
-  const compId = COMPS.find((c) => c.id === raw?.comp?.id)?.id ?? "lowry";
+  const ROAST_TIER = ["bargnani", "hedo"];
+  const picked = COMPS.find((c) => c.id === raw?.comp?.id)?.id;
+  const compId = picked && !(tone === "cool" && ROAST_TIER.includes(picked)) ? picked : "lowry";
   const texts = posts.map((p) => ({ id: p.id, t: decode(p.note_tweet?.text ?? p.text) }));
   const receipts = ((raw?.receipts as any[]) ?? []).map((r) => {
     const q = String(r?.quote ?? "").replace(/^["“'‘]+|["”'’]+$/g, "").trim();
@@ -287,9 +310,14 @@ export function validate(raw: any, signals: any, lines: string[], posts: any[]):
     diagnosis: clean(raw?.diagnosis, ok, 75) || archetypeById(arch).tagline,
     receipts,
     their_guy: guy,
-    comp: { id: compId, line: clean(raw?.comp?.line, ok, 24) || compById(compId).line },
+    comp: { id: compId, line: (compId === picked ? clean(raw?.comp?.line, ok, 24) : "") || compById(compId).line },
     meters: { doom: clamp(raw?.meters?.doom), spreadsheet: clamp(raw?.meters?.spreadsheet), heat: clamp(raw?.meters?.heat), loyalty: clamp(raw?.meters?.loyalty) },
     prescription: clean(raw?.prescription, ok, 18) || "One Scottie highlight, twice daily. Avoid the comment section.",
+    superpower: clean(raw?.superpower, ok, 16) || undefined,
+    game_night: clean(raw?.game_night, ok, 26) || undefined,
+    signature: raw?.signature && !PROFANE.test(raw.signature) ? clean(raw.signature, ok, 12).replace(/[.]+$/, "") || undefined : undefined,
+    stats: { per_week: signals.per_week, game_night_pct: signals.game_night_pct, late_night_pct: signals.late_night_pct, top_players: (signals.top_players ?? []).slice(0, 3).map((p: any) => p.name) },
+    tone,
     evidence: { posts: signals.raptors_posts, days: signals.window_days },
   };
 }
@@ -322,7 +350,7 @@ const profileFrom = (u: any) => ({
   followers: Number(u.public_metrics?.followers_count ?? 0), avatar_url: String(u.profile_image_url ?? "").replace("_normal.", "_400x400."),
 });
 
-export async function diagnose(db: any, rowId: number, user?: any) {
+export async function diagnose(db: any, rowId: number, user?: any, tone: Tone = "cool") {
   const { data: row } = await db.from("fan_diagnoses").select("*").eq("id", rowId).single();
   const handle = row.handle;
   let cost = 0;
@@ -343,9 +371,9 @@ export async function diagnose(db: any, rowId: number, user?: any) {
   } else {
     const built = await buildSignals(db, posts, days);
     signals = built.signals;
-    const out = await writeWithClaude(db, { handle: u.username, name: profile.name, bio: profile.bio }, built.signals, built.lines);
+    const out = await writeWithClaude(db, { handle: u.username, name: profile.name, bio: profile.bio }, built.signals, built.lines, tone);
     model = out.model; tokens = out.usage;
-    result = validate(out.input, built.signals, built.lines, posts);
+    result = validate(out.input, built.signals, built.lines, posts, tone);
   }
   await db.from("fan_diagnoses").update({
     ...profile, status: posts.length < THIN ? "thin" : "done", result, signals, posts_read: posts.length,
@@ -394,7 +422,7 @@ async function pollMentions(db: any, out: string[]) {
     const kind = classify(t.note_tweet?.text ?? t.text);
     const handle = u.username.toLowerCase();
     if (!kind) continue;
-    const base = { handle, display_handle: u.username, x_user_id: u.id, mention_id: t.id, source: "mention", signals: { user: u } };
+    const base = { handle, display_handle: u.username, x_user_id: u.id, mention_id: t.id, source: "mention", signals: { user: u, tone: toneOf(t.note_tweet?.text ?? t.text) } };
     if (kind === "delete") { await forget(db, handle); out.push(`forgot @${handle}`); continue; }
     if (kind === "wire") {
       const { applyToWire } = await import("./wire");
@@ -442,8 +470,9 @@ async function processOne(db: any, row: any, out: string[]) {
   try {
     // Asked again within 30 days: same result, no reads, still a reply (once a day at most).
     const { data: prev } = await db.from("fan_diagnoses").select("*").eq("handle", row.handle).eq("hidden", false).in("status", ["done", "thin"])
-      .gte("finished_at", new Date(Date.now() - CACHE_DAYS * 86400000).toISOString()).neq("id", row.id).order("finished_at", { ascending: false }).limit(1);
-    const cached = (prev as any[])?.[0];
+      .gte("finished_at", new Date(Date.now() - CACHE_DAYS * 86400000).toISOString()).neq("id", row.id).order("finished_at", { ascending: false }).limit(5);
+    const wantTone: Tone = row.signals?.tone === "roast" ? "roast" : "cool";
+    const cached = ((prev as any[]) ?? []).find((p) => (p.result?.tone ?? "roast") === wantTone);
     if (cached) {
       if (cached.replied_at && Date.now() - Date.parse(cached.replied_at) < 24 * 3600000) {
         await db.from("fan_diagnoses").update({ status: "skipped", finished_at: new Date().toISOString(), error: "asked again within 24h" }).eq("id", row.id);
@@ -456,7 +485,7 @@ async function processOne(db: any, row: any, out: string[]) {
       // Hide the older copy so the site shows one card per person.
       await db.from("fan_diagnoses").update({ hidden: true }).eq("id", cached.id);
     } else {
-      const status = await diagnose(db, row.id, row.signals?.user);
+      const status = await diagnose(db, row.id, row.signals?.user, wantTone);
       if (status === "private") {
         if (row.mention_id) await replyPlain(db, "Your account is locked, so the Lab can't see in 🔒 Unlock it for a minute and tag us again.", row.mention_id).catch(() => null);
         out.push(`@${row.handle}: private`);
@@ -505,34 +534,8 @@ async function lineReplies(db: any, cap: number, out: string[]) {
   if (sent) out.push(`line replies: ${sent} (cap ${cap})`);
 }
 
-/* ---------------- promos: seeds and the Mood Index ---------------- */
-async function seedDrip(db: any, out: string[]) {
-  if ((await setting(db, "fan_seed_drip", "off")) !== "on") return;
-  if ((await setting(db, "posting_mode", "preview")) !== "live") return;
-  // One a day, late afternoon or evening, only when the timeline has room (lib/cadence).
-  const { hour } = etParts(Date.now());
-  if (hour < 17 || hour >= 22) return;
-  const perDay = Number(await setting(db, "fan_seed_per_day", "1")) || 1;
-  const { data: today } = await db.from("fan_diagnoses").select("promo_posted_at").gte("promo_posted_at", etDayStartISO()).order("promo_posted_at", { ascending: false });
-  const n = (today as any[])?.length ?? 0;
-  if (n >= perDay) return;
-  const { canPost, nearPosterRun } = await import("./cadence");
-  if (nearPosterRun() || !(await canPost(db)).ok) return;
-  // Biggest audiences first.
-  const { data } = await db.from("fan_diagnoses").select("*").eq("source", "seed").eq("status", "done").eq("hidden", false).is("promo_post_id", null).order("followers", { ascending: false, nullsFirst: false }).limit(1);
-  const row = (data as any[])?.[0];
-  if (!row) return;
-  const img = await fetch(`${SITE}/api/fan/card/${row.handle}?v=${row.id}`, { cache: "no-store" });
-  if (!img.ok) return;
-  const media = await xUploadImage(await img.arrayBuffer());
-  const a = archetypeById(row.result.archetype);
-  const text = `The Lab diagnosed @${row.display_handle} 🦖\n\n${a.name}. ${row.result.headline}`;
-  const p = await xPost(text, [media]);
-  await logX(db, "fan_promo", 1, POST);
-  await db.from("fan_diagnoses").update({ promo_post_id: p.id, promo_posted_at: new Date().toISOString() }).eq("id", row.id);
-  out.push(`seed promo: @${row.handle}`);
-}
-
+/* ---------------- the Mood Index ---------------- */
+// Only people who asked are ever diagnosed or posted about. There is no seeding.
 export async function moodIndex(db: any, days = 7) {
   const { data } = await db.from("v_fan").select("handle, result, finished_at").eq("status", "done").gte("finished_at", new Date(Date.now() - days * 86400000).toISOString());
   const rows = (data as any[]) ?? [];
@@ -594,19 +597,18 @@ export async function runFan(db: any, budgetMs = 240000) {
     await processOne(db, row, out);
     if (!hasCache) used++;
   }
-  await seedDrip(db, out).catch((e) => out.push(`seed failed: ${String(e?.message).slice(0, 120)}`));
   await moodPost(db, out).catch((e) => out.push(`mood failed: ${String(e?.message).slice(0, 120)}`));
   return out;
 }
 
-/* ---------------- admin: seeds and reruns ---------------- */
-export async function adminDiagnose(db: any, handle: string, source: "seed" | "admin") {
+/* ---------------- admin: reruns ---------------- */
+export async function adminDiagnose(db: any, handle: string, source: "admin", tone: Tone = "cool") {
   const h = handle.replace(/^@/, "").toLowerCase();
   if (!validHandle(h)) return `@${h}: invalid handle`;
   await db.from("fan_diagnoses").update({ hidden: true }).eq("handle", h).eq("source", source);
   const { data } = await db.from("fan_diagnoses").insert({ handle: h, display_handle: h, source, status: "running", started_at: new Date().toISOString(), attempts: 1 }).select("id").single();
   try {
-    const s = await diagnose(db, data.id);
+    const s = await diagnose(db, data.id, undefined, tone);
     const { data: r } = await db.from("fan_diagnoses").select("result").eq("id", data.id).single();
     return `@${h}: ${s}${r?.result ? ` · ${archetypeById(r.result.archetype).name} · ${r.result.headline}` : ""}`;
   } catch (e: any) {

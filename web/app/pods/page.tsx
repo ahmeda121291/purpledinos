@@ -3,12 +3,13 @@ import type { Metadata } from "next";
 import { Header, Footer } from "@/components/Chrome";
 import PodSubmit from "@/components/PodSubmit";
 import { db } from "@/lib/supabase";
+import { sharePreview } from "@/lib/seo";
 
 export const revalidate = 600;
 export const metadata: Metadata = {
   title: "Raptors podcasts · the latest episodes · Purple Dinos",
   description: "Every Toronto Raptors podcast episode in one place, refreshed hourly. Podcasters: add your show's RSS feed.",
-  alternates: { canonical: "/pods" },
+  alternates: { canonical: "/pods" }, ...sharePreview("Every Raptors podcast, one page", "The latest Toronto Raptors podcast episodes, refreshed hourly.", "/opengraph-image"),
 };
 
 const ago = (d: string) => {
