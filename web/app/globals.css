@@ -192,7 +192,6 @@ tr.cmp-row td{background:rgba(107,63,212,.14)}
 .jt-led::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(transparent 52%,rgba(5,4,7,.6) 60%);background-size:3px 3px}
 .jt-grade{min-height:42px;border-radius:12px;border:1px solid rgba(243,238,230,.22);background:rgba(10,9,12,.55);color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
 .jt-grade:hover,.jt-grade:focus-visible{border-color:var(--gold);background:rgba(217,184,120,.14)}
-.jt-screen{transition:opacity .45s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
 @media (prefers-reduced-motion:no-preference){
 @keyframes jt-glow{50%{opacity:.6;transform:scale(1.07)}}
 @keyframes jt-flip{0%{transform:rotateX(90deg);opacity:.2}100%{transform:none;opacity:1}}
@@ -203,7 +202,7 @@ tr.cmp-row td{background:rgba(107,63,212,.14)}
 .jt-bar.down{transform-origin:top;animation:jt-grow .7s cubic-bezier(.2,.7,.2,1) both}
 .jt-tick{animation-duration:55s}
 }
-@media (prefers-reduced-motion:reduce){.jt-screen{transition:none}}
+@media (prefers-reduced-motion:reduce){.jt-screen{transition:none!important;transform:none!important}}
 
 /* ---------- Homepage swipe rows ---------- */
 .swipe{display:grid;grid-auto-flow:column;grid-auto-columns:min(86vw,360px);gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px;scrollbar-width:thin}

@@ -132,7 +132,7 @@ export default async function Home() {
               {r.fan ? <GradeBadge g={r.fan} kind="fan" size={38} /> : null}
             </div>
           ))}
-          <Link className="btn btn-g sm" href={`/grades/${grades.game.game_id}`} style={{ alignSelf: "flex-start", marginTop: "auto" }}>{grades.voters ? `Join ${grades.voters} fans grading →` : "Grade every Raptor →"}</Link>
+          <Link className="btn btn-g sm" href={`/grades/${grades.game.game_id}`} style={{ alignSelf: "flex-start", marginTop: "auto" }}>{grades.voters > 1 ? `Join ${grades.voters} fans grading →` : "Grade every Raptor →"}</Link>
         </article>
       ) : null}
     </div>

@@ -143,10 +143,14 @@ export default function Jumbotron({ screens, ticker, mood, moment, record }: { s
           </div>
 
           {/* Screens */}
-          <div style={{ position: "relative", minHeight: "clamp(430px, 52vw, 470px)" }}>
+          {/* Every screen sits in the same grid cell, so the frame is always as tall as the tallest
+              screen: nothing below it jumps when the screen changes. */}
+          <div style={{ display: "grid", overflow: "hidden" }}>
             {screens.map((s, k) => (
               <div key={k} role="group" aria-roledescription="slide" aria-label={`${k + 1} of ${n}: ${NAMES[s.kind]}`} aria-hidden={k !== i} {...(k !== i ? { inert: true } : {})}
-                className="jt-screen" style={{ position: k === i ? "relative" : "absolute", inset: k === i ? undefined : 0, opacity: k === i ? 1 : 0, transform: k === i ? "none" : `translateX(${k < i ? -40 : 40}px)`, pointerEvents: k === i ? "auto" : "none", padding: "clamp(18px,3vw,34px) clamp(20px,3.4vw,44px) clamp(22px,3vw,36px)" }}>
+                className="jt-screen" style={{ gridArea: "1 / 1", alignSelf: "center", minWidth: 0, opacity: k === i ? 1 : 0, visibility: k === i ? "visible" : "hidden", transform: k === i ? "none" : `translateX(${k < i ? -36 : 36}px)`,
+                  transition: k === i ? "opacity .45s ease .12s, transform .6s cubic-bezier(.2,.7,.2,1) .05s, visibility 0s" : "opacity .25s ease, transform .4s ease, visibility 0s linear .3s",
+                  pointerEvents: k === i ? "auto" : "none", padding: "clamp(16px,3vw,30px) clamp(18px,3.4vw,44px) clamp(20px,3vw,32px)" }}>
                 <ScreenBody s={s} active={k === i} />
               </div>
             ))}
@@ -261,7 +265,7 @@ function GradeScreen({ s }: { s: Extract<Screen, { kind: "grades" }> }) {
         <Kicker>Final · {s.date}</Kicker>
         <Big>{s.wl === "W" ? "W" : "L"} <span className="mono" style={{ fontWeight: 500 }}>{s.tor}–{s.opp}</span></Big>
         <p className="se" style={{ margin: "8px 0 0", fontSize: "clamp(26px,3.4vw,38px)", color: GOLD }}>{s.isHome ? "vs" : "at"} the {s.oppName}</p>
-        <p className="soft" style={{ margin: "14px 0 0", fontSize: 15 }}>{s.voters ? `${s.voters} fans have graded this one.` : "Be the first to grade this one."} The Lab grades every player per minute played.</p>
+        <p className="soft" style={{ margin: "14px 0 0", fontSize: 15 }}>{s.voters ? `${s.voters} ${s.voters === 1 ? "fan has" : "fans have"} graded this one.` : "Be the first to grade this one."} The Lab grades every player per minute played.</p>
       </div>
       <div style={{ minWidth: 0 }}>
         {s.top && s.open ? (
@@ -357,7 +361,7 @@ function VibeScreen({ s, active }: { s: Extract<Screen, { kind: "vibe" }>; activ
   return (
     <Two>
       <div style={{ display: "grid", justifyItems: "center", minWidth: 0 }}>
-        <svg viewBox="0 0 240 140" style={{ width: "min(100%, 380px)" }} role="img" aria-label={`Vibe score ${s.score} out of 100`}>
+        <svg viewBox="0 0 240 140" style={{ width: "min(100%, 340px)", maxHeight: "34vw" }} role="img" aria-label={`Vibe score ${s.score} out of 100`}>
           <defs><linearGradient id="jtv" x1="0" x2="1"><stop offset="0" stopColor="#4B2FA6" /><stop offset=".5" stopColor="#9A72F5" /><stop offset="1" stopColor="#E2B060" /></linearGradient></defs>
           <path d="M20 120 A100 100 0 0 1 220 120" fill="none" stroke="rgba(243,238,230,.08)" strokeWidth="18" strokeLinecap="round" />
           <path d="M20 120 A100 100 0 0 1 220 120" fill="none" stroke="url(#jtv)" strokeWidth="18" strokeLinecap="round" opacity=".85" />
@@ -373,7 +377,7 @@ function VibeScreen({ s, active }: { s: Extract<Screen, { kind: "vibe" }>; activ
         <Kicker>The Vibe Check · Raptors Twitter, read by the Lab</Kicker>
         <h2 style={{ margin: 0, fontWeight: 800, fontSize: "clamp(34px,5vw,56px)", lineHeight: 0.95, letterSpacing: "-.04em" }}>{s.label} <span aria-hidden>{s.emoji}</span></h2>
         {s.delta ? <span className="mono" style={{ display: "inline-block", marginTop: 12, fontSize: 13, color: s.delta > 0 ? GOLD : LILAC }}>{s.delta > 0 ? "▲" : "▼"} {Math.abs(s.delta)} {s.since}</span> : null}
-        <p style={{ margin: "14px 0 0", fontSize: 17, lineHeight: 1.45, fontWeight: 600, maxWidth: "30em" }}>{s.summary}</p>
+        <p style={{ margin: "14px 0 0", fontSize: 16.5, lineHeight: 1.45, fontWeight: 600, maxWidth: "30em", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{s.summary}</p>
         <p className="muted" style={{ margin: "10px 0 0", fontSize: 12.5 }}>This page&apos;s glow is tinted by today&apos;s score.</p>
         <Ctas><Link className="btn btn-o sm" href="/feed" onClick={() => track("hero_action", { screen: "vibe", action: "open" })}>Read the whole room →</Link></Ctas>
       </div>
