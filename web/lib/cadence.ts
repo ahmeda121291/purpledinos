@@ -28,7 +28,7 @@ export async function isGameDay(db: any, date = etNow().date) {
 async function originals(db: any) {
   const since = new Date(Date.now() - 24 * 3600000).toISOString();
   const [{ data: a }, { data: b }] = await Promise.all([
-    db.from("x_posts").select("posted_at").eq("status", "posted").neq("post_type", "highlight").gte("posted_at", since),
+    db.from("x_posts").select("posted_at").eq("status", "posted").not("post_type", "in", "(highlight,gradecard)").gte("posted_at", since), // replies don't fill the timeline
     db.from("x_usage").select("at").in("kind", ["pack_post", "fan_promo"]).gte("at", since),
   ]);
   return [...((a as any[]) ?? []).map((r) => Date.parse(r.posted_at)), ...((b as any[]) ?? []).map((r) => Date.parse(r.at))].sort((x, y) => y - x);

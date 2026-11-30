@@ -80,7 +80,7 @@ export async function getCard(type: CardType): Promise<Card> {
       const harsh = [...starters].sort((a: any, b: any) => order.indexOf(b.lab) - order.indexOf(a.lab))[0];
       const hook = order.indexOf(topScorer.lab) >= 2 ? topScorer : harsh;
       const vs = `${g.game.is_home ? "vs" : "at"} ${teamName(g.game.opponent_abbr)}`;
-      const caption = `GRADES ARE OPEN 🦖 The Lab gave ${hook.full_name} a${/^[AF]/.test(hook.lab) ? "n" : ""} ${hook.lab} ${vs} (${hook.pts} pts, ${hook.fgm}/${hook.fga} FG, ${Number(hook.plus_minus) > 0 ? "+" : ""}${hook.plus_minus}). Agree? Grade every Raptor from tonight 👇`;
+      const caption = `GRADES ARE OPEN 🦖 The Lab gave ${hook.full_name} a${/^[AF]/.test(hook.lab) ? "n" : ""} ${hook.lab} ${vs} (${hook.pts} pts, ${hook.fgm}/${hook.fga} FG, ${Number(hook.plus_minus) > 0 ? "+" : ""}${hook.plus_minus}). Agree?\n\nReply with your grades (${starters.slice(0, 2).map((r: any, i: number) => `${String(r.full_name).split(" ").slice(-1)[0]} ${i ? "B" : "A+"}`).join(", ")}…) and the Lab sends back your report card 👇`;
       return { type, caption, data: { game: { ...g.game, opponent: teamName(g.game.opponent_abbr), date: longDate(g.game.game_date) }, rows, voters: 0, open: true } };
     }
     case "grades": {
