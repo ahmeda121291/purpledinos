@@ -58,6 +58,12 @@ export async function runIngest(db: any, opts: { budgetMs?: number } = {}) {
           wl: r.WL, updated_at: new Date().toISOString(),
         };
       });
+    // Games filed early from ESPN under a stand-in id (lib/sync) take their official id now.
+    const { data: standIns } = await db.from("games").select("game_id, game_date").like("game_id", "E%");
+    for (const s of (standIns as any[]) ?? []) {
+      const real = games.find((g) => g.game_date === s.game_date);
+      if (real) await db.rpc("adopt_game_id", { p_old: s.game_id, p_new: real.game_id });
+    }
     counts.games = await upsert(db, "games", games, "game_id");
     const gameIds = new Set(games.map((g) => g.game_id));
 

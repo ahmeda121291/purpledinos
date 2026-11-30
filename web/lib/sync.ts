@@ -6,14 +6,13 @@
 // fill the box score from ESPN, update the season record, and refresh the pages that show it.
 // The nightly NBA ingest later overwrites everything with the official numbers, same keys.
 import { revalidatePath } from "next/cache";
-import { nba, TOR, currentSeason } from "./nba";
+import { currentSeason } from "./nba";
 import { espnBackfill } from "./espn";
 
 const SCHEDULE = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/tor/schedule";
 const etDate = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
 // ESPN abbreviations that differ from the NBA's tricodes.
 const ABBR: Record<string, string> = { GS: "GSW", NY: "NYK", SA: "SAS", NO: "NOP", UTAH: "UTA", WSH: "WAS", PHO: "PHX" };
-const TYPES: Record<string, string> = { "2": "Regular Season", "4": "Playoffs", "5": "Play-In" }; // NBA Cup final ("6") isn't counted, same as the nightly ingest
 
 export async function fastSync(db: any) {
   const out: string[] = [];
@@ -29,14 +28,16 @@ export async function fastSync(db: any) {
     const them = comp.competitors.find((c: any) => c.team?.abbreviation !== "TOR");
     if (!us || !them) continue;
     const score = (c: any) => Number(c.score?.value ?? c.score?.displayValue ?? c.score);
-    const board = await nba.scoreboard(date).catch((e: any) => { out.push(`sync: NBA scoreboard failed (${String(e?.message).slice(0, 60)})`); return [] as any[]; });
-    const g = board.find((r: any) => String(r.HOME_TEAM_ID) === TOR || String(r.VISITOR_TEAM_ID) === TOR);
-    if (!g?.GAME_ID) { out.push(`sync: no NBA game id yet for ${date}`); continue; }
-    const type = TYPES[String(g.GAME_ID)[2]];
+    // stats.nba.com is often unreachable for hours, so the game is filed under a stand-in id
+    // (E + ESPN event id). The nightly NBA ingest swaps in the official id (adopt_game_id), and the
+    // box scores, fan grades and post keys follow it.
+    const gameId = `E${ev.id}`;
+    const isPlayoffs = ev.seasonType?.type === 3 || /post/i.test(String(ev.seasonType?.abbreviation ?? ""));
+    const type = isPlayoffs ? "Playoffs" : /play-?in/i.test(String(comp.notes?.[0]?.headline ?? "")) ? "Play-In" : /championship/i.test(String(comp.notes?.[0]?.headline ?? "")) && /cup/i.test(String(comp.notes?.[0]?.headline ?? "")) ? null : "Regular Season";
     if (!type) continue;
     const pts = score(us), opp = score(them);
     const row = {
-      game_id: g.GAME_ID, season_id: currentSeason(new Date(ev.date)), season_type: type,
+      game_id: gameId, season_id: currentSeason(new Date(ev.date)), season_type: type,
       game_date: date, is_home: us.homeAway === "home", opponent_abbr: ABBR[them.team.abbreviation] ?? them.team.abbreviation,
       team_pts: pts, opp_pts: opp, wl: pts > opp ? "W" : "L", updated_at: new Date().toISOString(),
     };
