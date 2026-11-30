@@ -116,7 +116,7 @@ const MS: { k: "pts" | "reb" | "ast" | "fg3m" | "stl" | "blk"; label: string; mi
   { k: "fg3m", label: "threes", min: 4 }, { k: "stl", label: "steals", min: 3 }, { k: "blk", label: "blocks", min: 3 },
 ];
 async function milestones(game: any, box: any[]) {
-  const out: { player: string; stat: string; val: number; kind: "career" | "season"; prev: number }[] = [];
+  const out: { player: string; stat: string; val: number; kind: "career" | "season"; tie: boolean; prev: number }[] = [];
   await Promise.all(box.map(async (p) => {
     const { data } = await db.from("v_player_games").select("season_id, pts, reb, ast, fg3m, stl, blk")
       .eq("player_id", p.player_id).eq("season_type", "Regular Season").lt("game_date", game.game_date).limit(1000);
@@ -126,11 +126,12 @@ async function milestones(game: any, box: any[]) {
       if (v < s.min) continue;
       const all = hist.map((h) => Number(h[s.k] ?? 0));
       const season = hist.filter((h) => h.season_id === game.season_id).map((h) => Number(h[s.k] ?? 0));
-      if (all.length >= 20 && v > Math.max(...all)) out.push({ player: p.full_name, stat: s.label, val: v, kind: "career", prev: Math.max(...all) });
-      else if (season.length >= 4 && v > Math.max(...season)) out.push({ player: p.full_name, stat: s.label, val: v, kind: "season", prev: Math.max(...season) });
+      const cMax = all.length ? Math.max(...all) : Infinity, sMax = season.length ? Math.max(...season) : Infinity;
+      if (all.length >= 20 && v >= cMax) out.push({ player: p.full_name, stat: s.label, val: v, kind: "career", tie: v === cMax, prev: cMax });
+      else if (season.length >= 4 && v >= sMax) out.push({ player: p.full_name, stat: s.label, val: v, kind: "season", tie: v === sMax, prev: sMax });
     }
   }));
-  return out.sort((a, b) => (a.kind === b.kind ? b.val - a.val : a.kind === "career" ? -1 : 1));
+  return out.sort((a, b) => (a.kind === b.kind ? Number(a.tie) - Number(b.tie) || b.val - a.val : a.kind === "career" ? -1 : 1));
 }
 
 // ---------- Season record and streak after this game ----------

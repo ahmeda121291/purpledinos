@@ -265,11 +265,13 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
         {ms.length ? (
           <section style={{ paddingTop: 64 }} aria-labelledby="ms-h">
             <div className="k gold" style={{ marginBottom: 10 }}>Worth remembering</div>
-            <h2 id="ms-h" className="h2" style={{ fontSize: "clamp(30px,4vw,48px)" }}>New <span className="se" style={{ fontSize: "1.08em" }}>highs</span></h2>
+            <h2 id="ms-h" className="h2" style={{ fontSize: "clamp(30px,4vw,48px)" }}>Season and <span className="se" style={{ fontSize: "1.08em" }}>career highs</span></h2>
             <ul style={{ margin: "18px 0 0", padding: 0, listStyle: "none", display: "grid", gap: 10 }}>
               {ms.slice(0, 6).map((m) => (
                 <li key={`${m.player}-${m.stat}`} className="glass" style={{ padding: "14px 18px", borderRadius: 16, fontSize: 17 }}>
-                  <Link href={playerHref(m.player)} className="ul" style={{ color: "var(--ink)", fontWeight: 700 }}>{m.player}</Link>: {m.val} {m.stat}, {m.kind === "career" ? <b className="gold">his most in a Raptors regular-season game</b> : <b className="gold">a season high</b>} (previous best {m.prev}).
+                  <Link href={playerHref(m.player)} className="ul" style={{ color: "var(--ink)", fontWeight: 700 }}>{m.player}</Link>: {m.val} {m.stat}, {m.tie
+                    ? <b className="gold">{m.kind === "career" ? "tying his most in a Raptors regular-season game" : "tying his season high"}</b>
+                    : <>{m.kind === "career" ? <b className="gold">his most in a Raptors regular-season game</b> : <b className="gold">a season high</b>} (previous best {m.prev})</>}.
                 </li>
               ))}
             </ul>
