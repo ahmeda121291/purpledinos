@@ -6,6 +6,7 @@ import { getInjuries, getNextGame } from "./feeds";
 import { teamName } from "./teams";
 import { timeMachine, tracker, growth, trivia, triviaReveal } from "./social";
 import { pickCompany, headline as companyHeadline, LABEL as COMPANY_LABEL, shortLine, handlesFor } from "./company";
+import { tagShare } from "./slug";
 
 export const CARD_TYPES = ["gameday", "final", "gradesopen", "grades", "record", "onthisday", "report", "lineup", "legends", "timemachine", "tracker", "growth", "trivia", "reveal", "vibes", "company"] as const;
 export type CardType = (typeof CARD_TYPES)[number];
@@ -185,7 +186,7 @@ export async function getCard(type: CardType): Promise<Card> {
 
 export const shareUrl = (type: CardType) => `https://purpledinos.ca/c/${type}`;
 export const intentUrl = (type: CardType, caption: string) =>
-  `https://x.com/intent/post?text=${encodeURIComponent(caption + " via @PurpleDinosTO")}&url=${encodeURIComponent(shareUrl(type))}`;
+  `https://x.com/intent/post?text=${encodeURIComponent(caption + " via @PurpleDinosTO")}&url=${encodeURIComponent(tagShare(shareUrl(type), "x", `card-${type}`))}`;
 
 const GPA: Record<string, number> = { "A+": 4.3, A: 4, "B+": 3.3, B: 3, "C+": 2.3, C: 2, D: 1, F: 0 };
 const gpa = (g: string) => GPA[g] ?? 0;

@@ -2,6 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @next/next/no-img-element */
 import { useEffect, useRef, useState } from "react";
 import { track } from "./Analytics";
+import { tagShare } from "@/lib/slug";
 
 type S = { phase: "idle" | "sending" | "waiting" | "done" | "error"; msg?: string; app?: any; member?: any; handle?: string };
 
@@ -31,7 +32,7 @@ export default function WireApply() {
 
   const shown = s.app?.display_handle ?? s.handle;
   const onWire = s.member || ["community", "featured"].includes(s.app?.status);
-  const share = `https://x.com/intent/tweet?text=${encodeURIComponent(`I'm on the @PurpleDinosTO Wire 🦖`)}&url=${encodeURIComponent("https://purpledinos.ca/wire")}`;
+  const share = `https://x.com/intent/tweet?text=${encodeURIComponent(`I'm on the @PurpleDinosTO Wire 🦖`)}&url=${encodeURIComponent(tagShare("https://purpledinos.ca/wire", "x", "wire"))}`;
   return (
     <div className="glass" style={{ padding: "clamp(22px,3vw,32px)", borderRadius: 28 }}>
       {s.phase === "done" ? (

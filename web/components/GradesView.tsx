@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Header, Footer, X_URL } from "@/components/Chrome";
 import GradeBoard from "@/components/GradeBoard";
 import { teamName } from "@/lib/teams";
+import { tagShare } from "@/lib/slug";
 
 const day = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 
@@ -34,7 +35,7 @@ export default function GradesView({ g, history, latestId, jerseys = {}, clips =
           {day(game.game_date)} · {game.wl === "W" ? "Win" : "Loss"}. The <b style={{ color: "#B9A4F0" }}>Lab grade</b> is pure numbers, graded per minute so role players are judged on their role: production, shooting efficiency and a little plus-minus. Under 8 minutes is incomplete. The <b className="gold">Fan consensus</b> is every fan&apos;s grade averaged together. Grade every guy, then see where you and the numbers disagree.
         </p>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "20px 0 36px" }}>
-          {open ? <a className="btn btn-g" href="#board">Grade them, then share your card ↓</a> : <a className="btn btn-g" href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`}>Share on X</a>}
+          {open ? <a className="btn btn-g" href="#board">Grade them, then share your card ↓</a> : <a className="btn btn-g" href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(tagShare(shareUrl, "x", "grades"))}`}>Share on X</a>}
           <a className="btn btn-o" href={X_URL}>Follow @PurpleDinosTO</a>
         </div>
         <div className="glass" style={{ padding: "18px 22px", marginBottom: 28, display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", borderColor: open ? "rgba(217,184,120,.5)" : undefined }}>

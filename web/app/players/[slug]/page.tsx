@@ -12,6 +12,7 @@ import { playerClips } from "@/lib/clips";
 import { fmt } from "@/lib/data";
 import { getAllPlayers, getPlayerBySlug, getPlayerProfile } from "@/lib/players";
 import { teamName } from "@/lib/teams";
+import { tagShare } from "@/lib/slug";
 
 export const revalidate = 3600;
 export const dynamicParams = true;
@@ -45,7 +46,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ slug: s
   const po = seasons.filter((s: any) => s.season_type === "Playoffs");
   const topRanks = ranks.filter((r: any) => Number(r.rank) <= 25);
   const compare = `/stats-lab?tab=compare&players=${encodeURIComponent([p.full_name, "Vince Carter", "Kyle Lowry", "DeMar DeRozan"].filter((n, i, a) => a.indexOf(n) === i).slice(0, 4).join(","))}#explorer`;
-  const share = `https://x.com/intent/post?text=${encodeURIComponent(`${p.full_name} as a Raptor: ${p.ppg.toFixed(1)}/${p.rpg.toFixed(1)}/${p.apg.toFixed(1)} over ${p.gp} games. Full résumé via @PurpleDinosTO 🦖`)}&url=${encodeURIComponent(`https://purpledinos.ca/players/${slug}`)}`;
+  const share = `https://x.com/intent/post?text=${encodeURIComponent(`${p.full_name} as a Raptor: ${p.ppg.toFixed(1)}/${p.rpg.toFixed(1)}/${p.apg.toFixed(1)} over ${p.gp} games. Full résumé via @PurpleDinosTO 🦖`)}&url=${encodeURIComponent(tagShare(`https://purpledinos.ca/players/${slug}`, "x", "player"))}`;
   const jsonLd = { "@context": "https://schema.org", "@type": "ProfilePage", mainEntity: { "@type": "Person", name: p.full_name, affiliation: { "@type": "SportsTeam", name: "Toronto Raptors" } } };
 
   const stats: [string, string][] = career ? [

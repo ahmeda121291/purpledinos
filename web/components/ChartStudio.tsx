@@ -6,6 +6,7 @@ import { track } from "./Analytics";
 import Tip from "./Tip";
 import MetricSelect from "./MetricSelect";
 import { METRIC } from "@/lib/metrics";
+import { tagShare } from "@/lib/slug";
 
 type P = { get: (k: string, d: string) => string; set: (patch: Record<string, string | null>) => void };
 type Season = { season_id: string };
@@ -28,7 +29,7 @@ export function vizQuery(sp: URLSearchParams, kind: string) {
 export function ShareActions({ qs, label = "image", compact = false }: { qs: string; label?: string; compact?: boolean }) {
   const [copied, setCopied] = useState(false);
   const page = `https://purpledinos.ca/v?${qs}`;
-  const intent = `https://x.com/intent/post?text=${encodeURIComponent("Made this in the Purple Dinos Stats Lab 🦖 via @PurpleDinosTO")}&url=${encodeURIComponent(page)}`;
+  const intent = `https://x.com/intent/post?text=${encodeURIComponent("Made this in the Purple Dinos Stats Lab 🦖 via @PurpleDinosTO")}&url=${encodeURIComponent(tagShare(page, "x", "chart"))}`;
   return (
     <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
       <a className={compact ? "btn btn-o sm" : "btn btn-g"} href={`/api/viz?${qs}&dl=1`} download onClick={() => track("viz_download", { qs })}>⤓ Download {label}</a>

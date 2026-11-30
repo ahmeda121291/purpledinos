@@ -1,10 +1,12 @@
 "use client";
+import { tagShare } from "@/lib/slug";
 /* eslint-disable @next/next/no-img-element */
 import { useState } from "react";
 
 // One shareable card: on phones, "Share" opens the system sheet with the image attached
 // (tap X, post). Elsewhere: save the PNG, or open X with the text and link ready.
 export function ShareActions({ src, filename, text, url, compact = false }: { src: string; filename: string; text: string; url: string; compact?: boolean }) {
+  const campaign = filename.replace(/\.png$/, "");
   const [state, setState] = useState<"" | "busy" | "saved" | "copied">("");
   const share = async () => {
     setState("busy");
@@ -13,7 +15,7 @@ export function ShareActions({ src, filename, text, url, compact = false }: { sr
       const file = new File([blob], filename, { type: "image/png" });
       const nav: any = navigator;
       if (nav.canShare?.({ files: [file] })) {
-        await nav.share({ files: [file], text: `${text}\n\n${url} via @PurpleDinosTO` });
+        await nav.share({ files: [file], text: `${text}\n\n${tagShare(url, "native", campaign)} via @PurpleDinosTO` });
         setState("");
         return;
       }
@@ -33,7 +35,7 @@ export function ShareActions({ src, filename, text, url, compact = false }: { sr
     };
     if (blob) go(blob); else fetch(src).then((r) => r.blob()).then(go).catch(() => window.open(`${src}${src.includes("?") ? "&" : "?"}dl=1`, "_blank"));
   };
-  const intent = `https://x.com/intent/tweet?text=${encodeURIComponent(`${text} via @PurpleDinosTO`)}&url=${encodeURIComponent(url)}`;
+  const intent = `https://x.com/intent/tweet?text=${encodeURIComponent(`${text} via @PurpleDinosTO`)}&url=${encodeURIComponent(tagShare(url, "x", campaign))}`;
   const btn = (primary: boolean): React.CSSProperties => ({
     display: "inline-flex", alignItems: "center", gap: 8, minHeight: compact ? 40 : 46, padding: compact ? "0 16px" : "0 20px", borderRadius: 999, cursor: "pointer",
     font: `700 ${compact ? 14 : 15}px inherit`, fontFamily: "inherit", textDecoration: "none",

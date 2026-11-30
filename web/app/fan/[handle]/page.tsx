@@ -6,7 +6,7 @@ import { CopyLink } from "@/components/FanBits";
 import EmailSignup from "@/components/EmailSignup";
 import { db } from "@/lib/supabase";
 import { archetypeById, compById, METERS, askIntent, type FanResult } from "@/lib/fanData";
-import { SITE } from "@/lib/slug";
+import { SITE, tagShare } from "@/lib/slug";
 
 export const revalidate = 120;
 
@@ -118,7 +118,7 @@ export default async function FanResultPage({ params }: { params: Promise<{ hand
           {r.trait ? <div className="se" style={{ fontSize: "clamp(26px,3vw,38px)", marginTop: 10 }}>{r.trait}</div> : null}
           <p style={{ margin: "26px 0 0", maxWidth: "24em", fontWeight: 700, fontSize: "clamp(24px,3vw,38px)", lineHeight: 1.15, letterSpacing: "-.02em" }}>{r.headline}</p>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 32 }}>
-            <a className="btn btn-g" href={`https://x.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(url)}`}>Share on X</a>
+            <a className="btn btn-g" href={`https://x.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(tagShare(url, "x", "fan"))}`}>Share on X</a>
             <CopyLink url={url} />
             <a className="btn btn-o" href={askIntent()}>Diagnose yourself</a>
           </div>

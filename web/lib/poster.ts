@@ -25,11 +25,12 @@ type Candidate = { type: CardType; key: string; check?: (card: any) => string | 
 
 // X charges $0.20 for a post with a link (vs $0.015), so only one link reply a day,
 // on the post most likely to get clicks. Every card already shows purpledinos.ca.
-const LINK_PRIORITY: Partial<Record<CardType, number>> = { gameday: 1, gradesopen: 1, growth: 2, tracker: 2, record: 3, reveal: 4 };
+const LINK_PRIORITY: Partial<Record<CardType, number>> = { gameday: 1, gradesopen: 1, grades: 1, growth: 2, tracker: 2, record: 3, reveal: 4 };
 function linkReply(type: CardType, card: any): string | null {
   switch (type) {
     case "gameday": return card.data?.preview ? `The full preview: the one number, the Lab's three calls, and 30 years of history 👇\n${utm(`/preview/${card.data.preview.date}`, "preview")}` : null;
     case "gradesopen": return `Grade every Raptor here. Results drop tomorrow at noon 👇\n${utm("/grades", "gradesopen")}`;
+    case "grades": return card.data?.game?.game_id ? `Grade them yourself and get your own report card 👇\n${utm(`/grades/${card.data.game.game_id}`, "grades")}` : null;
     case "record": return `${card.data.lead.full_name}'s full Raptors résumé 👇\n${utm(playerHref(card.data.lead.full_name), "record")}`;
     case "tracker": return `Every Raptors season ranked, any stat 👇\n${utm("/stats-lab?tab=best", "tracker")}`;
     case "growth": return `Chart any Raptor's career, any stat 👇\n${utm("/stats-lab?tab=progress", "growth")}`;
@@ -175,7 +176,7 @@ export async function runPoster(db: any, origin: string) {
   const linkFree = !tight && !(await linkUsedToday(db, t.date));
   // On game days the one link is saved for Grades Are Open; other days the first eligible post gets it.
   const gameWindow = gameToday || Boolean(fin) || cands.some((c) => c.type === "gradesopen");
-  const allowLink = (type: CardType) => type === "gameday" ? !tight : linkFree && Boolean(LINK_PRIORITY[type]) && (type === "gradesopen" || !gameWindow);
+  const allowLink = (type: CardType) => type === "gameday" ? !tight : linkFree && Boolean(LINK_PRIORITY[type]) && (type === "gradesopen" || type === "grades" || !gameWindow);
 
   // Spacing (lib/cadence): 90+ minutes between our posts and a daily cap. The Final is news and
   // skips the line; Grades Are Open only needs 45 minutes of air after whatever went before.
