@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Countdown from "./Countdown";
 import { track } from "./Analytics";
+import { SHOW_COUNTS_FROM } from "@/lib/counts";
 
 export type Screen =
   | { kind: "next"; oppName: string; isHome: boolean; tipISO: string; when: string; venue?: string | null; tv?: string | null; one?: { big: string; label: string } | null; calls?: string[]; previewHref?: string | null; injuries?: { name: string; status: string }[] }
@@ -265,7 +266,7 @@ function GradeScreen({ s }: { s: Extract<Screen, { kind: "grades" }> }) {
         <Kicker>Final · {s.date}</Kicker>
         <Big>{s.wl === "W" ? "W" : "L"} <span className="mono" style={{ fontWeight: 500 }}>{s.tor}–{s.opp}</span></Big>
         <p className="se" style={{ margin: "8px 0 0", fontSize: "clamp(26px,3.4vw,38px)", color: GOLD }}>{s.isHome ? "vs" : "at"} the {s.oppName}</p>
-        <p className="soft" style={{ margin: "14px 0 0", fontSize: 15 }}>{s.voters ? `${s.voters} ${s.voters === 1 ? "fan has" : "fans have"} graded this one.` : "Be the first to grade this one."} The Lab grades every player per minute played.</p>
+        <p className="soft" style={{ margin: "14px 0 0", fontSize: 15 }}>{s.voters >= SHOW_COUNTS_FROM ? `${s.voters} fans have graded this one. ` : ""}The Lab grades every player per minute played. What do you give them?</p>
       </div>
       <div style={{ minWidth: 0 }}>
         {s.top && s.open ? (
@@ -314,7 +315,7 @@ function RaptordleScreen({ s, active }: { s: Extract<Screen, { kind: "raptordle"
     await fetch("/api/raptordle/guess", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ player_id: id }) }).catch(() => {});
     window.location.href = "/raptordle";
   }
-  const pct = s.played >= 5 ? Math.round((100 * s.solved) / s.played) : null;
+  const pct = s.played >= SHOW_COUNTS_FROM ? Math.round((100 * s.solved) / s.played) : null;
   const started = mine && (mine.rows?.length || mine.done);
   const demo = [["m", "c", "m", "m", "c", "m"], ["c", "e", "m", "c", "e", "m"], ["e", "e", "c", "e", "e", "c"], ["e", "e", "e", "e", "e", "e"]];
   return (
@@ -322,7 +323,7 @@ function RaptordleScreen({ s, active }: { s: Extract<Screen, { kind: "raptordle"
       <div style={{ minWidth: 0 }}>
         <Kicker>The daily game · new Raptor at midnight</Kicker>
         <Big>Raptordle <span className="mono" style={{ fontWeight: 500, color: GOLD }}>#{s.no}</span></Big>
-        <p className="soft" style={{ margin: "14px 0 0", fontSize: 16, maxWidth: "28em" }}>Guess the mystery Raptor from his numbers in Toronto. Eight tries. Every Raptor since 1995.</p>
+        <p className="soft" style={{ margin: "14px 0 0", fontSize: 16, maxWidth: "28em" }}>Guess the mystery Raptor from his numbers in Toronto. Eight tries, about two minutes. Every Raptor since 1995.</p>
         {pct !== null ? <p className="mono" style={{ margin: "12px 0 0", fontSize: 13.5, color: GOLD }}>{s.played} played today · {pct}% got him</p> : null}
         {mine?.done ? (
           <Ctas><Link className="btn btn-g sm" href="/raptordle">{mine.solved ? `You got him in ${mine.rows.length}. See the board →` : "See today's answer →"}</Link></Ctas>

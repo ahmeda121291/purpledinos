@@ -3,12 +3,13 @@
 // Every job that posts (poster, 6ix Pack, Fan Diagnosis promos, reposts) asks here first,
 // so two jobs can never land on top of each other.
 //
-//  - Originals: at least 90 minutes apart, at most 5 a day (6 on game days).
+//  - Originals: at least 90 minutes apart, at most 3 a day (5 on game days).
 //    The Final skips the queue (it's news); Grades Are Open needs 45 minutes after anything.
-//  - Reposts: at most 4 a day across writers and highlights, 45+ minutes apart,
+//  - Reposts: at most 2 a day across writers and highlights, 45+ minutes apart,
 //    and never within 30 minutes of one of our own posts.
 const TZ = "America/Toronto";
-export const RULES = { gapMin: 90, capDay: 5, capGameDay: 8, repostCap: 4, repostGap: 45, repostAfterOurs: 30 };
+// Dec 2026 cadence (approved by Ahmed): ~3 originals on a normal day, 5 on game days, 2 reposts.
+export const RULES = { gapMin: 90, capDay: 3, capGameDay: 5, repostCap: 2, repostGap: 45, repostAfterOurs: 30 };
 
 export const etNow = () => {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", weekday: "short", hourCycle: "h23" }).formatToParts(new Date()).map((x) => [x.type, x.value]));

@@ -20,6 +20,7 @@ import { getTeamPulse, ordinal } from "@/lib/teamPulse";
 import { todayStats } from "@/lib/raptordle";
 import { vibeDelta } from "@/lib/vibeDelta";
 import Tip from "@/components/Tip";
+import { SHOW_COUNTS_FROM } from "@/lib/counts";
 
 export const revalidate = 120;
 
@@ -72,9 +73,10 @@ export default async function Home() {
   if (pulse?.tor) S.pulse = { kind: "pulse", record: `${pulse.tor.wins}–${pulse.tor.losses}`, seed: pulse.tor.seed ?? null, power: pulse.tor.powerRank ?? null, diff: Number(pulse.tor.diff), l10: `${pulse.tor.l10.w}–${pulse.tor.l10.l}`, margins: (pulse.series as any[]).slice(-10).map((g) => ({ m: g.margin, opp: g.opp })) };
   if (watch.length) S.record = { kind: "record", items: (watch as any[]).slice(0, 4).map((w) => ({ name: w.full_name, gap: Number(w.gap), category: w.category, next: w.next_name, rank: Number(w.rank_now) - 1, href: playerHref(w.full_name) })) };
   const ORDER: Record<string, Screen["kind"][]> = {
-    live: ["live", "vibe", "raptordle", "pulse", "record"],
-    gameday: ["next", "raptordle", "vibe", "grades", "pulse", "record"],
-    postgame: ["grades", "raptordle", "vibe", "pulse", "next", "record"],
+    // Raptordle is the front door: first screen at every moment except a live game.
+    live: ["live", "raptordle", "vibe", "pulse", "record"],
+    gameday: ["raptordle", "next", "vibe", "grades", "pulse", "record"],
+    postgame: ["raptordle", "grades", "vibe", "pulse", "next", "record"],
     offday: ["raptordle", "vibe", "next", "pulse", "grades", "record"],
   };
   const screens = ORDER[moment].map((k) => S[k]).filter(Boolean) as Screen[];
@@ -85,7 +87,7 @@ export default async function Home() {
   if (next) ticker.push(`Next: ${next.isHome ? "vs" : "at"} ${next.opponent} · ${dayLabel(next.tipISO)} ${timeLabel(next.tipISO)}`);
   if (pulse?.tor) ticker.push(`Power rank #${pulse.tor.powerRank} · ${pulse.tor.wins}-${pulse.tor.losses}`);
   if (v) ticker.push(`Vibe check ${v.score}/100 · ${v.label}`);
-  if (rd && rd.played >= 5) ticker.push(`Raptordle #${rd.no} · ${Math.round((100 * rd.solved) / rd.played)}% solved`);
+  if (rd && rd.played >= SHOW_COUNTS_FROM) ticker.push(`Raptordle #${rd.no} · ${Math.round((100 * rd.solved) / rd.played)}% solved`);
   for (const w of (watch as any[]).slice(0, 4)) ticker.push(`Record watch: ${w.full_name} ${fmt.int(w.gap)} ${w.category} from #${Number(w.rank_now) - 1}`);
 
   const reelFresh = reel.game && Date.now() - Date.parse(`${reel.game.game_date}T23:00:00-05:00`) < 4 * 86400000;
@@ -132,7 +134,7 @@ export default async function Home() {
               {r.fan ? <GradeBadge g={r.fan} kind="fan" size={38} /> : null}
             </div>
           ))}
-          <Link className="btn btn-g sm" href={`/grades/${grades.game.game_id}`} style={{ alignSelf: "flex-start", marginTop: "auto" }}>{grades.voters > 1 ? `Join ${grades.voters} fans grading →` : "Grade every Raptor →"}</Link>
+          <Link className="btn btn-g sm" href={`/grades/${grades.game.game_id}`} style={{ alignSelf: "flex-start", marginTop: "auto" }}>{grades.voters >= SHOW_COUNTS_FROM ? `Join ${grades.voters} fans grading →` : "Grade every Raptor →"}</Link>
         </article>
       ) : null}
     </div>
@@ -160,7 +162,7 @@ export default async function Home() {
           {rd ? (
             <Link href="/raptordle" className="glass lift" style={{ display: "flex", alignItems: "center", gap: 16, padding: "18px 22px", color: "var(--ink)", textDecoration: "none", borderRadius: 22 }}>
               <span className="mono" style={{ fontSize: 30, color: "#3E9B5C" }}>#{rd.no}</span>
-              <span><span className="k gold" style={{ fontSize: 10.5 }}>Today&apos;s Raptordle</span><span style={{ display: "block", fontWeight: 700 }}>{rd.played >= 5 ? `${rd.played} played · ${Math.round((100 * rd.solved) / rd.played)}% got him` : "Guess the mystery Raptor"}</span></span>
+              <span><span className="k gold" style={{ fontSize: 10.5 }}>Today&apos;s Raptordle</span><span style={{ display: "block", fontWeight: 700 }}>{rd.played >= SHOW_COUNTS_FROM ? `${rd.played} played · ${Math.round((100 * rd.solved) / rd.played)}% got him` : "Guess the mystery Raptor"}</span></span>
             </Link>
           ) : null}
           {v ? (
@@ -289,7 +291,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <Footer />
+      <Footer email={false} />
     </div>
   );
 }

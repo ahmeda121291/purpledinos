@@ -2,6 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { track } from "./Analytics";
+import { SHOW_BOARD_FROM } from "@/lib/counts";
 
 type Cell = { v: string; hit: "exact" | "close" | "miss"; dir: "up" | "down" | null };
 type Row = { player_id: number; name: string; cells: Cell[]; correct: boolean };
@@ -86,7 +87,7 @@ export default function Raptordle({ authOn }: { authOn: boolean }) {
 
   async function share() {
     if (!st?.share) return;
-    const text = `${st.share}\n${SITE}?utm_source=share&utm_medium=raptordle&utm_campaign=grid`;
+    const text = `${st.share}\npurpledinos.ca/r`;
     track("raptordle_share", { solved: st.solved });
     try {
       if ((navigator as any).share && /Mobi|Android|iPhone/i.test(navigator.userAgent)) { await (navigator as any).share({ text }); return; }
@@ -189,7 +190,7 @@ export default function Raptordle({ authOn }: { authOn: boolean }) {
           </div>
         </div>
         <p className="muted" style={{ margin: "0 0 12px", fontSize: 13 }}>Solve in 1 = 8 points, down to 1 point in 8. Ties go to fewer average guesses.</p>
-        {board && board[tab].length ? (
+        {board && board[tab].length >= SHOW_BOARD_FROM ? (
           <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
             {board[tab].map((r) => (
               <li key={`${r.rank}-${r.name}`} style={{ display: "grid", gridTemplateColumns: "34px 1fr auto", alignItems: "center", gap: 10, padding: "9px 12px", borderRadius: 14, background: r.me ? "rgba(107,63,212,.28)" : "rgba(243,238,230,.03)" }}>
@@ -199,7 +200,7 @@ export default function Raptordle({ authOn }: { authOn: boolean }) {
               </li>
             ))}
           </ol>
-        ) : <p className="soft" style={{ margin: 0 }}>{tab === "week" ? "Nobody on the board yet this week. Solve today's and sign in to take the top spot." : "The season board starts with Raptordle #1."}</p>}
+        ) : <p className="soft" style={{ margin: 0 }}>{tab === "week" ? "The board goes up once five players are on it. Solve today's and sign in to be one of them." : "The season board goes up once five players are on it."}</p>}
         {board?.me && (board.me.week_rank || board.me.season_rank) ? <p className="soft" style={{ margin: "12px 0 0", fontSize: 14 }}>You: #{board.me.week_rank ?? "–"} this week ({board.me.week_points ?? 0} pts) · #{board.me.season_rank ?? "–"} this season ({board.me.season_points ?? 0} pts)</p> : null}
       </section>
     </div>

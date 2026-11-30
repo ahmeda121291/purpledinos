@@ -5,12 +5,13 @@ import { Header, Footer } from "@/components/Chrome";
 import PlayerIndex from "@/components/PlayerIndex";
 import Jersey from "@/components/Jersey";
 import { getAllPlayers } from "@/lib/players";
+import { sharePreview } from "@/lib/seo";
 
 export const revalidate = 3600;
 export const metadata: Metadata = {
   title: "Every Toronto Raptor since 1995 · Players · Purple Dinos",
   description: "Stats, franchise ranks, best games and season-by-season numbers for every Toronto Raptor since 1995.",
-  alternates: { canonical: "/players" },
+  alternates: { canonical: "/players" }, ...sharePreview("Every Toronto Raptor since 1995", "Stats, franchise ranks and best games for all 312 Raptors since 1995. Find anyone.", "/opengraph-image"),
 };
 
 const years = (p: any) => {

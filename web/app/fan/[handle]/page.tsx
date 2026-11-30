@@ -5,7 +5,7 @@ import { Header, Footer } from "@/components/Chrome";
 import { CopyLink } from "@/components/FanBits";
 import EmailSignup from "@/components/EmailSignup";
 import { db } from "@/lib/supabase";
-import { archetypeById, compById, METERS, askIntent, type FanResult } from "@/lib/fanData";
+import { archetypeById, compById, METERS, askIntent, roastIntent, type FanResult } from "@/lib/fanData";
 import { SITE, tagShare } from "@/lib/slug";
 
 export const revalidate = 120;
@@ -122,6 +122,9 @@ export default async function FanResultPage({ params }: { params: Promise<{ hand
             <CopyLink url={url} />
             <a className="btn btn-o" href={askIntent()}>Diagnose yourself</a>
           </div>
+          {r.tone !== "roast" ? (
+            <p className="muted" style={{ marginTop: 16, fontSize: 14 }}>Want it spicier? <a href={roastIntent()}>Ask the Lab to roast you</a> instead.</p>
+          ) : null}
         </section>
 
         <section className="sec" style={{ paddingTop: 72, position: "relative" }}>
@@ -169,14 +172,58 @@ export default async function FanResultPage({ params }: { params: Promise<{ hand
             <span className="se" style={{ fontSize: 64, lineHeight: 0.8 }}>Rx</span>
             <p style={{ margin: 0, fontSize: "clamp(19px,2vw,24px)", fontWeight: 600, flex: "1 1 300px" }}>{r.prescription}</p>
           </article>
+
+          {r.superpower || r.signature || r.game_night || r.stats ? (
+            <div style={{ display: "grid", gap: 24, marginTop: 24, gridTemplateColumns: "repeat(auto-fit,minmax(min(300px,100%),1fr))" }}>
+              {r.superpower ? (
+                <article className="glass" style={{ padding: 26 }}>
+                  <div className="k gold" style={{ marginBottom: 8 }}>Superpower</div>
+                  <p style={{ margin: 0, fontSize: 19, fontWeight: 600 }}>{r.superpower}</p>
+                </article>
+              ) : null}
+              {r.signature ? (
+                <article className="glass" style={{ padding: 26 }}>
+                  <div className="k gold" style={{ marginBottom: 8 }}>Signature move</div>
+                  <p style={{ margin: 0, fontSize: 19, fontWeight: 600 }}>{r.signature}</p>
+                </article>
+              ) : null}
+              {r.game_night ? (
+                <article className="glass" style={{ padding: 26 }}>
+                  <div className="k gold" style={{ marginBottom: 8 }}>On game night</div>
+                  <p style={{ margin: 0, fontSize: 17 }} className="soft">{r.game_night}</p>
+                </article>
+              ) : null}
+              {r.stats ? (
+                <article className="glass" style={{ padding: 26, display: "flex", gap: 18, flexWrap: "wrap" }}>
+                  {[["Posts a week", String(r.stats.per_week)], ["On game nights", `${r.stats.game_night_pct}%`], ["After midnight", `${r.stats.late_night_pct}%`]].map(([k, v]) => (
+                    <div key={k} style={{ flex: "1 1 90px" }}>
+                      <div className="mono" style={{ fontSize: 30, color: a.color }}>{v}</div>
+                      <div className="k muted">{k}</div>
+                    </div>
+                  ))}
+                  {r.stats.top_players.length ? <div className="soft" style={{ flexBasis: "100%", fontSize: 15 }}>Talks about most: {r.stats.top_players.join(", ")}</div> : null}
+                </article>
+              ) : null}
+            </div>
+          ) : null}
         </section>
 
         <section className="sec" style={{ paddingTop: 72 }}>
-          <div className="k gold" style={{ marginBottom: 14 }}>The share card</div>
-          <img src={`/api/fan/card/${handle}?v=${row.id}`} alt={`Fan Diagnosis card for @${shown}: ${a.name}. ${r.headline}`} width={1200} height={675} style={{ width: "100%", maxWidth: 900, height: "auto", borderRadius: 20, border: "1px solid rgba(243,238,230,.14)" }} />
+          <div className="k gold" style={{ marginBottom: 14 }}>The share cards</div>
+          <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "flex-start" }}>
+            {([["wide", "For X and links", 1200, 675, 560], ["square", "For feeds", 1080, 1080, 300], ["story", "For stories", 1080, 1920, 200]] as const).map(([f, label, w, h, show]) => (
+              <figure key={f} style={{ margin: 0, display: "flex", flexDirection: "column", gap: 10, flex: `0 1 ${show}px`, minWidth: 0 }}>
+                <img src={`/api/fan/card/${handle}?v=${row.id}&f=${f}`} alt={`Fan Diagnosis card for @${shown}, ${f} size`} width={w} height={h} loading="lazy" style={{ width: "100%", height: "auto", borderRadius: 16, border: "1px solid rgba(243,238,230,.14)" }} />
+                <figcaption style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
+                  <span className="k muted">{label}</span>
+                  <a className="btn btn-o sm" href={`/api/fan/card/${handle}?v=${row.id}&f=${f}&dl=1`} download>Download</a>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
         </section>
 
-        {twins?.length ? (
+        {(twins?.length ?? 0) >= 3 ? (
           <section className="sec" style={{ paddingTop: 72 }}>
             <div className="k gold" style={{ marginBottom: 14 }}>Also diagnosed {a.name}</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
@@ -195,7 +242,7 @@ export default async function FanResultPage({ params }: { params: Promise<{ hand
         </section>
 
         <p className="muted" style={{ marginTop: 40, fontSize: 14, maxWidth: "48em" }}>
-          Diagnosed from {r.evidence.posts} public Raptors post{r.evidence.posts === 1 ? "" : "s"} from the last {r.evidence.days} days, written by the Purple Dinos Lab. It&apos;s a bit. Want it gone? Tweet &quot;@PurpleDinosTO delete my diagnosis&quot; and it disappears, card and reply included.
+          Diagnosed from {r.evidence.posts} public Raptors post{r.evidence.posts === 1 ? "" : "s"} from the last {r.evidence.days} days, written by the Purple Dinos Lab, because you asked. Want it gone? Tweet &quot;@PurpleDinosTO delete my diagnosis&quot; and it disappears, card and reply included.
         </p>
       </main>
       <Footer />

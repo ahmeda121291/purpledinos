@@ -3,12 +3,13 @@ import type { Metadata } from "next";
 import { Header, Footer } from "@/components/Chrome";
 import AskBox from "@/components/AskBox";
 import { db } from "@/lib/supabase";
+import { sharePreview } from "@/lib/seo";
 
 export const revalidate = 300;
 export const metadata: Metadata = {
   title: "Ask the Lab · Raptors stats answered · Purple Dinos",
   description: "Ask any Toronto Raptors stats question. The Lab answers from every Raptors box score since 1995-96, with every number checked.",
-  alternates: { canonical: "/ask" },
+  alternates: { canonical: "/ask" }, ...sharePreview("Ask the Lab any Raptors stat question", "Plain English in, an answer from every Raptors box score since 1995 out, with a card to share.", "/opengraph-image"),
 };
 
 export default async function AskPage() {

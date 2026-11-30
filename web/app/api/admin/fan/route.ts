@@ -9,8 +9,7 @@ import { discoverHandles } from "@/lib/company";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-// ?seed=a,b,c   diagnose these accounts now (seeds: promoted one a day once fan_seed_drip is on)
-// ?run=handle   re-run one account          ?hide=handle   remove a diagnosis and its posts
+// ?run=handle   re-run one account that asked for a diagnosis (&tone=roast for the roast version)          ?hide=handle   remove a diagnosis and its posts
 // ?classify=text  test the mention parser
 export async function GET(req: Request) {
   const db = admin();
@@ -39,12 +38,12 @@ export async function GET(req: Request) {
     return Response.json({ ok: true, confirmed: data });
   }
   if (q.get("classify")) return Response.json({ kind: classify(q.get("classify")!) });
-  const t0 = Date.now();
-  for (const h of (q.get("seed") ?? "").split(",").map((s) => s.trim()).filter(Boolean)) {
-    if (Date.now() - t0 > 230000) { out.push(`stopped before @${h}: time`); break; }
-    out.push(await adminDiagnose(db, h, "seed"));
+  // Only people who asked (a mention on record) can be re-run. No one is diagnosed uninvited.
+  if (q.get("run")) {
+    const h = q.get("run")!.replace(/^@/, "").toLowerCase();
+    const { count } = await db.from("fan_diagnoses").select("id", { count: "exact", head: true }).eq("handle", h).eq("source", "mention");
+    out.push(count ? await adminDiagnose(db, h, "admin", q.get("tone") === "roast" ? "roast" : "cool") : `@${h}: never asked, not diagnosed`);
   }
-  if (q.get("run")) out.push(await adminDiagnose(db, q.get("run")!, "admin"));
   if (q.get("hide")) { await forget(db, q.get("hide")!.replace(/^@/, "").toLowerCase()); out.push(`hid @${q.get("hide")}`); }
   revalidatePath("/fan");
   return Response.json({ ok: true, out });

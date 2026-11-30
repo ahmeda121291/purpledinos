@@ -160,27 +160,28 @@ function Sheet({ status, streak, active, onClose, onSearch }: { status: any; str
   useEffect(() => { box.current?.querySelector<HTMLElement>("a,button")?.focus(); }, []);
   const v = status?.vibe, rd = status?.raptordle, nx = status?.next, last = status?.last;
   const nextLine = nx ? `${nx.home ? "vs" : "at"} ${nx.opp} · ${new Date(nx.tipISO).toLocaleString("en-CA", { timeZone: "America/Toronto", weekday: "short", hour: "numeric", minute: "2-digit" })}` : null;
+  // The daily habits first, the numbers next, everything else in one group.
   const groups: { title: string; items: { href: string; label: string; sub: string; big?: string; tone?: string; key?: Active }[] }[] = [
-    { title: "Play", items: [
+    { title: "Every day", items: [
       { href: "/raptordle", key: "raptordle", label: "Raptordle", sub: rd ? (rd.pct != null ? `#${rd.no} · ${rd.pct}% solved today` : `#${rd.no} is live`) : "The daily game", big: streak.n ? `🔥${streak.n}` : rd ? `#${rd.no}` : undefined, tone: "#3E9B5C" },
-      { href: "/play", key: "play", label: "Lab vs You", sub: "Beat the Lab's three calls" },
+      { href: last ? `/grades/${last.id}` : "/grades", key: "grades", label: "Grades", sub: last ? `${last.line} · grade them` : "Jurassic Park Grades", tone: "#B9A4F0" },
       { href: "/fan", key: "fan", label: "Fan Diagnosis", sub: "What kind of fan are you?" },
-      { href: "/ask", key: "ask", label: "Ask the Lab", sub: "Any Raptors stat question" },
     ] },
     { title: "Numbers", items: [
-      { href: last ? `/grades/${last.id}` : "/grades", key: "grades", label: "Grades", sub: last ? `${last.line} · grade them` : "Jurassic Park Grades", tone: "#B9A4F0" },
       { href: "/stats-lab", key: "lab", label: "Stats Lab", sub: "Team Pulse, explorer, Chart Studio" },
       { href: "/schedule", key: "schedule", label: "Schedule", sub: nextLine ?? "The season" , tone: "var(--gold)" },
       { href: "/players", key: "players", label: "Players", sub: "Every Raptor since 1995" },
       { href: "/preview", label: "Previews", sub: "The one number and the Lab's calls" },
       { href: "/#archives", label: "Archives", sub: "On this day, record book" },
     ] },
-    { title: "Community", items: [
+    { title: "More from the Lab", items: [
       { href: "/feed", key: "feed", label: "The Feed", sub: v ? `Vibe ${v.score}/100 · ${v.label} ${v.emoji ?? ""}` : "Raptors Twitter, live", big: v ? String(v.score) : undefined, tone: "var(--gold)" },
+      { href: "/play", key: "play", label: "Lab vs You", sub: "Beat the Lab's three calls" },
+      { href: "/ask", key: "ask", label: "Ask the Lab", sub: "Any Raptors stat question" },
       { href: "/pack", key: "pack", label: "6ix Pack", sub: "Six free cards, fresh daily" },
       { href: "/pods", key: "pods", label: "Pods", sub: "Raptors podcasts" },
       { href: "/wire", key: "wire", label: "Get on the Wire", sub: "Get featured" },
-      { href: "/email", key: "email", label: "Weekly email", sub: "Grades link + Monday recap" },
+      { href: "/email", key: "email", label: "Email", sub: "Grades link + Monday recap" },
     ] },
   ];
   return (

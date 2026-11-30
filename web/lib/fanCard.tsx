@@ -59,6 +59,12 @@ export function FanCard({ r, handle, name, avatar }: { r: FanResult; handle: str
           <div style={{ display: "flex", marginTop: 20, fontSize: r.headline.length > 70 ? 28 : 32, fontWeight: 600, lineHeight: 1.2, letterSpacing: -0.5, color: INK }}>
             {r.headline}
           </div>
+          {r.superpower ? (
+            <div style={{ display: "flex", flexDirection: "column", marginTop: 16 }}>
+              <K size={13} color={MUTED}>Superpower</K>
+              <span style={{ fontSize: 21, color: SOFT, lineHeight: 1.25, marginTop: 4 }}>{r.superpower}</span>
+            </div>
+          ) : null}
         </div>
         <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 16, padding: "22px 26px", borderRadius: 26, border: "1.5px solid rgba(217,184,120,.4)", background: "rgba(20,17,28,.78)" }}>
           <div style={{ display: "flex", flexDirection: "column" }}>
@@ -80,6 +86,94 @@ export function FanCard({ r, handle, name, avatar }: { r: FanResult; handle: str
       <div style={{ display: "flex", justifyContent: "space-between", marginTop: 22, fontFamily: MONO, fontSize: 17, letterSpacing: 1.5, color: SOFT }}>
         <span>GET YOURS → TAG @PURPLEDINOSTO &quot;DIAGNOSE ME&quot;</span>
         <span style={{ color: MUTED }}>{r.evidence.posts} RAPTORS POST{r.evidence.posts === 1 ? "" : "S"} READ</span>
+      </div>
+    </Frame>
+  );
+}
+
+// Card sizes: wide 1200x675 (X, link previews), square 1080x1080 (feeds), story 1080x1920 (IG/X stories).
+export const FAN_FORMATS = { wide: { w: 1200, h: 675 }, square: { w: 1080, h: 1080 }, story: { w: 1080, h: 1920 } } as const;
+export type FanFormat = keyof typeof FAN_FORMATS;
+
+const Stat = ({ k, v, color }: { k: string; v: string; color: string }) => (
+  <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: "16px 18px", borderRadius: 18, border: "1px solid rgba(243,238,230,.14)", background: "rgba(20,17,28,.7)" }}>
+    <span style={{ fontFamily: MONO, fontSize: 46, color }}>{v}</span>
+    <K size={13} color={MUTED}>{k}</K>
+  </div>
+);
+
+// The tall layouts (square and story) carry more of the result: superpower, signature, vitals, stats.
+export function FanCardTall({ r, handle, name, avatar, format }: { r: FanResult; handle: string; name?: string | null; avatar: string | null; format: "square" | "story" }) {
+  const a = archetypeById(r.archetype);
+  const c = compById(r.comp.id);
+  const story = format === "story";
+  const { w, h } = FAN_FORMATS[format];
+  const s = story ? 1.4 : 1;
+  const nameSize = Math.round((a.name.length > 18 ? 64 : 78) * s);
+  return (
+    <Frame label="Fan Diagnosis" w={w} h={h}>
+      <div style={{ display: "flex", flexDirection: "column", gap: story ? 46 : 22 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+          {avatar
+            ? <img src={avatar} width={Math.round(84 * s)} height={Math.round(84 * s)} style={{ borderRadius: 999, border: `3px solid ${a.color}` }} alt="" />
+            : <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 84, height: 84, borderRadius: 42, border: `3px solid ${a.color}`, fontSize: 38, fontWeight: 800 }}>{handle.slice(0, 1).toUpperCase()}</div>}
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <span style={{ fontFamily: MONO, fontSize: Math.round(28 * s), color: GOLD }}>@{handle}</span>
+            {name ? <span style={{ fontSize: Math.round(22 * s), color: SOFT, maxWidth: 700, overflow: "hidden", whiteSpace: "nowrap" }}>{name}</span> : null}
+          </div>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <K size={Math.round(17 * s)} color={MUTED}>The Lab&apos;s diagnosis</K>
+          <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 8, fontSize: nameSize, fontWeight: 800, letterSpacing: -3, lineHeight: 1, color: a.color }}>
+            <span>{a.name}</span><span style={{ fontSize: Math.round(nameSize * 0.8) }}>{a.emoji}</span>
+          </div>
+          {r.trait ? <div style={{ display: "flex", marginTop: 8 }}><Serif size={Math.round(34 * s)}>{r.trait}</Serif></div> : null}
+          <div style={{ display: "flex", marginTop: 18, fontSize: Math.round((r.headline.length > 70 ? 32 : 38) * s), fontWeight: 600, lineHeight: 1.2, letterSpacing: -0.5 }}>{r.headline}</div>
+        </div>
+        {r.superpower || r.signature ? (
+          <div style={{ display: "flex", flexDirection: story ? "column" : "row", gap: 16 }}>
+            {r.superpower ? (
+              <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: "18px 22px", borderRadius: 22, border: `1.5px solid ${a.color}66`, background: "rgba(20,17,28,.78)" }}>
+                <K size={14}>Superpower</K>
+                <span style={{ fontSize: Math.round(24 * s), lineHeight: 1.3, marginTop: 6 }}>{r.superpower}</span>
+              </div>
+            ) : null}
+            {r.signature ? (
+              <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: "18px 22px", borderRadius: 22, border: "1.5px solid rgba(217,184,120,.4)", background: "rgba(20,17,28,.78)" }}>
+                <K size={14}>Signature move</K>
+                <span style={{ fontSize: Math.round(24 * s), lineHeight: 1.3, marginTop: 6 }}>{r.signature}</span>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+        <div style={{ display: "flex", gap: 16 }}>
+          <div style={{ display: "flex", flexDirection: "column", flex: 1.2, padding: "18px 22px", borderRadius: 22, border: "1.5px solid rgba(217,184,120,.4)", background: "rgba(20,17,28,.78)" }}>
+            <K size={14}>Raptors comp</K>
+            <span style={{ fontSize: Math.round(36 * s), fontWeight: 800, letterSpacing: -1, marginTop: 4 }}>{c.name}</span>
+            <span style={{ fontSize: Math.round(19 * s), color: SOFT, lineHeight: 1.3, marginTop: 4 }}>{r.comp.line}</span>
+            {r.their_guy ? <span style={{ fontSize: Math.round(19 * s), marginTop: 12 }}>{`Their guy: ${r.their_guy.name}`}</span> : null}
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 12, padding: "18px 22px", borderRadius: 22, border: "1px solid rgba(243,238,230,.14)", background: "rgba(20,17,28,.7)" }}>
+            {(["doom", "spreadsheet", "heat", "loyalty"] as const).map((k) => <Meter key={k} id={k} v={r.meters[k]} color={a.color} />)}
+          </div>
+        </div>
+        {story && r.stats ? (
+          <div style={{ display: "flex", gap: 14 }}>
+            <Stat k="Posts a week" v={String(r.stats.per_week)} color={a.color} />
+            <Stat k="On game nights" v={`${r.stats.game_night_pct}%`} color={a.color} />
+            <Stat k="After midnight" v={`${r.stats.late_night_pct}%`} color={a.color} />
+          </div>
+        ) : null}
+        {story ? (
+          <div style={{ display: "flex", alignItems: "center", gap: 18, padding: "18px 22px", borderRadius: 22, border: "1px solid rgba(243,238,230,.14)" }}>
+            <Serif size={84}>Rx</Serif>
+            <span style={{ fontSize: 34, fontWeight: 600, lineHeight: 1.25, flex: 1 }}>{r.prescription}</span>
+          </div>
+        ) : null}
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 20, fontFamily: MONO, fontSize: Math.round(17 * s), letterSpacing: 1.5, color: SOFT }}>
+        <span>GET YOURS → TAG @PURPLEDINOSTO</span>
+        <span style={{ color: MUTED }}>{r.evidence.posts} POSTS READ</span>
       </div>
     </Frame>
   );

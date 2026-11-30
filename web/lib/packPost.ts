@@ -16,7 +16,8 @@ export async function runPackPost(db: any): Promise<string[]> {
   // Afternoon on non-game days (the Game Day card owns game days), and only with room on the timeline.
   if (hour < 15 || hour > 20) return [];
   if ((await setting(db, "posting_mode", "preview")) !== "live") return [];
-  if ((await setting(db, "pack_post_mode", "live")) !== "live") return [];
+  // Dec 2026 cadence: the 6ix Pack is a page for creators, not a timeline post. Set pack_post_mode=on to bring it back.
+  if ((await setting(db, "pack_post_mode", "off")) !== "on") return [];
   if ((await setting(db, "pack_posted", "")) === today) return [];
   if (nearPosterRun() || (await isGameDay(db, today))) return [];
   if (!(await canPost(db, { gameDay: false })).ok) return [];

@@ -70,7 +70,7 @@ supabase/   schema migration (core tables); later changes were applied live
 | `/grades/[gameId]/mine` | A fan's own report card (shareable image) |
 | `/raptordle` | **Raptordle**, the daily guessing game (see 5.1) |
 | `/play` | **Lab vs You**: three calls per game, a season leaderboard (sign in with X or email) |
-| `/fan`, `/fan/[handle]` | **Fan Diagnosis**: mention @PurpleDinosTO and the Lab diagnoses your Raptors-fan archetype from your posts; result pages, share cards, Mood Index |
+| `/fan`, `/fan/[handle]` | **Fan Diagnosis**: mention @PurpleDinosTO and the Lab diagnoses your Raptors-fan archetype from your posts. Cool by default; "roast me" gets the roast version. Result pages with superpower, signature move, game-night habits and stats; share cards in three sizes (`/api/fan/card/{handle}?f=wide|square|story`, `&dl=1` downloads); Mood Index. Only people who asked are ever diagnosed |
 | `/preview`, `/preview/[date]` | Game previews: fact sheet, the one number, the Lab's three graded calls, shareable 4:5 cards |
 | `/ask` | **Ask the Lab**: stats questions answered from our database (on X or the site), with an answer card |
 | `/feed` | Raptors Twitter: 19 beat/team accounts, follows the schedule (live, post-game, game day, off day) |
@@ -107,13 +107,15 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 **Live.** The posting engine is `lib/poster.ts`; spacing rules are `lib/cadence.ts`.
 
 ### Spacing rules
-- 90 minutes between our own posts; max **5 a day**, **8 on game days**.
+- 90 minutes between our own posts; max **3 a day**, **5 on game days** (Dec 2026 cadence).
 - The Final, halftime and end-of-3rd posts skip the spacing line. Grades Are Open needs 45 minutes of air.
-- Reposts: max 4 a day, 45 min apart, not within 30 min of our own post.
+- Reposts: max 2 a day, 45 min apart, not within 30 min of our own post.
 - **Links:** X charges $0.20 for a post with a URL vs $0.015 without, so links go in a reply. One shared link a day; Game Day and the daily Raptordle post each get their own.
 - **Budget:** `x_budget_month` (currently $25). Over 80% means no link replies; over 100% means game posts only. Fan Diagnosis and Vibe Check reads are tracked separately.
 
 ### What posts, when (Toronto time)
+**Dec 2026 cadence (approved):** normal day = Raptordle 9:00, Vibe Check 10:30, one evening post from 19:00 (weekly series, else Record Watch, else On This Day). Game day = Raptordle, Game Day, Halftime, Final, Grades Are Open. Day after a game = Raptordle, Jurassic Park Grades at noon, The Company if rare. Dropped from X: 6ix Pack post (`pack_post_mode=on` restores it), end-of-3rd Vibe Check, Vibe Check on game days and the day after. The table below is the full menu; the rules above decide which run.
+
 | Post | When | Link reply |
 |---|---|---|
 | **Raptordle** | Daily from 9:00: today's number, yesterday's answer, % solved, shout-outs (opted-in only) | /raptordle (own allowance) |
@@ -130,7 +132,6 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 | **Raptordle weekly leaders** | Mondays from noon (only once 3+ players are ranked) | /raptordle |
 | 6ix Pack | 15:00-20:00, non-game days | |
 | On This Day | Evenings from 19:00, non-game days | |
-| Fan Diagnosis seed | 17:00-22:00, one a day | |
 | Highlights / reposts | Official clips (reposts; X blocks automated quotes) | |
 
 **Replies:** the bot only replies to people who mention or reply to us (X rules). That covers Fan Diagnosis, Ask the Lab, the Wire, and **reply-to-grade** (reply to a grades post with grades and the Lab replies with your report card; cap `grade_replies_cap`, default 40).
@@ -229,7 +230,7 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 | `ingame_mode` | halftime / end-of-3rd posts (`live` default) |
 | `vibe_mode`, `fan_mode`, `ask_mode`, `wire_mode`, `weekly_mode`, `company_mode` | per-feature kill switches |
 | `x_budget_month` | X posting budget in USD (25) |
-| `fan_budget_month`, `fan_daily_cap`, `fan_seed_per_day`, `fan_seed_drip` | Fan Diagnosis limits |
+| `fan_budget_month`, `fan_daily_cap` | Fan Diagnosis limits (seeding was removed Dec 2026; `fan_seed_*` keys are unused) |
 | `ask_daily_cap`, `wire_daily_cap`, `grade_replies_cap` | daily caps |
 | `feed_daily_reads`, `feed_reposts_per_day` | feed limits |
 | `fan_model`, `ingame_model` | which Claude model writes |
@@ -277,6 +278,13 @@ Names only; values live in Vercel (never in code, chat or email).
 ---
 
 ## 14. Changelog
+
+**Dec 1, 2026** (growth pass)
+- **Fan Diagnosis:** removed seeding. The 19 seeded diagnoses of people who never asked are hidden, `seedDrip` is gone, and admin reruns only work for people who asked. Diagnoses are cool by default; "roast me" gets the roast. New detail (superpower, signature move, game night, posting stats) and share cards in wide, square and story sizes.
+- **Raptordle is the front door:** first Jumbotron screen at every moment except a live game. Shared results end with the short link `purpledinos.ca/r` (redirects to /raptordle with UTM tags).
+- **No empty rooms:** fan counts show from 10 (`SHOW_COUNTS_FROM`) and leaderboards from 5 people (`SHOW_BOARD_FROM`), in `lib/counts.ts`.
+- **Link previews:** Stats Lab, Schedule, Players, Ask, Lab vs You, Email, Wire, Pods and Feed have their own share titles (`lib/seo.ts`).
+- One email box on the home page; More menu regrouped (Every day / Numbers / More from the Lab).
 
 **Nov 30, 2026**
 - **Menu v2:** live status chip, search any Raptor (⌘K), full-screen More sheet with live previews, phone tab bar with Raptordle streak, header hides on scroll.

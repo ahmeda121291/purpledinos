@@ -45,9 +45,9 @@ export const K = ({ children, color = GOLD, size = 18 }: any) => (
 );
 export const Serif = ({ children, size, color = GOLD }: any) => <span style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: size, color, fontWeight: 400 }}>{children}</span>;
 
-export function Frame({ label, children }: { label: string; children: any }) {
+export function Frame({ label, children, w = W, h = H }: { label: string; children: any; w?: number; h?: number }) {
   return (
-    <div style={{ width: W, height: H, display: "flex", flexDirection: "column", position: "relative", background: "#0A090C", color: INK, fontFamily: SANS, padding: "44px 56px 36px" }}>
+    <div style={{ width: w, height: h, display: "flex", flexDirection: "column", position: "relative", background: "#0A090C", color: INK, fontFamily: SANS, padding: "44px 56px 36px" }}>
       <div style={{ position: "absolute", left: -260, top: -360, width: 900, height: 900, borderRadius: 450, background: "radial-gradient(circle, rgba(107,63,212,.55), rgba(107,63,212,0) 65%)", display: "flex" }} />
       <div style={{ position: "absolute", right: -260, bottom: -420, width: 820, height: 820, borderRadius: 410, background: "radial-gradient(circle, rgba(217,184,120,.18), rgba(217,184,120,0) 65%)", display: "flex" }} />
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>

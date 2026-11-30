@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Header, Footer } from "@/components/Chrome";
 import EmailSignup from "@/components/EmailSignup";
+import { sharePreview } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Raptors grades by email · Purple Dinos",
   description: "The morning after every Raptors game: the Lab's grades and a one-tap link to grade the players yourself. Plus a two-minute recap every Monday.",
-  alternates: { canonical: "/email" },
+  alternates: { canonical: "/email" }, ...sharePreview("Grade the Raptors after every game", "The Lab’s grades and a one-tap link to grade the players yourself, the morning after every game. Plus a Monday recap.", "/opengraph-image"),
 };
 
 export default async function EmailPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {

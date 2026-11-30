@@ -4,12 +4,13 @@ import Link from "next/link";
 import { Header, Footer } from "@/components/Chrome";
 import { getSchedule, fmtDay, fmtTime, type Game } from "@/lib/schedule";
 import { db } from "@/lib/supabase";
+import { sharePreview } from "@/lib/seo";
 
 export const revalidate = 300;
 export const metadata: Metadata = {
   title: "Raptors schedule 2026-27 · scores, tip times & TV · Purple Dinos",
   description: "The full Toronto Raptors 2026-27 schedule with tip times in Eastern, TV, and every result so far, linked to the Lab's game preview and player grades.",
-  alternates: { canonical: "/schedule" },
+  alternates: { canonical: "/schedule" }, ...sharePreview("Raptors schedule 2026-27", "Every Raptors game with tip times in Eastern, TV, and results linked to the Lab’s preview and player grades.", "/opengraph-image"),
 };
 
 const month = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Toronto", month: "long", year: "numeric" });

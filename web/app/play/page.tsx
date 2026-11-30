@@ -5,12 +5,14 @@ import PlayPicks from "@/components/PlayPicks";
 import { admin } from "@/lib/ingest";
 import { authConfigured, getMember } from "@/lib/auth";
 import { nextSlate, optionsFor, promptFor } from "@/lib/play";
+import { SHOW_BOARD_FROM } from "@/lib/counts";
+import { sharePreview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Lab vs You · Raptors picks · Purple Dinos",
   description: "Three calls every Raptors game. Make yours, see if you beat the Lab. Free, sign in with X.",
-  alternates: { canonical: "/play" },
+  alternates: { canonical: "/play" }, ...sharePreview("Lab vs You: beat the Lab’s Raptors calls", "Three calls every Raptors game. Make yours, see if you beat the Lab.", "/opengraph-image"),
 };
 
 const tipText = (iso: string) => new Date(iso).toLocaleString("en-CA", { timeZone: "America/Toronto", weekday: "short", hour: "numeric", minute: "2-digit" });
@@ -66,7 +68,7 @@ export default async function PlayPage() {
         </div>
         <section className="sec" aria-labelledby="board-h">
           <h2 id="board-h" className="h2" style={{ marginBottom: 18 }}>The <span className="se" style={{ fontSize: "1.1em" }}>board</span></h2>
-          {ranked.length ? (
+          {ranked.length >= SHOW_BOARD_FROM ? (
             <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8, maxWidth: 640 }}>
               {ranked.map((r, i) => (
                 <li key={r.handle} className="glass" style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 16px", borderRadius: 16 }}>
