@@ -6,6 +6,7 @@
 // fill the box score from ESPN, update the season record, and refresh the pages that show it.
 // The nightly NBA ingest later overwrites everything with the official numbers, same keys.
 import { revalidatePath } from "next/cache";
+import { indexNow } from "./indexnow";
 import { currentSeason } from "./nba";
 import { espnBackfill } from "./espn";
 
@@ -19,6 +20,7 @@ export async function fastSync(db: any) {
   const sched: any = await (await fetch(SCHEDULE, { cache: "no-store" })).json().catch(() => ({}));
   const finals = ((sched?.events as any[]) ?? []).filter((e) => e?.competitions?.[0]?.status?.type?.completed && Date.now() - Date.parse(e.date) < 3 * 86400000);
   let filed = 0;
+  const fresh: string[] = [];
   for (const ev of finals) {
     const date = etDate(ev.date);
     const { data: have } = await db.from("games").select("game_id").eq("game_date", date).limit(1);
@@ -45,6 +47,7 @@ export async function fastSync(db: any) {
     if (error) { out.push(`sync: ${error.message}`); continue; }
     out.push(`sync: filed ${date} ${row.wl} ${pts}-${opp} vs ${row.opponent_abbr}`);
     filed++;
+    fresh.push(`/grades/${gameId}`);
   }
   // Box scores for any recent game still missing one (also covers a slow NBA ingest).
   const box = await espnBackfill(db, 3).catch((e: any) => [`espn failed: ${String(e?.message).slice(0, 80)}`]);
@@ -53,6 +56,7 @@ export async function fastSync(db: any) {
     await recordFromGames(db);
     for (const p of ["/", "/grades", "/stats-lab", "/players", "/preview", "/schedule", "/pack", "/play"]) revalidatePath(p);
     revalidatePath("/players/[slug]", "page");
+    if (filed) out.push(await indexNow(["/", "/grades", "/schedule", "/stats-lab", ...fresh]));
   }
   return out;
 }
