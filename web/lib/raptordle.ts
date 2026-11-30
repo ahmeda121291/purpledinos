@@ -151,7 +151,7 @@ const taggable = async (db: any, ids: string[]) => {
 
 // The morning post: today's number, yesterday's answer and how people did.
 export async function dailyRecap(db: any, today = etToday()) {
-  if (today < LAUNCH) return null;
+  if (today < addDays(LAUNCH, -1)) return null; // #0 (the day before launch) renders as a launch card, for checking
   const yday = addDays(today, -1);
   const { data: t } = await db.from("raptordle_days").select("puzzle_no").eq("day", today).maybeSingle();
   if (!t) return null;

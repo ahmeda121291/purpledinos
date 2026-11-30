@@ -7,8 +7,20 @@ export const runtime = "nodejs";
 
 const gradeColor = (g: string) => (g.startsWith("A") ? GOLD : g.startsWith("B") ? INK : g.startsWith("C") ? SOFT : LILAC);
 
-function Score({ s, opp, sub }: { s: any; opp: string; sub: string }) {
+function Score({ s, opp, sub, compact = false }: { s: any; opp: string; sub: string; compact?: boolean }) {
   const lead = s.tor - s.opp;
+  // Narrow column: one team per line so names and scores never collide.
+  if (compact) return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      <K size={16} color={MUTED}>{sub}</K>
+      {[["Raptors", s.tor, lead >= 0 ? GOLD : INK], [opp, s.opp, lead < 0 ? LILAC : INK]].map(([name, pts, col]) => (
+        <div key={String(name)} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", width: 400 }}>
+          <span style={{ fontWeight: 800, fontSize: 46, letterSpacing: -1.8 }}>{String(name)}</span>
+          <span style={{ fontFamily: MONO, fontSize: 58, color: String(col) }}>{String(pts)}</span>
+        </div>
+      ))}
+    </div>
+  );
   return (
     <div style={{ display: "flex", flexDirection: "column" }}>
       <K size={16} color={MUTED}>{sub}</K>
@@ -69,13 +81,16 @@ function q3(d: any) {
             <span style={{ fontFamily: MONO, fontSize: 34, color: MUTED }}>/100</span>
           </div>
           {delta ? <div style={{ display: "flex", fontFamily: MONO, fontSize: 20, color: delta > 0 ? GOLD : LILAC, letterSpacing: 1.5 }}>{`${delta > 0 ? "+" : "−"}${Math.abs(delta)} SINCE THIS MORNING`}</div> : null}
-          <div style={{ display: "flex", fontSize: v.label.length > 20 ? 48 : 58, fontWeight: 800, letterSpacing: -2.5, lineHeight: 1, marginTop: 16 }}>{`${v.label} ${v.emoji}`}</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 16 }}>
+            <span style={{ fontSize: v.label.length > 16 ? 44 : 54, fontWeight: 800, letterSpacing: -2, lineHeight: 1 }}>{v.label}</span>
+            <span style={{ fontSize: 46, lineHeight: 1 }}>{v.emoji}</span>
+          </div>
           <div style={{ display: "flex", position: "relative", height: 12, borderRadius: 6, background: "rgba(243,238,230,.09)", marginTop: 24 }}>
             <div style={{ display: "flex", width: `${Math.max(3, v.score)}%`, height: 12, borderRadius: 6, background: `linear-gradient(90deg, #3B2A7A, ${PURPLE}, ${c})` }} />
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 22 }}>
-          <Score s={d.score} opp={d.oppName} sub="After three quarters" />
+          <Score s={d.score} opp={d.oppName} sub="After three quarters" compact />
           {v.line ? <span style={{ fontSize: 28, lineHeight: 1.3, color: SOFT }}>{v.line}</span> : null}
           <span style={{ fontFamily: MONO, fontSize: 14, color: MUTED, letterSpacing: 1.5 }}>{`READ FROM ${v.posts} FAN POSTS SINCE TIP-OFF`}</span>
         </div>
