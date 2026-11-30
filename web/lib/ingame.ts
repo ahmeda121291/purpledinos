@@ -92,8 +92,8 @@ async function halftime(db: any, origin: string, g: any, log: string[], test = f
   const leader = [...b.tor.players].sort((a, b2) => b2.pts - a.pts)[0];
   const torLeads = s.tor === s.opp ? null : s.tor > s.opp;
   const stat = decidingStat(b.tor.tot, b.opp.tot, oppName, torLeads);
-  const state = torLeads === null ? `tied ${s.tor}-${s.opp}` : torLeads ? `up ${s.tor - s.opp}` : `down ${s.opp - s.tor}`;
-  const caption = `HALFTIME 🦖 Raptors ${state} on the ${oppName}, ${s.tor}-${s.opp}. ${lastName(leader.name)} has ${leader.pts}, on pace for ${leader.pts * 2}.${TAG}`;
+  const state = torLeads === null ? `Raptors and ${oppName} tied ${s.tor}-${s.opp}` : torLeads ? `Raptors up ${s.tor - s.opp} on the ${oppName}, ${s.tor}-${s.opp}` : `Raptors down ${s.opp - s.tor} to the ${oppName}, ${s.tor}-${s.opp}`;
+  const caption = `HALFTIME 🦖 ${state}. ${lastName(leader.name)} has ${leader.pts}, on pace for ${leader.pts * 2}.${TAG}`;
   const payload = { score: s, oppName, opponent: teamName(s.oppAbbr), top: graded.slice(0, 3), leader: { name: leader.name, pts: leader.pts }, stat, eventId: g.ev.id };
   await claimAndPost(db, origin, key, "halftime", caption, payload, log, test);
 }
@@ -128,13 +128,13 @@ async function q3Vibe(db: any, origin: string, g: any, log: string[], test = fal
     body: JSON.stringify({
       model: await setting(db, "ingame_model", MODEL), max_tokens: 2000, system: Q3_VOICE,
       tools: [{ name: "write_vibe", description: "Publish the read.", input_schema: { type: "object", properties: { score: { type: "number" }, label: { type: "string" }, emoji: { type: "string" }, line: { type: "string" } }, required: ["score", "label", "emoji", "line"] } }],
-      tool_choice: { type: "tool", name: "write_vibe" },
+      tool_choice: { type: "auto" },
       messages: [{ role: "user", content: `GAME:\n${JSON.stringify(game)}\n\nFAN POSTS SINCE TIP-OFF (most engaged first):\n${fans.map((p) => `- (${p.likes} likes) ${p.t}`).join("\n")}` }],
     }),
   });
   const j: any = await res.json().catch(() => ({}));
   const v = (j.content ?? []).find((c: any) => c.type === "tool_use")?.input;
-  if (!v?.label) return void log.push(`q3 vibe: model ${res.status}`);
+  if (!v?.label) return void log.push(`q3 vibe: model ${res.status} ${JSON.stringify(j).slice(0, 160)}`);
   const score = Math.max(0, Math.min(100, Math.round(Number(v.score) || 50)));
   // A sentence with a number that isn't in the game data gets dropped.
   const ok = new Set(JSON.stringify(game).match(/\d+/g) ?? []);
