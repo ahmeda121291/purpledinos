@@ -9,6 +9,7 @@ import { revalidatePath } from "next/cache";
 import { indexNow } from "./indexnow";
 import { currentSeason } from "./nba";
 import { espnBackfill } from "./espn";
+import { gameHref } from "./gameHref";
 
 const SCHEDULE = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/tor/schedule";
 const etDate = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
@@ -47,7 +48,7 @@ export async function fastSync(db: any) {
     if (error) { out.push(`sync: ${error.message}`); continue; }
     out.push(`sync: filed ${date} ${row.wl} ${pts}-${opp} vs ${row.opponent_abbr}`);
     filed++;
-    fresh.push(`/grades/${gameId}`);
+    fresh.push(gameHref(row));
   }
   // Box scores for any recent game still missing one (also covers a slow NBA ingest).
   const box = await espnBackfill(db, 3).catch((e: any) => [`espn failed: ${String(e?.message).slice(0, 80)}`]);
@@ -55,6 +56,7 @@ export async function fastSync(db: any) {
   if (filed || box.some((l) => l.includes("filled"))) {
     await recordFromGames(db);
     for (const p of ["/", "/grades", "/stats-lab", "/players", "/preview", "/schedule", "/pack", "/play"]) revalidatePath(p);
+    revalidatePath("/games/[slug]", "page");
     revalidatePath("/players/[slug]", "page");
     if (filed) out.push(await indexNow(["/", "/grades", "/schedule", "/stats-lab", ...fresh]));
   }
