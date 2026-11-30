@@ -225,7 +225,7 @@ export const getGamePage = cache(async (slug: string) => {
   if (scorer) parts.push(`${scorer.full_name} led the Raptors with ${statLine(scorer)}.`);
   if (best && scorer && best.full_name !== scorer.full_name) parts.push(`By the Lab's grade, ${best.full_name} was their best player (${best.lab}): ${statLine(best)}${best.fga ? ` on ${best.fgm}-of-${best.fga} shooting` : ""}.`);
   else if (best?.lab) parts.push(`The Lab graded him ${/^[AF]/.test(best.lab) ? "an" : "a"} ${best.lab}, the best mark on the team.`);
-  if (oppTop) parts.push(`${oppTop.name} led ${oppName} with ${oppTop.pts} points.`);
+  if (oppTop) parts.push(`${oppTop.name} led the ${oppName} with ${oppTop.pts} points.`);
   const dec = deciders(tor, opp, won, oppName);
   const summary = [lead, parts.join(" ")].filter(Boolean);
 

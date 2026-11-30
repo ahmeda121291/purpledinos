@@ -349,7 +349,7 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
           <section style={{ paddingTop: 64 }} aria-labelledby="plays-h">
             <div className="k gold" style={{ marginBottom: 10 }}>The tape</div>
             <h2 id="plays-h" className="h2" style={{ fontSize: "clamp(30px,4vw,48px)", marginBottom: 18 }}>The plays behind <span className="se" style={{ fontSize: "1.08em" }}>the grades</span></h2>
-            <ClipRail clips={clips} width={320} />
+            <ClipRail clips={clips.slice(0, 10)} width={320} />
           </section>
         ) : null}
 
