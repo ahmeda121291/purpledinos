@@ -3,7 +3,7 @@ import { admin, tokenOk } from "@/lib/ingest";
 import { runPoster } from "@/lib/poster";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 // Called every 15 minutes by Supabase pg_cron. Decides what (if anything) to post right now.
 export async function GET(req: Request) {

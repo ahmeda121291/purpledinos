@@ -73,7 +73,20 @@ const dashParams = (season: string, extra: Record<string, string>): Record<strin
   ShotClockRange: "", StarterBench: "", TeamID: "0", TwoWay: "0", VsConference: "", VsDivision: "", Weight: "", ...extra,
 });
 
+// The NBA's CDN (liveData) is lighter than stats.nba.com and often answers when stats doesn't.
+export async function cdnJSON(path: string, viaProxy = true): Promise<any> {
+  const url = `https://cdn.nba.com/static/json/${path}`;
+  const d = viaProxy ? dispatcher() : undefined;
+  try {
+    const res = await ufetch(url, { headers: { "User-Agent": HEADERS["User-Agent"], Referer: "https://www.nba.com/", Accept: "application/json" }, ...(d ? { dispatcher: d } : {}), signal: AbortSignal.timeout(12000) });
+    if (!res.ok) throw new Error(`cdn ${path} ${res.status}`);
+    return await res.json();
+  } finally { if (d) setTimeout(() => d.close().catch(() => {}), 50); }
+}
+
 export const nba = {
+  // Small: one date's games and their NBA game ids (used to file a final the moment it ends).
+  scoreboard: (date: string) => getJSON("scoreboardv2", { GameDate: date, LeagueID: "00", DayOffset: "0" }, 3).then((j) => rows(j, 0)),
   leagueTeamsAdvanced: (season: string) => getJSON("leaguedashteamstats", dashParams(season, { MeasureType: "Advanced" })).then((j) => rows(j)),
   raptorsPlayers: (season: string) => getJSON("leaguedashplayerstats", dashParams(season, { TeamID: TOR })).then((j) => rows(j)),
   leagueTeamsTotals: (season: string) => getJSON("leaguedashteamstats", dashParams(season, { PerMode: "Totals" })).then((j) => rows(j)),

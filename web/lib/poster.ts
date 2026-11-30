@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { CardType, getCard } from "./cards";
 import { getNextGame, getRecentFinal } from "./feeds";
-import { runIngest } from "./ingest";
+import { fastSync } from "./sync";
 import { xPost, xUploadImage } from "./x";
 import { playerHref, utm } from "./slug";
 import { overUnder, careerHighs } from "./social";
@@ -109,8 +109,8 @@ export async function runPoster(db: any, origin: string) {
   if (fin) {
     const { data: g } = await db.from("games").select("game_id, game_date").order("game_date", { ascending: false }).limit(1).maybeSingle();
     if (!g || g.game_date < fin.dateET) {
-      log.push("final: pulling game data");
-      await runIngest(db, { budgetMs: 30000 }).catch((e: any) => log.push("ingest failed: " + e?.message));
+      log.push("final: filing the game");
+      log.push(...(await fastSync(db).catch((e: any) => [`sync failed: ${e?.message}`])));
     }
     const { data: g2 } = await db.from("games").select("game_id, game_date").order("game_date", { ascending: false }).limit(1).maybeSingle();
     if (g2 && g2.game_date === fin.dateET) cands.push({ type: "final", key: `final:${g2.game_id}` });

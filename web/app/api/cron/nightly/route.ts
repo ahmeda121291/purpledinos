@@ -23,6 +23,8 @@ export async function GET(req: Request) {
   revalidatePath("/");
   revalidatePath("/stats-lab");
   revalidatePath("/grades");
+  for (const p of ["/players", "/preview", "/schedule", "/pack", "/play"]) revalidatePath(p);
+  revalidatePath("/players/[slug]", "page");
   const filled = backup.some((l) => l.includes("filled"));
   const status = nbaError ? (filled ? "ok" : "failed") : "ok";
   const detail = nbaError ? `NBA source failed (${nbaError}); ${backup.join(" | ") || "nothing to backfill"}` : JSON.stringify({ ...res.counts, backup });
