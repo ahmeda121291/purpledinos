@@ -52,7 +52,13 @@ supabase/   schema migration (core tables); later changes were applied live
 
 ## 2. The site, page by page
 
-**Main menu:** Tonight · Schedule · Stats Lab · Players · Grades · Raptordle · Play · Fan Diagnosis · More (Ask the Lab, The Feed, Pods, 6ix Pack, Get on the Wire, Weekly email, Archives)
+**Menu** (`components/NavShell.tsx`, status from `lib/navStatus.ts` via `/api/nav`, cached 30s):
+- **Desktop top bar:** Tonight · Schedule · Raptordle · Grades · Stats Lab · Players, a live status chip, search (⌘K or /), and More.
+- **Status chip priority:** live score → tip-off countdown → last final within 36h ("grade them") → today's Raptordle solve rate.
+- **Phones:** a bottom tab bar (Tonight · Raptordle · Grades · Stats Lab · More). Raptordle shows a dot until played today, then the 🔥 streak (from localStorage `pd_rd_local`).
+- **More:** a full-screen sheet (Play / Numbers / Community) with live subtitles on the tiles.
+- **Search:** every Raptor since 1995 plus every page.
+- The header tucks away on scroll down and returns on scroll up.
 
 | Page | What it does |
 |---|---|
@@ -209,7 +215,7 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 - **Sitemap** `/sitemap.xml` (~435 URLs: pages, players, previews, game grades). Submitted to Google and Bing.
 - **IndexNow:** key file `/8229ac5ff936419daa8a4790a5227101.txt`; `lib/indexnow.ts` pings new game pages after each final.
 - Structured data (JSON-LD), `llms.txt`, per-page titles like "Raptors 118-105 vs Nuggets · Jurassic Park Grades".
-- **PostHog** (loaded after paint, production only, proxied at `/ingest`). Events include `raptordle_*`.
+- **PostHog** (loaded after paint, production only, proxied at `/ingest`). Events include `raptordle_*`, hero events, and menu events `nav_chip`, `nav_search_open`, `nav_search_go`, `nav_sheet_open`, `nav_sheet_go`, `tabbar`.
 - **UTM conventions:** our X link replies `utm_source=x&utm_medium=social&utm_campaign=<post type>`; fan share buttons `utm_source=x|native&utm_medium=share&utm_campaign=<card>`; emails `utm_source=email`.
 - Baseline (Nov 27-30): ~90 visitors, mostly direct; X posts reach 2-72 views each. Reach, not links, is the bottleneck.
 
@@ -273,6 +279,7 @@ Names only; values live in Vercel (never in code, chat or email).
 ## 14. Changelog
 
 **Nov 30, 2026**
+- **Menu v2:** live status chip, search any Raptor (⌘K), full-screen More sheet with live previews, phone tab bar with Raptordle streak, header hides on scroll.
 - **New homepage:** the Jumbotron hero and a 6-section page (replaced 10 stacked sections; news wire moved to /feed). PostHog events `hero_view`, `hero_nav`, `hero_action`, `home_tab`.
 - **Raptordle:** daily game, optional X/email accounts, tag opt-in, weekly and season boards, 9:00 daily post, Monday leaders post and email section.
 - **In-game posts:** halftime card and end-of-3rd Vibe Check; #WeTheNorth on game-night posts; game-day cap raised to 8.
