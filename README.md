@@ -1,8 +1,297 @@
 # Purple Dinos
 
-Raptors basketball, by the numbers. Fully automated: purpledinos.ca + @PurpleDinos on X.
+**Raptors basketball, by the numbers.** A fully automated Toronto Raptors fan brand: the site at **[purpledinos.ca](https://www.purpledinos.ca)** and **[@PurpleDinosTO](https://x.com/PurpleDinosTO)** on X. Almost everything (stats, grades, posts, emails, the daily game) runs without a human.
 
-- `web/` — Next.js site (Vercel)
-- `pipeline/` — Python data jobs (Supabase)
+Owner: Ahmed Awad (ahmed@purpledinos.ca). Last updated: Nov 30, 2026.
 
-Secrets live in Vercel / GitHub Actions environment variables. See `.env.example` for the list.
+---
+
+## Contents
+
+1. [Where everything lives](#1-where-everything-lives)
+2. [The site, page by page](#2-the-site-page-by-page)
+3. [The automation (what runs when)](#3-the-automation-what-runs-when)
+4. [Posting on X](#4-posting-on-x)
+5. [Feature details](#5-feature-details)
+6. [Data sources](#6-data-sources)
+7. [Accounts and sign-in](#7-accounts-and-sign-in)
+8. [Email](#8-email)
+9. [Search and analytics](#9-search-and-analytics)
+10. [Switches and limits (app_settings)](#10-switches-and-limits-app_settings)
+11. [Ops and testing](#11-ops-and-testing)
+12. [Environment variables](#12-environment-variables)
+13. [House rules](#13-house-rules)
+14. [Changelog](#14-changelog)
+
+---
+
+## 1. Where everything lives
+
+| What | Where |
+|---|---|
+| Code | GitHub `ahmeda121291/purpledinos` (`main` deploys automatically, about 2.5 min) |
+| Website | Vercel project `purpledinos` (`prj_PuL28XZ6r9dYGfWxGGGd7USasZSb`) |
+| Domain | `www.purpledinos.ca` is canonical. `purpledinos.ca` 308-redirects to www. Registrar: Namecheap |
+| Database + scheduler | Supabase project `mhphrklhfkvlecaeyaox` (Postgres, pg_cron, pg_net) |
+| X account | @PurpleDinosTO (X API, pay-per-use) |
+| Email | Resend, domain `purpledinos.ca`, sender `Purple Dinos <lab@purpledinos.ca>` |
+| Analytics | PostHog (project 642204) + Vercel Analytics |
+| Search | Google Search Console + Bing Webmaster Tools (sitemap submitted; IndexNow key hosted) |
+| AI | Anthropic API (Vibe Check, previews, Fan Diagnosis, Ask the Lab, in-game vibe) |
+
+```
+web/        Next.js 15 app (pages, API routes, cron endpoints, image cards)
+  app/        routes (pages + /api)
+  components/ UI
+  lib/        all logic (posting, grading, data, email, auth, game)
+pipeline/   Python jobs for the one-time 1995-to-today history backfill (nba_api)
+supabase/   schema migration (core tables); later changes were applied live
+```
+
+---
+
+## 2. The site, page by page
+
+**Main menu:** Tonight · Schedule · Stats Lab · Players · Grades · Raptordle · Play · Fan Diagnosis · More (Ask the Lab, The Feed, Pods, 6ix Pack, Get on the Wire, Weekly email, Archives)
+
+| Page | What it does |
+|---|---|
+| `/` **Tonight** (home) | Next game + countdown, the one number, season pulse, injuries, Vibe Check, schedule strip, Record Watch ticker, highlight reel, last game decoded, archives, the wire, grades, email signup |
+| `/schedule` | Full season schedule from ESPN, national TV only, results with links to each game's grades |
+| `/stats-lab` | **Team Pulse** (record, power rank, point diff, last 10, what's up/down, game-by-game margin chart, power rankings, league ranks, East race, splits, road ahead; every card shareable and downloadable) + **Explorer** (Now / Then vs Now / Make a chart; players, lineups, game logs, clutch; every season since 1995; Chart Studio turns any view into an image) |
+| `/players`, `/players/[slug]` | Every Raptor since 1995: career as a Raptor, this season, Lab grade average, game logs, career arcs, share card |
+| `/grades`, `/grades/[gameId]` | **Jurassic Park Grades**: fans grade every Raptor after each game; Lab grade beside the fan consensus; clips filed under each player; "did the Lab call it" from the preview |
+| `/grades/[gameId]/mine` | A fan's own report card (shareable image) |
+| `/raptordle` | **Raptordle**, the daily guessing game (see 5.1) |
+| `/play` | **Lab vs You**: three calls per game, a season leaderboard (sign in with X or email) |
+| `/fan`, `/fan/[handle]` | **Fan Diagnosis**: mention @PurpleDinosTO and the Lab diagnoses your Raptors-fan archetype from your posts; result pages, share cards, Mood Index |
+| `/preview`, `/preview/[date]` | Game previews: fact sheet, the one number, the Lab's three graded calls, shareable 4:5 cards |
+| `/ask` | **Ask the Lab**: stats questions answered from our database (on X or the site), with an answer card |
+| `/feed` | Raptors Twitter: 19 beat/team accounts, follows the schedule (live, post-game, game day, off day) |
+| `/pods` | Raptors podcast directory (submit a feed; Raptors episodes only) |
+| `/pack` | **The 6ix Pack**: six daily creator cards in three sizes, free to post |
+| `/wire` | **Get on the Wire**: apply to be featured; admin review at `/wire/review` |
+| `/email` | "Grade every game" signup (game-night grades link + Monday recap) |
+| `/c/[type]`, `/v` | Public share pages for post cards and Chart Studio images |
+| `/cards`, `/cards/queue` | Private: every card type and the post queue (preview) |
+
+**Image endpoints** (1200x675 unless noted, built with `next/og`): `/api/card/[type]` (post cards), `/api/pulse-card/[kind]` (Team Pulse), `/api/grades/card/[gameId]` (report cards), `/api/ingame/[kind]/[id]` (halftime, end-of-3rd), `/api/preview-card/...`, `/api/fan/card/...`, `/api/ask/card/...`, `/api/wire/card/...`, `/api/viz` (charts/tables), `/api/raptordle/og`. Add `?dl=1` to download where supported.
+
+---
+
+## 3. The automation (what runs when)
+
+All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, except the nightly Vercel cron.
+
+| Job | Schedule | Route | Runs |
+|---|---|---|---|
+| purpledinos-fan | every 2 min | `/api/cron/fan` | **In-game posts** (halftime, end-of-3rd) first, then Vibe Check, 6ix Pack post, Fan Diagnosis queue, Ask the Lab, the Wire, pods refresh, reply-to-grade, weekly email, game-night grades email |
+| purpledinos-feed | every 5 min | `/api/cron/feed` | Fast post-game sync from ESPN, then the feed and highlights |
+| purpledinos-poster | every 15 min | `/api/cron/posts` | The X posting engine (section 4) |
+| purpledinos-preview | :07 :22 :37 :52 | `/api/cron/preview` | Game previews and grading the Lab's calls |
+| purpledinos-heal | hourly :30 | `heal_jobs()` | Re-runs the nightly job if it hasn't succeeded in 26 hours |
+| Vercel cron | 9:00 UTC daily | `/api/cron/nightly` | Full NBA ingest (box scores, play-by-play, lineups, tracking) through the residential proxy |
+
+**After every game** (the moment ESPN shows a final): the game is filed, the box score is filled, the record updates, these pages refresh (`/`, `/grades`, `/stats-lab`, `/players`, `/preview`, `/schedule`, `/pack`, `/play`), and Bing gets an IndexNow ping.
+
+---
+
+## 4. Posting on X
+
+**Live.** The posting engine is `lib/poster.ts`; spacing rules are `lib/cadence.ts`.
+
+### Spacing rules
+- 90 minutes between our own posts; max **5 a day**, **8 on game days**.
+- The Final, halftime and end-of-3rd posts skip the spacing line. Grades Are Open needs 45 minutes of air.
+- Reposts: max 4 a day, 45 min apart, not within 30 min of our own post.
+- **Links:** X charges $0.20 for a post with a URL vs $0.015 without, so links go in a reply. One shared link a day; Game Day and the daily Raptordle post each get their own.
+- **Budget:** `x_budget_month` (currently $25). Over 80% means no link replies; over 100% means game posts only. Fan Diagnosis and Vibe Check reads are tracked separately.
+
+### What posts, when (Toronto time)
+| Post | When | Link reply |
+|---|---|---|
+| **Raptordle** | Daily from 9:00: today's number, yesterday's answer, % solved, shout-outs (opted-in only) | /raptordle (own allowance) |
+| Vibe Check | From 10:30 (morning read); re-read ~40 min after every Final | |
+| Game Day | max(10:00, tip minus 6h), with the preview card | /preview (own allowance) |
+| **Halftime** | Within ~3 min of halftime: score, top 3 first-half Lab grades, on-pace line, the stat deciding it, #WeTheNorth | |
+| **End-of-3rd Vibe Check** | End of Q3: mood score from fan posts since tip-off, plain one-liner, #WeTheNorth | |
+| Final | ~15 min after the buzzer, #WeTheNorth | |
+| Grades Are Open | 45 min to 6 h after the Final (invites replies with grades) | /grades |
+| Jurassic Park Grades | Noon the day after a game | /grades/{game} |
+| The Company | Morning after a game, only when someone did something rare | |
+| Record Watch | From 14:00 when someone is within reach of a franchise mark | player page |
+| Weekly series | Mon 401 Report · Tue Time Machine + poll · Wed Lineup Lab · Thu Then vs Now / Growth Chart · Fri Same Age, Same Jersey · Sat Trivia poll · Sun Trivia answer | some |
+| **Raptordle weekly leaders** | Mondays from noon (only once 3+ players are ranked) | /raptordle |
+| 6ix Pack | 15:00-20:00, non-game days | |
+| On This Day | Evenings from 19:00, non-game days | |
+| Fan Diagnosis seed | 17:00-22:00, one a day | |
+| Highlights / reposts | Official clips (reposts; X blocks automated quotes) | |
+
+**Replies:** the bot only replies to people who mention or reply to us (X rules). That covers Fan Diagnosis, Ask the Lab, the Wire, and **reply-to-grade** (reply to a grades post with grades and the Lab replies with your report card; cap `grade_replies_cap`, default 40).
+
+---
+
+## 5. Feature details
+
+### 5.1 Raptordle (launched Dec 1, 2026)
+- One mystery Raptor a day, **8 guesses**, puzzle changes at midnight Toronto time. Puzzle #0 (Nov 30) was the soft launch.
+- **Clues are stats only, as a Raptor, regular season:** Debut year, Seasons, Games, PPG, RPG, APG. Green = exact, gold = close (Debut 2 yrs, Seasons 1, Games 40, PPG 2, RPG 1.5, APG 1), arrows point toward the answer. Position/jersey/college aren't available for older players.
+- **Answer pool:** 95 players with 82+ Raptors games (tiered so the start of the week is easier). **Guessable:** all 312 Raptors since 1995. A full year is pre-scheduled in `raptordle_days`.
+- **Anti-cheat:** the answer never leaves the server; every guess is checked by `/api/raptordle/guess`; one board per player per day; the puzzle and play tables have no public access.
+- **Accounts are optional.** Anyone can play (anonymous id cookie `pd_rd`; streak kept in the browser). Sign-in is offered *after* playing, with X or an email link; today's board carries over.
+- **Scoring:** solve in N guesses = 9 - N points (1 guess = 8, 8 guesses = 1), miss = 0. **Weekly** (Mon-Sun) and **season** boards; ties go to fewer average guesses, then earliest solve. Streaks for signed-in players.
+- **Shout-outs:** X players opt in with "Tag me on X when I make the leaderboard" (`members.tag_ok`). Only opted-in players are ever tagged (daily post: fastest solvers; Monday: top 3).
+- Code: `lib/raptordle.ts`, `components/Raptordle.tsx`, `app/raptordle`, `app/api/raptordle/*`. Tables: `raptordle_players`, `raptordle_days`, `raptordle_plays`. Functions: `raptordle_board`, `raptordle_me`, `raptordle_streak` (server-only).
+
+### 5.2 The Lab grade (per-minute, role-adjusted)
+- Fair to role players: a 12-minute bench guy who nails his role can earn an A.
+- **Score** = Game Score per 36 + 0.5 x points added above league-average shooting per 36 (TS%, 1.14 x shot attempts) + 0.1 x plus-minus per 36 (capped at ±30), then pulled toward 11 by `minutes / (minutes + 10)` so short stints count less.
+- **Letters** (curved on ~2,500 Raptors games since 2023): A+ ≥ 25.5 (top 5%), A ≥ 20.5, B+ ≥ 16.5, B ≥ 12, C+ ≥ 8, C ≥ 4.5, D ≥ 0.5, F below. Under 8 minutes = INC.
+- Same formula in SQL (`lab_score2`, `lab_letter2`, used by `game_grades`, player pages, `v_player_games_adv`) and in TypeScript (`lib/labGrade.ts`, for live halftime grades).
+- **Fan consensus** stays hidden until 5 fans have graded a player.
+
+### 5.3 In-game posts
+- `lib/ingame.ts`, run every 2 min from the fan cron. Only talks to ESPN while a Raptors game could be live (tip minus 5 min to tip plus 4 h).
+- Halftime: detected by ESPN `STATUS_HALFTIME` (fallback: first 2 min of Q3). End of 3rd: `STATUS_END_PERIOD` in Q3 (fallback: first 3 min of Q4).
+- Each post is claimed once by its dedupe key (`half:{event}`, `q3vibe:{event}`). Kill switch: `ingame_mode`. Model: `ingame_model` (default claude-sonnet-5-5).
+
+### 5.4 Vibe Check
+- Daily fan-mood score 0-100 from ~60 of the most-engaged Raptors posts plus beat writers, in a plain-spoken voice (no slang). Morning read at 10:30 (last 24 h) and a post-game read ~40 min after the Final; the delta vs this morning or yesterday is shown.
+- Sentences with numbers that aren't in the source material get dropped. `lib/vibes.ts`; kill switch `vibe_mode`; model `fan_model`.
+
+### 5.5 Team Pulse
+- `lib/teamPulse.ts` + `components/TeamPulse.tsx`. League table from ESPN standings (refresh every 10 min); power score = point diff + 12 x (last-10 win% minus season win%).
+- Eight cards, each shareable and downloadable at `/api/pulse-card/{overview|trends|margins|power|ranks|east|splits|ahead}`.
+
+### 5.6 Grades loop
+- Grades open after the Final; fans grade on the site or by **replying to the grades post on X**; the game-night email (8:30 the next morning) sends subscribers the link; the noon post shows Lab vs fans and links to grade.
+- Fan report cards: `/grades/{game}/mine?v=...` with an image at `/api/grades/card/{game}`.
+
+### 5.7 Everything else
+- **Previews** (`lib/preview.ts`): fact sheet from our DB + ESPN, Claude-written with number checks, three calls graded after the game.
+- **Fan Diagnosis** (`lib/fan.ts`): 24 archetypes, mention-driven, capped daily (`fan_daily_cap`) and monthly (`fan_budget_month`).
+- **Ask the Lab** (`lib/ask.ts`): lookups default to the regular season; `ask_daily_cap`.
+- **Lab vs You** (`lib/play.ts`): three calls per game; `fan_picks`, `v_play_board`.
+- **The Wire** (`lib/wire.ts`), **Pods** (`lib/pods.ts`), **6ix Pack** (`lib/pack.tsx`, `lib/packPost.ts`), **Highlights** (`lib/highlights.ts`, `lib/clips.ts`), **The Company** (`lib/company.ts`), **Record Watch**, **On This Day**, **Feed** (`lib/feed.ts`).
+
+---
+
+## 6. Data sources
+
+- **stats.nba.com** via a residential proxy (`NBA_PROXY_URL`) for the nightly ingest. It often blocks for days; the NBA CDN returns 403.
+- **ESPN** (no proxy) is the fallback and the fast path: schedule, finals, box scores (`lib/espn.ts`, `lib/sync.ts`), standings, injuries, live game state.
+- **Stand-in game ids:** when ESPN files a game first it gets id `E{espnEventId}`. The nightly ingest swaps in the official id with `adopt_game_id(old, new)` (foreign keys cascade). The old id is saved in `game_id_alias`, so `/grades/E...` links **redirect** to the new address.
+- **X API**: feed reads, vibe samples, mentions, posting.
+- History since 1995-96 came from the one-time `pipeline/` backfill.
+
+---
+
+## 7. Accounts and sign-in
+
+- **Sign in with X** (OAuth 2.0 + PKCE, read-only scopes `users.read tweet.read`). The callback is registered at `https://purpledinos.ca/api/auth/x/callback`; the domain redirect sends it to www before the app runs, so cookies line up.
+- **Email sign-in** (no password): `/api/auth/email/start` sends a link that works for 30 minutes (deliberately not single-use, because email scanners click links). Email members get id `e:<sha256 prefix>`; their email is never shown, only the display name they pick (filtered for profanity and impersonation).
+- Sessions live in `sessions`; the cookie `pd_session` holds a random id. `members.kind` is `x` or `email`. Admins: `admin_handles`.
+
+---
+
+## 8. Email
+
+- **Resend**, from `lab@purpledinos.ca`. Contact and replies: ahmed@purpledinos.ca.
+- **Game-night grades email:** the morning after each game (from 8:30), the Lab's top 3 + "Grade the Raptors" button. Once per game (`grades_email_for`).
+- **The Week in Purple:** Mondays from 9:00. Last week's results, vibe, this week's games, fan diagnoses, Ask the Lab, pods, **Raptordle leaders**.
+- Double opt-in; one-click unsubscribe (headers); separate "stop game-night" and "unsubscribe from everything" links. Signup boxes: footer, homepage, after grading 3+ players, after picks, fan result pages.
+
+---
+
+## 9. Search and analytics
+
+- **Canonical host is www** everywhere (metadata base, sitemap, robots, share links). `robots.txt` allows `/api/grades/card/` so X can fetch report card images.
+- **Sitemap** `/sitemap.xml` (~435 URLs: pages, players, previews, game grades). Submitted to Google and Bing.
+- **IndexNow:** key file `/8229ac5ff936419daa8a4790a5227101.txt`; `lib/indexnow.ts` pings new game pages after each final.
+- Structured data (JSON-LD), `llms.txt`, per-page titles like "Raptors 118-105 vs Nuggets · Jurassic Park Grades".
+- **PostHog** (loaded after paint, production only, proxied at `/ingest`). Events include `raptordle_*`.
+- **UTM conventions:** our X link replies `utm_source=x&utm_medium=social&utm_campaign=<post type>`; fan share buttons `utm_source=x|native&utm_medium=share&utm_campaign=<card>`; emails `utm_source=email`.
+- Baseline (Nov 27-30): ~90 visitors, mostly direct; X posts reach 2-72 views each. Reach, not links, is the bottleneck.
+
+---
+
+## 10. Switches and limits (app_settings)
+
+| Key | Meaning |
+|---|---|
+| `posting_mode` | `live` posts to X; anything else = preview only |
+| `ingame_mode` | halftime / end-of-3rd posts (`live` default) |
+| `vibe_mode`, `fan_mode`, `ask_mode`, `wire_mode`, `weekly_mode`, `company_mode` | per-feature kill switches |
+| `x_budget_month` | X posting budget in USD (25) |
+| `fan_budget_month`, `fan_daily_cap`, `fan_seed_per_day`, `fan_seed_drip` | Fan Diagnosis limits |
+| `ask_daily_cap`, `wire_daily_cap`, `grade_replies_cap` | daily caps |
+| `feed_daily_reads`, `feed_reposts_per_day` | feed limits |
+| `fan_model`, `ingame_model` | which Claude model writes |
+| `admin_handles` | who can use admin pages |
+| `x_user_id` | our X account id |
+
+Settings are read with `setting(db, key, default)` and written with `setSetting` (`lib/feed.ts`).
+
+---
+
+## 11. Ops and testing
+
+All admin routes need `?token=` (the job token; never put it in emails or public links).
+
+| Route | Use |
+|---|---|
+| `/api/admin/xstats?n=60` | Views/likes for our recent posts (~$0.005 per post read) |
+| `/api/admin/ingame?event=<espnId>&date=YYYYMMDD` | Builds both in-game cards for a past game (never posts) |
+| `/api/admin/weekly` | Preview the weekly email |
+| `/api/admin/probe`, `/api/admin/nbaping` | Data source diagnostics |
+| `/api/admin/history`, `/api/admin/fan`, `/api/admin/wire` | Feature ops |
+| `/cards`, `/cards/queue` | Every card and the post queue |
+
+Testing production from SQL: `select net.http_get('https://www.purpledinos.ca/...')`, then read `net._http_response`. Job history is in `job_runs`; X costs in `x_posts.cost` and `x_usage`.
+
+---
+
+## 12. Environment variables
+
+Names only; values live in Vercel (never in code, chat or email).
+
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` / `SUPABASE_SECRET_KEY`, `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_TOKEN_SECRET`, `X_CLIENT_ID`, `X_CLIENT_SECRET`, `ANTHROPIC_API_KEY`, `RESEND_API_KEY`, `RESEND_FROM`, `NBA_PROXY_URL`, `CRON_SECRET`, `SITE_ORIGIN`
+
+---
+
+## 13. House rules
+
+- Secrets only in Vercel env vars. Never in chat, code, emails or links.
+- Ahmed's personal X gets zero automation and isn't linked from the site.
+- No unsolicited automated replies or mentions on X: reply only to people who mention or reply to us; tag only people who opted in.
+- No Reddit promotion (r/torontoraptors bans AI-made sites).
+- Plain, honest voice: no slang, no hype. Facts with numbers must come from our data (number checks drop anything else).
+- Money and affiliates: deferred.
+
+---
+
+## 14. Changelog
+
+**Nov 30, 2026**
+- **Raptordle:** daily game, optional X/email accounts, tag opt-in, weekly and season boards, 9:00 daily post, Monday leaders post and email section.
+- **In-game posts:** halftime card and end-of-3rd Vibe Check; #WeTheNorth on game-night posts; game-day cap raised to 8.
+- **Lab grades are per-minute and role-adjusted** (bench players were getting D/F 61% of the time; now 24%).
+- **Team Pulse dashboard:** power rankings, trends, margin chart, splits, East race, road ahead; every card shareable and downloadable.
+- **SEO:** www canonical everywhere, stand-in game id redirects, robots fix so X can show report card images, IndexNow for Bing.
+- **Growth:** noon grades post now gets its link (it said "👇" with nothing under it); UTM tags on every share button.
+- Game-night grades email; email signups where they matter; fan consensus hidden under 5 votes; Vibe Check re-reads after games in a plain voice; reply-to-grade on X; fix for a poster crash (9:00-14:00).
+
+**Nov 29**
+- Schedule page and homepage strip; menu regrouped under More.
+- Fast post-game sync from ESPN with stand-in ids; nightly adopts the official id.
+- Post spacing (90 min, daily caps, fewer reposts).
+- Pods directory, Lab vs You, The Week in Purple, Get on the Wire, Ask the Lab, Sign in with X, 6ix Pack, shareable preview cards. Resend set up; contact ahmed@purpledinos.ca.
+
+**Nov 28**
+- Daily Vibe Check (site + X), Fan Diagnosis (24 archetypes, Mood Index), game previews with graded calls, The Company, highlights lane and reel, ESPN backup box scores, proxy hardening, favicon/manifest/JSON-LD/sitemap/llms.txt, Bing verification.
+
+**Nov 27**
+- Raptors Twitter feed (19 accounts) with reposts; X v2 (polls, weekly series, over/under, career highs, one link a day, spend guard); advanced stats (PER, rebound/steal/block rates, career progress); Stats Lab v2 (Then vs Now); opponent box scores and league totals.
+
+**Nov 26**
+- Launch: Next.js site, Supabase schema, 1995-to-today backfill, nightly job, homepage + Stats Lab on live data, branded post cards, X client, posting engine, Jurassic Park Grades, player pages, Chart Studio, self-healing jobs.
