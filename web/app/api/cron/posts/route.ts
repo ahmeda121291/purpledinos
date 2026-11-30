@@ -15,7 +15,7 @@ export async function GET(req: Request) {
     if (run?.id) await db.from("job_runs").update({ status: "ok", finished_at: new Date().toISOString(), detail: res.log.join(" | ").slice(0, 900) }).eq("id", run.id);
     return Response.json({ ok: true, ...res });
   } catch (e: any) {
-    if (run?.id) await db.from("job_runs").update({ status: "failed", finished_at: new Date().toISOString(), detail: String(e?.message ?? e) }).eq("id", run.id);
-    return Response.json({ ok: false, error: String(e?.message ?? e) }, { status: 500 });
+    if (run?.id) await db.from("job_runs").update({ status: "failed", finished_at: new Date().toISOString(), detail: `${String(e?.message ?? e)} | ${String(e?.stack ?? "").slice(0, 700)}` }).eq("id", run.id);
+    return Response.json({ ok: false, error: String(e?.message ?? e), at: String(e?.stack ?? "").split("\n").slice(1, 4).join(" | ") }, { status: 500 });
   }
 }
