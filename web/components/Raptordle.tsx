@@ -51,9 +51,9 @@ export default function Raptordle({ authOn }: { authOn: boolean }) {
 
   const loadBoard = () => fetch("/api/raptordle/board", { cache: "no-store" }).then((r) => r.json()).then(setBoard).catch(() => {});
   useEffect(() => {
-    fetch("/api/raptordle/state", { cache: "no-store" }).then((r) => r.json()).then((s) => { if (!s.error) { setSt(s); setStreak(localStreak(s.day, s.done ? s.solved : null)); } else setErr(s.error); }).catch(() => setErr("Couldn't load today's puzzle."));
+    // The board loads after the state call, which is where a just-signed-in player's board gets claimed.
+    fetch("/api/raptordle/state", { cache: "no-store" }).then((r) => r.json()).then((s) => { if (!s.error) { setSt(s); setStreak(localStreak(s.day, s.done ? s.solved : null)); } else setErr(s.error); }).catch(() => setErr("Couldn't load today's puzzle.")).finally(loadBoard);
     fetch("/api/raptordle/players").then((r) => r.json()).then(setNames).catch(() => {});
-    loadBoard();
     setClock(untilMidnightET());
     const t = setInterval(() => setClock(untilMidnightET()), 30000);
     return () => clearInterval(t);
