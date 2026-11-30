@@ -46,7 +46,7 @@ function body(kind: string, p: any) {
     case "trends": {
       const col = (title: string, list: any[], color: string, arrow: string) => (
         <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: "22px 26px", borderRadius: 24, border: "1.5px solid rgba(243,238,230,.14)", background: "rgba(20,17,28,.8)" }}>
-          <K size={17} color={color}>{`${arrow} ${title}`}</K>
+          <K size={17} color={color}>{arrow ? `${arrow} ${title}` : title}</K>
           {(list.length ? list : [{ label: "Nothing big", season: 0, last10: 0, none: true }]).slice(0, 4).map((m: any) => (
             <div key={m.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 16 }}>
               <span style={{ fontSize: 28, fontWeight: 700, color: INK }}>{m.label}</span>
@@ -58,7 +58,7 @@ function body(kind: string, p: any) {
       return (
         <div style={{ display: "flex", flexDirection: "column" }}>
           <Title a="Last 10" b="vs the season" />
-          <div style={{ display: "flex", gap: 18 }}>{col("What's up", ups, GOLD, "▲")}{col("What's down", downs, LILAC, "▼")}</div>
+          <div style={{ display: "flex", gap: 18 }}>{col("What's up", ups, GOLD, "")}{col("What's down", downs, LILAC, "")}</div>
         </div>
       );
     }
