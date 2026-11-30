@@ -8,7 +8,7 @@ const WIN = "#C8922E", LOSS = "#7F62D9", INK = "#F3EEE6", GRID = "rgba(243,238,2
 export default function MarginChart({ games }: { games: G[] }) {
   const [hover, setHover] = useState<number | null>(null);
   if (!games.length) return null;
-  const W = 760, H = 260, padL = 34, padR = 12, padT = 16, padB = 26;
+  const W = 520, H = 300, padL = 36, padR = 44, padT = 16, padB = 16;
   const max = Math.max(10, ...games.map((g) => Math.abs(g.margin)));
   const top = Math.ceil(max / 10) * 10;
   const y = (v: number) => padT + ((top - v) / (2 * top)) * (H - padT - padB);
@@ -30,7 +30,7 @@ export default function MarginChart({ games }: { games: G[] }) {
         {ticks.map((t) => (
           <g key={t}>
             <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke={t === 0 ? "rgba(243,238,230,.35)" : GRID} strokeWidth={1} />
-            <text x={padL - 6} y={y(t) + 4} textAnchor="end" fontSize={11} fill="#A8A29A" fontFamily="JetBrains Mono, monospace">{t > 0 ? `+${t}` : t}</text>
+            <text x={padL - 6} y={y(t) + 4} textAnchor="end" fontSize={13} fill="#A8A29A" fontFamily="JetBrains Mono, monospace">{t > 0 ? `+${t}` : t}</text>
           </g>
         ))}
         {games.map((g, i) => {
@@ -45,7 +45,7 @@ export default function MarginChart({ games }: { games: G[] }) {
         })}
         <path d={line} fill="none" stroke={INK} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
         {(() => { const i = games.length - 1; return <circle cx={x(i)} cy={y(games[i].roll)} r={4.5} fill={INK} stroke={SURF} strokeWidth={2} />; })()}
-        <text x={x(games.length - 1) - 8} y={y(games[games.length - 1].roll) - 10} textAnchor="end" fontSize={12} fill={INK} fontFamily="JetBrains Mono, monospace">{games[games.length - 1].roll > 0 ? "+" : ""}{games[games.length - 1].roll}</text>
+        <text x={x(games.length - 1) + bw / 2 + 6} y={y(games[games.length - 1].roll) + 5} textAnchor="start" fontSize={14} fill={INK} fontFamily="JetBrains Mono, monospace">{games[games.length - 1].roll > 0 ? "+" : ""}{games[games.length - 1].roll}</text>
         {games.map((g, i) => (
           <rect key={`h${i}`} x={padL + slot * i} y={padT} width={slot} height={H - padT - padB} fill="transparent" onMouseEnter={() => setHover(i)} onClick={() => setHover(i)} style={{ cursor: "pointer" }} />
         ))}

@@ -52,7 +52,10 @@ export default function TeamPulse({ p }: { p: any }) {
       ortg: `Scoring ${amt} more points per 100 than their season average`,
       drtg: dir === "up" ? `Allowing ${amt} fewer points per 100` : `Allowing ${amt} more points per 100`,
       ts_pct: dir === "up" ? `Shooting ${amt} points better (true shooting)` : `Shooting ${amt} points worse (true shooting)`,
-      tov_pct: dir === "up" ? `Turning it over ${amt}% less often` : `Turning it over ${amt}% more often`,
+      tov_pct: dir === "up" ? `Turning it over on ${amt}% fewer possessions` : `Turning it over on ${amt}% more possessions`,
+      fg3_pct: dir === "up" ? `Hitting ${amt}% more of their threes` : `Hitting ${amt}% fewer of their threes`,
+      fta: dir === "up" ? `Getting to the line ${amt} more times a game` : `Getting to the line ${amt} fewer times a game`,
+      oreb: dir === "up" ? `Grabbing ${amt} more offensive boards a game` : `Grabbing ${amt} fewer offensive boards a game`,
     };
     return m.key === "ortg" && dir === "down" ? `Scoring ${amt} fewer points per 100 than their season average` : what[m.key] ?? `${m.label} ${dir === "up" ? "up" : "down"} ${amt}`;
   };

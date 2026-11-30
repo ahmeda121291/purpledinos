@@ -49,7 +49,7 @@ const rankOf = (teams: Team[], f: (t: Team) => number, lowerIsBetter = false) =>
 
 export async function getTeamPulse() {
   const [teams, pulse, season, sched] = await Promise.all([getStandings(), getSeasonPulse(), getCurrentSeason(), getSchedule().catch(() => [])]);
-  const { data: gamesRaw } = await db.from("v_team_games").select("game_date, opponent_abbr, is_home, wl, team_pts, opp_pts, poss").eq("season_id", season?.season_id ?? "").eq("season_type", "Regular Season").order("game_date");
+  const { data: gamesRaw } = await db.from("v_team_games").select("game_date, opponent_abbr, is_home, wl, team_pts, opp_pts, poss, fg3a, fg3m, fta, oreb").eq("season_id", season?.season_id ?? "").eq("season_type", "Regular Season").order("game_date");
   const games = ((gamesRaw as any[]) ?? []).map((g) => ({ ...g, margin: g.team_pts - g.opp_pts }));
   const tor = teams.find((t) => t.abbr === "TOR") ?? null;
   const sp = (pulse as any[]).find((p) => p.span === "season"), l10 = (pulse as any[]).find((p) => p.span === "last10");
@@ -67,11 +67,23 @@ export async function getTeamPulse() {
     { key: "ts_pct", label: "True shooting", unit: "%", better: "up" },
     { key: "tov_pct", label: "Turnovers", unit: "% of possessions", better: "down" },
     { key: "three_rate", label: "Three-point volume", unit: "% of shots", better: "neutral" },
-  ].map((m) => {
+  ].map((m): any => {
     const a = Number(sp[m.key]), b = Number(l10[m.key]), d = Math.round((b - a) * 10) / 10;
     const good = m.better === "neutral" ? null : (m.better === "up" ? d > 0 : d < 0);
     return { ...m, season: a, last10: b, delta: d, good };
   }) : [];
+  // A few box-score trends on top: three-point shooting, trips to the line, second chances.
+  const agg = (xs: any[]) => {
+    const sum = (k: string) => xs.reduce((a, g) => a + Number(g[k] ?? 0), 0);
+    return { fg3_pct: sum("fg3a") ? (sum("fg3m") / sum("fg3a")) * 100 : 0, fta: xs.length ? sum("fta") / xs.length : 0, oreb: xs.length ? sum("oreb") / xs.length : 0 };
+  };
+  if (games.length >= 12) {
+    const a = agg(games), b = agg(games.slice(-10));
+    for (const [key, label, unit] of [["fg3_pct", "Three-point %", "%"], ["fta", "Free throws", "attempts a game"], ["oreb", "Offensive rebounds", "a game"]] as const) {
+      const d = Math.round(((b as any)[key] - (a as any)[key]) * 10) / 10;
+      metrics.push({ key, label, unit, better: "up", season: (a as any)[key], last10: (b as any)[key], delta: d, good: d > 0 });
+    }
+  }
   const ups = metrics.filter((m) => m.good === true && Math.abs(m.delta) >= 0.5).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
   const downs = metrics.filter((m) => m.good === false && Math.abs(m.delta) >= 0.5).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
 
