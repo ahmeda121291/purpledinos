@@ -135,7 +135,7 @@ export default function NavShell({ active }: { active: Active }) {
       {/* Phones: app-style tab bar where thumbs reach */}
       <nav aria-label="Tabs" className="tabbar">
         {([["home", "/", "Tonight", "M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"], ["raptordle", "/raptordle", "Raptordle", "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"], ["grades", "/grades", "Grades", "M5 20l5-16h4l5 16M7.5 13h9"], ["lab", "/stats-lab", "Stats Lab", "M5 20V11M12 20V4M19 20v-6"]] as [Active, string, string, string][]).map(([key, href, label, d]) => (
-          <Link key={key} href={href} className={`tab ${active === key ? "on" : ""}`} aria-current={active === key ? "page" : undefined} onClick={() => track("tabbar", { to: key })}>
+          <Link key={key} href={href} className={`tbi ${active === key ? "on" : ""}`} aria-current={active === key ? "page" : undefined} onClick={() => track("tabbar", { to: key })}>
             <span style={{ position: "relative", display: "inline-flex" }}>
               <svg viewBox="0 0 24 24" aria-hidden><path d={d} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
               {key === "raptordle" && rdBadge ? <span className="tab-badge">{rdBadge}</span> : key === "raptordle" && rdDot ? <span className="tab-dot" aria-label="Not played today" /> : null}
@@ -143,7 +143,7 @@ export default function NavShell({ active }: { active: Active }) {
             <span>{label}</span>
           </Link>
         ))}
-        <button type="button" className={`tab ${sheet ? "on" : ""}`} onClick={() => { setSheet(true); track("nav_sheet_open", { from: "tabbar" }); }}>
+        <button type="button" className={`tbi ${sheet ? "on" : ""}`} onClick={() => { setSheet(true); track("nav_sheet_open", { from: "tabbar" }); }}>
           <span style={{ display: "inline-flex" }}><svg viewBox="0 0 24 24" aria-hidden><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></span>
           <span>More</span>
         </button>

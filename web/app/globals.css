@@ -232,16 +232,17 @@ tr.cmp-row td{background:rgba(107,63,212,.14)}
   body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
 }
 @media (max-width:430px){.nav-word{display:none}.nav-chip{max-width:58vw}}
-.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:11px;font-weight:600;text-decoration:none;cursor:pointer}
-.tab svg{width:23px;height:23px}
-.tab.on{color:var(--ink)}
-.tab.on svg{color:var(--gold)}
+.tbi{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;border-radius:14px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:11px;font-weight:600;text-decoration:none;cursor:pointer}
+.tbi svg{width:23px;height:23px}
+.tbi.on{color:var(--ink)}
+.tbi.on svg{color:var(--gold)}
+.tbi:active{transform:scale(.94)}
 .tab-badge{position:absolute;top:-8px;left:14px;padding:0 5px;border-radius:999px;font-size:10px;line-height:16px;font-weight:700;background:#1E3A28;color:#8FE0A8;border:1px solid rgba(62,155,92,.6);white-space:nowrap}
 .tab-dot{position:absolute;top:-2px;right:-4px;width:8px;height:8px;border-radius:50%;background:#3E9B5C;box-shadow:0 0 0 2px rgba(12,10,16,.95)}
 .sheet{position:fixed;inset:0;z-index:60;background:rgba(8,7,11,.9);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);overflow-y:auto}
 .sheet-in{padding-top:18px;padding-bottom:calc(40px + env(safe-area-inset-bottom));max-width:1100px}
-.sheet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:10px}
-.sheet-tile{display:flex;flex-direction:column;gap:6px;min-height:92px;padding:16px 18px;border-radius:20px;border:1px solid rgba(243,238,230,.12);background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02));color:var(--ink);text-decoration:none}
+.sheet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,calc(50% - 5px)),1fr));gap:10px}
+.sheet-tile{display:flex;flex-direction:column;gap:5px;min-height:84px;padding:14px 16px;border-radius:20px;border:1px solid rgba(243,238,230,.12);background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02));color:var(--ink);text-decoration:none}
 .sheet-tile:hover,.sheet-tile:focus-visible{border-color:var(--gold);color:var(--ink)}
 .sheet-tile.on{border-color:rgba(217,184,120,.55)}
 .sheet.search{display:flex;justify-content:center;align-items:flex-start;padding-top:12vh}
