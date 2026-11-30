@@ -93,8 +93,8 @@ async function publish(db: any, row: any, log: string[], opts: { allowLink: bool
 }
 
 export async function runPoster(db: any, origin: string) {
-  const { data: setting } = await db.from("app_settings").select("value").eq("key", "posting_mode").maybeSingle();
-  const mode = setting?.value === "live" ? "live" : "preview";
+  const { data: modeRow } = await db.from("app_settings").select("value").eq("key", "posting_mode").maybeSingle();
+  const mode = modeRow?.value === "live" ? "live" : "preview";
   const t = torontoNow();
   const log: string[] = [];
   const cands: Candidate[] = [];
