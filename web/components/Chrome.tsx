@@ -6,9 +6,9 @@ export const SUPPORT_EMAIL = "ahmed@purpledinos.ca";
 
 export const X_URL = "https://x.com/PurpleDinosTO";
 
-type Active = "home" | "schedule" | "lab" | "players" | "grades" | "play" | "fan" | "ask" | "feed" | "pods" | "pack" | "wire" | "email" | "none";
+type Active = "home" | "raptordle" | "schedule" | "lab" | "players" | "grades" | "play" | "fan" | "ask" | "feed" | "pods" | "pack" | "wire" | "email" | "none";
 // The six things people come for, then everything else under More.
-const MAIN: [Active, string, string][] = [["home", "/", "Tonight"], ["schedule", "/schedule", "Schedule"], ["lab", "/stats-lab", "Stats Lab"], ["players", "/players", "Players"], ["grades", "/grades", "Grades"], ["play", "/play", "Play"], ["fan", "/fan", "Fan Diagnosis"]];
+const MAIN: [Active, string, string][] = [["home", "/", "Tonight"], ["schedule", "/schedule", "Schedule"], ["lab", "/stats-lab", "Stats Lab"], ["players", "/players", "Players"], ["grades", "/grades", "Grades"], ["raptordle", "/raptordle", "Raptordle"], ["play", "/play", "Play"], ["fan", "/fan", "Fan Diagnosis"]];
 const MORE: [Active, string, string][] = [["ask", "/ask", "Ask the Lab"], ["feed", "/feed", "The Feed"], ["pods", "/pods", "Pods"], ["pack", "/pack", "6ix Pack"], ["wire", "/wire", "Get on the Wire"], ["email", "/email", "Weekly email"], ["none", "/#archives", "Archives"]];
 
 export function Header({ active }: { active: Active }) {
@@ -53,6 +53,7 @@ export function Footer() {
           <Link className="nl" href="/stats-lab">Stats Lab</Link>
           <Link className="nl" href="/players">Players</Link>
           <Link className="nl" href="/grades">Grades</Link>
+          <Link className="nl" href="/raptordle">Raptordle</Link>
           <Link className="nl" href="/#archives">Archives</Link>
           <Link className="nl" href="/feed">Feed</Link>
           <Link className="nl" href="/fan">Fan Diagnosis</Link>

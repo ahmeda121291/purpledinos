@@ -47,20 +47,27 @@ export async function exchangeCode(code: string, verifier: string) {
 
 export async function createSession(u: { id: string; username: string; name: string; profile_image_url?: string }) {
   const db = admin();
-  await db.from("members").upsert({ x_user_id: u.id, handle: u.username, name: u.name, avatar_url: String(u.profile_image_url ?? "").replace("_normal.", "_400x400."), last_seen: new Date().toISOString() });
+  await db.from("members").upsert({ x_user_id: u.id, handle: u.username, name: u.name, avatar_url: String(u.profile_image_url ?? "").replace("_normal.", "_400x400."), last_seen: new Date().toISOString(), kind: "x" });
+  return openSession(u.id);
+}
+
+async function openSession(memberId: string) {
+  const db = admin();
   const id = b64url(randomBytes(32));
-  await db.from("sessions").insert({ id, x_user_id: u.id, expires_at: new Date(Date.now() + SESSION_DAYS * 86400000).toISOString() });
+  await db.from("sessions").insert({ id, x_user_id: memberId, expires_at: new Date(Date.now() + SESSION_DAYS * 86400000).toISOString() });
   return { id, maxAge: SESSION_DAYS * 86400 };
 }
 
-export type Member = { x_user_id: string; handle: string; name: string | null; avatar_url: string | null };
+// kind "x" = signed in with X (x_user_id is their X id); kind "email" = magic link (x_user_id is "e:<hash>").
+export type Member = { x_user_id: string; handle: string; name: string | null; avatar_url: string | null; kind: "x" | "email"; display_name: string | null; tag_ok: boolean };
 export async function getMember(): Promise<Member | null> {
   const sid = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!sid || sid.length < 20) return null;
   const db = admin();
-  const { data } = await db.from("sessions").select("expires_at, members(x_user_id, handle, name, avatar_url)").eq("id", sid).maybeSingle();
+  const { data } = await db.from("sessions").select("expires_at, members(x_user_id, handle, name, avatar_url, kind, display_name, tag_ok)").eq("id", sid).maybeSingle();
   if (!data || Date.parse(data.expires_at) < Date.now()) return null;
-  return (data as any).members ?? null;
+  const m = (data as any).members;
+  return m ? { ...m, kind: m.kind === "email" ? "email" : "x", tag_ok: Boolean(m.tag_ok) } : null;
 }
 
 export async function isAdmin(m: Member | null) {
@@ -72,4 +79,29 @@ export async function isAdmin(m: Member | null) {
 export async function endSession() {
   const sid = (await cookies()).get(SESSION_COOKIE)?.value;
   if (sid) await admin().from("sessions").delete().eq("id", sid);
+}
+
+// Email sign-in (no password): a one-time link, good for 30 minutes. The email is never shown publicly;
+// the leaderboard uses the display name they pick.
+export const emailMemberId = (email: string) => `e:${createHash("sha256").update(email.trim().toLowerCase()).digest("hex").slice(0, 24)}`;
+export async function startEmailLogin(email: string, displayName: string, next: string) {
+  const db = admin();
+  const e = email.trim().toLowerCase();
+  const { count } = await db.from("email_logins").select("token", { count: "exact", head: true }).eq("email", e).gte("expires_at", new Date(Date.now() - 30 * 60000).toISOString()); // links sent in the last hour
+  if ((count ?? 0) >= 3) return { error: "We just sent you a link. Check your inbox (and spam)." };
+  const token = b64url(randomBytes(32));
+  await db.from("email_logins").insert({ token, email: e, display_name: displayName, tag_ok: false, next, expires_at: new Date(Date.now() + 30 * 60000).toISOString() });
+  return { token };
+}
+export async function finishEmailLogin(token: string) {
+  const db = admin();
+  const { data: row } = await db.from("email_logins").select("*").eq("token", token).maybeSingle();
+  // Good until it expires, not single-use: email security scanners often "click" links before the person does.
+  if (!row || Date.parse(row.expires_at) < Date.now()) return null;
+  if (!row.used_at) await db.from("email_logins").update({ used_at: new Date().toISOString() }).eq("token", token);
+  const id = emailMemberId(row.email);
+  const { data: existing } = await db.from("members").select("display_name").eq("x_user_id", id).maybeSingle();
+  await db.from("members").upsert({ x_user_id: id, kind: "email", email: row.email, handle: id, display_name: existing?.display_name ?? row.display_name, last_seen: new Date().toISOString() });
+  const s = await openSession(id);
+  return { ...s, next: row.next as string };
 }

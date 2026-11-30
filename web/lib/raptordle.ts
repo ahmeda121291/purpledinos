@@ -130,3 +130,13 @@ export async function getBoards(member: any) {
   }
   return { week: week ?? [], season: season ?? [], me, weekOf: monday };
 }
+
+// Display names for email players: shown on a public board, so short, plain and clean.
+const BAD = /(f+u+c*k|sh[i1]t|b[i1]tch|c[u*]nt|d[i1]ck|p[u*]ssy|asshole|bastard|retard|f[a@]g|n[i1]gg|whore|slut|nazi|hitler)/i;
+export function cleanName(raw: string) {
+  const n = String(raw ?? "").normalize("NFKC").replace(/[^\p{L}\p{N} _.\-']/gu, "").replace(/\s+/g, " ").trim().slice(0, 20);
+  if (n.length < 2) return { error: "Pick a name with at least 2 letters." };
+  if (BAD.test(n.replace(/[\s_.\-']/g, ""))) return { error: "Pick a different name." };
+  if (/^@|purple ?dinos|raptors?$/i.test(n)) return { error: "Pick a different name." };
+  return { name: n };
+}

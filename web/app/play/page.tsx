@@ -51,7 +51,7 @@ export default async function PlayPage() {
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 22 }}>
               {lab?.total ? <span className="chip">The Lab this season: {lab.hits}–{lab.total - lab.hits}</span> : null}
               {myRec?.total ? <span className="chip">You: {myRec.hits}–{myRec.total - myRec.hits}</span> : null}
-              {member ? <form action="/api/auth/logout" method="post" className="chip" style={{ margin: 0 }}>Signed in as @{member.handle} · <button type="submit" style={{ background: "none", border: 0, color: "var(--gold)", cursor: "pointer", font: "inherit", padding: 0 }}>sign out</button></form> : null}
+              {member ? <form action="/api/auth/logout" method="post" className="chip" style={{ margin: 0 }}>Signed in as {member.kind === "email" ? member.display_name : `@${member.handle}`} · <button type="submit" style={{ background: "none", border: 0, color: "var(--gold)", cursor: "pointer", font: "inherit", padding: 0 }}>sign out</button></form> : null}
             </div>
           </section>
           <section aria-label="Tonight's picks">
@@ -72,7 +72,7 @@ export default async function PlayPage() {
                 <li key={r.handle} className="glass" style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 16px", borderRadius: 16 }}>
                   <span className="k gold" style={{ width: 26 }}>{i + 1}</span>
                   {r.avatar_url ? <img src={r.avatar_url} alt="" width={32} height={32} style={{ borderRadius: "50%" }} /> : null}
-                  <a href={`https://x.com/${r.handle}`} target="_blank" rel="noopener" style={{ flex: 1, fontWeight: 700 }}>@{r.handle}</a>
+                  {r.kind === "email" ? <span style={{ flex: 1, fontWeight: 700 }}>{r.display_name}</span> : <a href={`https://x.com/${r.handle}`} target="_blank" rel="noopener" style={{ flex: 1, fontWeight: 700 }}>@{r.handle}</a>}
                   <span className="mono">{r.hits}–{r.total - r.hits}</span>
                   {lab?.total ? <span className="k" style={{ fontSize: 11, color: r.pct > lab.hits / lab.total ? "var(--gold)" : "var(--muted)" }}>{r.pct > lab.hits / lab.total ? "beating the Lab" : ""}</span> : null}
                 </li>
