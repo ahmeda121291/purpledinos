@@ -1,12 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Daily Raptors Twitter Vibe Check. Server component: give it the latest row and the one before.
+import { vibeDelta } from "@/lib/vibeDelta";
 
 const tone = (s: number) => (s >= 70 ? "#D9B878" : s >= 45 ? "#B9A4F0" : s >= 25 ? "#8C8CB8" : "#6E7390");
 
 export default function VibeCheck({ v, prev, compact = false }: { v: any; prev?: any; compact?: boolean }) {
   if (!v) return null;
   const c = tone(v.score);
-  const delta = prev ? v.score - prev.score : null;
+  const d = vibeDelta(v, prev);
+  const delta = d?.delta ?? null;
   const day = new Date(`${v.check_date}T12:00:00`).toLocaleDateString("en-CA", { weekday: "long", month: "short", day: "numeric" });
   return (
     <section className="wrap sec" aria-labelledby="vibe-h" style={compact ? { paddingTop: 40 } : undefined}>
@@ -21,7 +23,7 @@ export default function VibeCheck({ v, prev, compact = false }: { v: any; prev?:
               <span className="mono muted" style={{ fontSize: 26 }}>/100</span>
               {delta !== null && delta !== 0 ? (
                 <span className="chip mono" style={{ marginLeft: 6, fontSize: 13, color: delta > 0 ? "var(--gold)" : "#B9A4F0", borderColor: "rgba(243,238,230,.22)" }}>
-                  {delta > 0 ? "▲" : "▼"} {Math.abs(delta)} since {new Date(`${prev.check_date}T12:00:00`).toLocaleDateString("en-CA", { weekday: "short" })}
+                  {delta > 0 ? "▲" : "▼"} {Math.abs(delta)} since {d?.since}
                 </span>
               ) : null}
             </div>
@@ -73,7 +75,7 @@ export default function VibeCheck({ v, prev, compact = false }: { v: any; prev?:
               </div>
             ) : null}
             <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-              Read from {v.sample?.fans ?? 0} of the day&apos;s most-engaged fan posts and {v.sample?.writers ?? 0} from our writers. Refreshed every morning at 10:30.
+              {v.reading === "postgame" ? "Post-game read" : "Morning read"}, {new Date(v.updated_at ?? v.created_at).toLocaleTimeString("en-CA", { timeZone: "America/Toronto", hour: "numeric", minute: "2-digit" })}: {v.sample?.fans ?? 0} of the most-engaged fan posts{v.reading === "postgame" ? " since tip-off" : " from the last 24 hours"} and {v.sample?.writers ?? 0} from our writers. Updated every morning and again after every game.
             </p>
           </div>
         </div>

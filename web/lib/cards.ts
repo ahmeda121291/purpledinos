@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { db } from "./supabase";
+import { vibeDelta } from "./vibeDelta";
 import { fmt, getLastGame, getLegendComps, getLineups, getOnThisDay, getRecordWatch, getSeasonPulse, getTrendReport } from "./data";
 import { getInjuries, getNextGame } from "./feeds";
 import { teamName } from "./teams";
@@ -141,8 +142,9 @@ export async function getCard(type: CardType): Promise<Card> {
       const v: any = rows?.[0];
       if (!v || v.check_date !== today) return null;
       const prev: any = rows?.[1];
-      const delta = prev ? v.score - prev.score : 0;
-      const move = delta ? ` (${delta > 0 ? "▲" : "▼"} ${Math.abs(delta)} from yesterday)` : "";
+      const d = vibeDelta(v, prev);
+      const delta = d?.delta ?? 0;
+      const move = delta ? ` (${delta > 0 ? "▲" : "▼"} ${Math.abs(delta)} since ${d!.since === "this morning" ? "this morning" : d!.since.endsWith("morning") ? "yesterday morning" : "yesterday"})` : "";
       const caption = `Raptors Twitter Vibe Check: ${v.score}/100${move}\n\n${v.label} ${v.emoji}`;
       return { type, caption, data: { ...v, delta, prevScore: prev?.score ?? null } };
     }

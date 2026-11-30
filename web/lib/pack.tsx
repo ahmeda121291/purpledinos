@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // The 6ix Pack: six Raptors cards, fresh every day, free for creators to post.
 // Every slot has a fallback so the pack is always full, game day or not.
+import { vibeDelta } from "./vibeDelta";
 import { GOLD, INK, MUTED, SOFT, PURPLE, LILAC, MONO, SANS, K, Serif, Logo } from "./cardkit";
 import { pickCompany, headline as companyHeadline, LABEL as COMPANY_LABEL } from "./company";
 
@@ -290,7 +291,7 @@ function Body({ card }: { card: PackCard }) {
         </div>
       );
     case "vibes": {
-      const v = d.v, delta = d.prev ? v.score - d.prev.score : 0;
+      const v = d.v, delta = vibeDelta(v, d.prev)?.delta ?? 0;
       const c = v.score >= 70 ? GOLD : v.score >= 45 ? LILAC : "#8C8CB8";
       return (
         <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>

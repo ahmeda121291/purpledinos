@@ -6,6 +6,8 @@ import { playerHref } from "@/lib/slug";
 import { track } from "./Analytics";
 import Tip from "./Tip";
 import Jersey from "./Jersey";
+import { ShareActions } from "./ShareCard";
+import { encodeMine } from "@/lib/myGrades";
 
 const GRADES = ["A+", "A", "B+", "B", "C+", "C", "D", "F"];
 const pm = (v: any) => (Number(v) > 0 ? `+${v}` : `${v}`);
@@ -18,7 +20,7 @@ export function GradeBadge({ g, kind, size = 52 }: { g: string | null; kind: "la
   );
 }
 
-export default function GradeBoard({ gameId, rows: initial, open, jerseys = {} }: { gameId: string; rows: any[]; open: boolean; jerseys?: Record<string, string> }) {
+export default function GradeBoard({ gameId, rows: initial, open, jerseys = {}, title = "the Raptors" }: { gameId: string; rows: any[]; open: boolean; jerseys?: Record<string, string>; title?: string }) {
   const [rows, setRows] = useState(initial);
   const [mine, setMine] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -49,6 +51,9 @@ export default function GradeBoard({ gameId, rows: initial, open, jerseys = {} }
 
   const done = Object.keys(mine).length;
   const total = rows.filter((r) => r.lab !== "INC").length;
+  const v = encodeMine(mine);
+  const card = `/api/grades/card/${gameId}?v=${v}`;
+  const link = `https://purpledinos.ca/grades/${gameId}/mine?v=${v}`;
 
   return (
     <div>
@@ -113,6 +118,15 @@ export default function GradeBoard({ gameId, rows: initial, open, jerseys = {} }
           );
         })}
       </div>
+      {open && done >= 3 ? (
+        <div className="glass" role="region" aria-label="Share your report card" style={{ position: "sticky", bottom: 12, zIndex: 20, marginTop: 18, padding: "12px 16px", borderRadius: 20, display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", background: "rgba(18,15,24,.96)", borderColor: "rgba(217,184,120,.5)", boxShadow: "0 18px 50px rgba(0,0,0,.55)" }}>
+          <div style={{ flex: "1 1 180px", minWidth: 0 }}>
+            <div style={{ fontWeight: 800 }}>Your report card is ready</div>
+            <div className="muted" style={{ fontSize: 13 }}>{done}/{total} graded · posts as an image with your grades next to the Lab&apos;s</div>
+          </div>
+          <ShareActions src={card} filename={`raptors-report-card-${gameId}.png`} text={`My report card for ${title} 🦖 Agree?`} url={link} />
+        </div>
+      ) : null}
     </div>
   );
 }

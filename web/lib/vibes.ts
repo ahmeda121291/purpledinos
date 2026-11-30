@@ -4,7 +4,7 @@
 // ~60 of the most-engaged public fan posts from the last 24 hours (X sorts by relevance,
 // and we only pay for those 60) plus our writers' posts, which we already have for free.
 import { xGet } from "./x";
-import { setting } from "./feed";
+import { setSetting, setting } from "./feed";
 
 const TZ = "America/Toronto";
 const READ = 0.005, SAMPLE = 60;
@@ -22,12 +22,12 @@ const tidy = (s: any, max: number) => {
   return words(t) <= max ? t : t.split(" ").slice(0, max).join(" ").replace(/[,;:\-–—]+$/, "") + "…";
 };
 
-async function sampleFans(db: any) {
+async function sampleFans(db: any, sinceMs = Date.now() - 24 * 3600000) {
   const res = await xGet("/2/tweets/search/recent", {
     // Opinions, not news: no links, no retweets, no team account, English.
     query: `(raptors OR #Raptors OR #WeTheNorth OR "we the north") -is:retweet -has:links -from:Raptors -from:PurpleDinosTO lang:en`,
     sort_order: "relevancy", max_results: String(SAMPLE),
-    start_time: new Date(Date.now() - 24 * 3600000).toISOString(),
+    start_time: new Date(sinceMs).toISOString(),
     "tweet.fields": "created_at,public_metrics,note_tweet",
   });
   const posts = (res.data as any[]) ?? [];
@@ -110,22 +110,43 @@ const numsIn = (x: string) => [...(x.match(/\d+(?:\.\d+)?/g) ?? []), ...((x.toLo
 const numbersOk = (text: string, ok: Set<string>) => numsIn(text).every((n) => ok.has(String(Number(n))));
 const keep = (text: string, ok: Set<string>) => text.split(/(?<=[.!?…])\s+/).filter((x) => numbersOk(x, ok)).join(" ").trim();
 
+// Two readings: the morning read (10:30, last 24 hours) and a post-game read about 40 minutes
+// after the Final, from posts since tip-off, so a big win or a bad loss moves the score that night.
+async function dueReading(db: any, now: ReturnType<typeof et>) {
+  const { data: today } = await db.from("vibe_checks").select("reading, updated_at").eq("check_date", now.date).maybeSingle();
+  const { data: fin } = await db.from("x_posts").select("dedupe_key, posted_at").eq("post_type", "final").eq("status", "posted").order("posted_at", { ascending: false }).limit(1).maybeSingle();
+  const finAge = fin?.posted_at ? Date.now() - Date.parse(fin.posted_at) : Infinity;
+  if (fin && finAge >= 40 * 60000 && finAge < 4 * 3600000 && (await setting(db, "vibes_postgame_for", "")) !== fin.dedupe_key)
+    return { reading: "postgame", since: Date.parse(fin.posted_at) - 3.5 * 3600000, key: fin.dedupe_key };
+  const morningDone = today && Date.parse(today.updated_at) >= Date.parse(`${now.date}T10:30:00-05:00`);
+  if (now.hour * 60 + now.min >= 630 && !morningDone) return { reading: "morning", since: Date.now() - 24 * 3600000, key: "" };
+  return null;
+}
+
 export async function runVibes(db: any, opts: { force?: boolean } = {}) {
   const now = et(Date.now());
+  let due: { reading: string; since: number; key: string } | null = { reading: "morning", since: Date.now() - 24 * 3600000, key: "" };
   if (!opts.force) {
     if ((await setting(db, "vibe_mode", "live")) !== "live") return [];
-    if (now.hour < 10 || (now.hour === 10 && now.min < 30)) return [];
-    const { data: have } = await db.from("vibe_checks").select("check_date").eq("check_date", now.date).maybeSingle();
-    if (have) return [];
+    due = await dueReading(db, now);
+    if (!due) return [];
+    if (due.key) await setSetting(db, "vibes_postgame_for", due.key); // claim it so two runs can't both read
+  }
+  // A post-game read keeps the number it replaces, so the swing can be shown.
+  let prior: number | null = null;
+  if (due.reading === "postgame") {
+    const { data: last } = await db.from("vibe_checks").select("score, reading, prior_score, check_date").order("check_date", { ascending: false }).limit(1).maybeSingle();
+    prior = last ? (last.reading === "postgame" && last.check_date === now.date ? last.prior_score : last.score) : null;
   }
   const [fans, ctx, { data: writers }] = await Promise.all([
-    sampleFans(db),
+    sampleFans(db, due.since),
     context(db),
-    db.from("v_feed").select("text, score").eq("raptors", true).gte("created_at", new Date(Date.now() - 24 * 3600000).toISOString()).order("score", { ascending: false }).limit(25),
+    db.from("v_feed").select("text, score").eq("raptors", true).gte("created_at", new Date(due.since).toISOString()).order("score", { ascending: false }).limit(25),
   ]);
   const w = ((writers as any[]) ?? []).map((x) => ({ t: decode(x.text).replace(/@\w+/g, "@x").slice(0, 280) }));
   if (fans.length + w.length < 8) return [`vibes: only ${fans.length + w.length} posts, skipped`];
-  const user = `CONTEXT:\n${JSON.stringify(ctx)}\n\nFAN POSTS (last 24h, most engaged first):\n${fans.map((p) => `- (${p.likes} likes) ${p.t}`).join("\n")}\n\nBEAT WRITERS (last 24h):\n${w.map((p) => `- ${p.t}`).join("\n")}\n\nRead the room and publish today's Vibe Check with write_vibes.`;
+  const when = due.reading === "postgame" ? "POST-GAME READ: these posts are from tip-off to now. Score how fans feel right after this game; a result like this should move the needle." : "MORNING READ: the last 24 hours.";
+  const user = `${when}\n\nCONTEXT:\n${JSON.stringify(ctx)}\n\nFAN POSTS (most engaged first):\n${fans.map((p) => `- (${p.likes} likes) ${p.t}`).join("\n")}\n\nBEAT WRITERS:\n${w.map((p) => `- ${p.t}`).join("\n")}\n\nRead the room and publish today's Vibe Check with write_vibes.`;
   const preferred = await setting(db, "fan_model", "claude-fable-5-2");
   let raw: any, model = preferred;
   const complete = (r: any) => r && Number.isFinite(Number(r.score)) && r.label && r.summary && (r.themes?.length ?? 0) >= 2 && (r.words?.length ?? 0) >= 2;
@@ -147,8 +168,8 @@ export async function runVibes(db: any, opts: { force?: boolean } = {}) {
     hot: pair(raw.hot), cold: pair(raw.cold),
     words: ((raw.words as any[]) ?? []).map((x) => tidy(x, 1).replace(/[^\p{L}'-]/gu, "")).filter(Boolean).slice(0, 3),
     sample: { fans: fans.length, writers: w.length },
-    context: ctx, model,
+    context: ctx, model, reading: due.reading, updated_at: new Date().toISOString(), prior_score: prior,
   };
   await db.from("vibe_checks").upsert(row);
-  return [`vibes: ${row.score} · ${row.label} ${row.emoji} (${fans.length}+${w.length} posts)`];
+  return [`vibes (${due.reading}): ${row.score} · ${row.label} ${row.emoji} (${fans.length}+${w.length} posts)`];
 }

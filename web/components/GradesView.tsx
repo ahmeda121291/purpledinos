@@ -34,7 +34,7 @@ export default function GradesView({ g, history, latestId, jerseys = {}, clips =
           {day(game.game_date)} · {game.wl === "W" ? "Win" : "Loss"}. The <b style={{ color: "#B9A4F0" }}>Lab grade</b> is pure numbers: Game Score, nudged by plus-minus, with anyone under 8 minutes marked incomplete. The <b className="gold">Fan consensus</b> is every fan&apos;s grade averaged together. Grade every guy, then see where you and the numbers disagree.
         </p>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "20px 0 36px" }}>
-          <a className="btn btn-g" href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`}>Share your grades on X</a>
+          {open ? <a className="btn btn-g" href="#board">Grade them, then share your card ↓</a> : <a className="btn btn-g" href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`}>Share on X</a>}
           <a className="btn btn-o" href={X_URL}>Follow @PurpleDinosTO</a>
         </div>
         <div className="glass" style={{ padding: "18px 22px", marginBottom: 28, display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", borderColor: open ? "rgba(217,184,120,.5)" : undefined }}>
@@ -51,8 +51,8 @@ export default function GradesView({ g, history, latestId, jerseys = {}, clips =
           )}
         </div>
         <div className="grades-layout">
-          <div style={{ minWidth: 0 }}>
-            <GradeBoard gameId={game.game_id} rows={g.rows} open={open} jerseys={jerseys} />
+          <div id="board" style={{ minWidth: 0, scrollMarginTop: 80 }}>
+            <GradeBoard gameId={game.game_id} rows={g.rows} open={open} jerseys={jerseys} title={`the Raptors ${game.is_home ? "vs" : "at"} ${teamName(game.opponent_abbr)}`} />
           </div>
           <aside className="glass" style={{ padding: 24 }}>
             <h2 style={{ margin: "0 0 14px", fontSize: 22, fontWeight: 800 }}>Past report cards</h2>
