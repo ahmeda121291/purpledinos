@@ -157,7 +157,8 @@ export async function runInGame(db: any, origin: string) {
   const atHalf = g.state === "STATUS_HALFTIME" || (g.period === 3 && g.clock >= 600);
   const afterThree = (g.period === 3 && g.state === "STATUS_END_PERIOD") || (g.period === 4 && g.clock >= 540);
   if (atHalf) await halftime(db, origin, g, log).catch((e) => log.push(`halftime failed: ${String(e?.message ?? e).slice(0, 120)}`));
-  if (afterThree) await q3Vibe(db, origin, g, log).catch((e) => log.push(`q3 vibe failed: ${String(e?.message ?? e).slice(0, 120)}`));
+  // End-of-3rd Vibe Check posts were dropped in the Dec 2026 cadence (halftime only). The card still builds in testInGame.
+  void afterThree;
   return log;
 }
 

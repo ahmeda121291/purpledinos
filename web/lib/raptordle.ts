@@ -180,7 +180,7 @@ export async function lastWeekBoard(db: any, today = etToday()) {
   if (to < LAUNCH) return null;
   const { data } = await db.rpc("raptordle_board", { p_from: from, p_to: to, p_limit: 5 });
   const rows = (data as any[]) ?? [];
-  if (rows.length < 3) return null;
+  if (rows.length < 5) return null; // matches SHOW_BOARD_FROM: no leaders post for a near-empty board
   const tags = await taggable(db, rows.map((r) => r.member_id));
   return { from, to, rows: rows.map((r) => ({ rank: Number(r.rank), name: r.name, points: Number(r.points), solved: Number(r.solved), played: Number(r.played), avg: r.avg_guesses, tag: tags.get(r.member_id) ?? null })) };
 }

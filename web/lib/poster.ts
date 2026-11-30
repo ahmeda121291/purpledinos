@@ -137,11 +137,10 @@ export async function runPoster(db: any, origin: string) {
   if (gameToday && now.mins >= Math.max(600, tipMins - 360)) cands.push({ type: "gameday", key: `gameday:${t.date}` });
 
   // Jurassic Park Grades: noon the day after a game (fans vote overnight).
-  if (t.hour >= 12) {
-    const { data: lg } = await db.from("games").select("game_id, game_date").order("game_date", { ascending: false }).limit(1).maybeSingle();
-    if (lg && lg.game_date < t.date && (Date.parse(t.date) - Date.parse(lg.game_date)) <= 2 * 86400000)
-      cands.push({ type: "grades", key: `grades:${lg.game_id}` });
-  }
+  const { data: lg } = await db.from("games").select("game_id, game_date").order("game_date", { ascending: false }).limit(1).maybeSingle();
+  const afterGame = Boolean(lg && lg.game_date < t.date && (Date.parse(t.date) - Date.parse(lg.game_date)) <= 86400000);
+  if (t.hour >= 12 && lg && lg.game_date < t.date && (Date.parse(t.date) - Date.parse(lg.game_date)) <= 2 * 86400000)
+    cands.push({ type: "grades", key: `grades:${lg.game_id}` });
 
   // Raptordle: every morning from 9, the new puzzle plus yesterday's answer and shout-outs.
   if (t.hour >= 9 && t.date >= RAPTORDLE_LAUNCH) cands.push({ type: "raptordle", key: `raptordle:${t.date}` });
@@ -151,10 +150,30 @@ export async function runPoster(db: any, origin: string) {
   // The Company: the morning after a game, when someone did something rare in franchise history.
   if (t.hour >= 9 && t.hour < 14 && (await setting(db, "company_mode", "off")) === "live") cands.push({ type: "company", key: "", check: (card) => `company:${card.data.game_id}` });
 
-  // Vibe Check: as soon as today's reading exists (10:30): the morning post.
-  if (now.mins >= 630) cands.push({ type: "vibes", key: `vibes:${t.date}` });
+  // Dec 2026 cadence. Normal day: Raptordle, Vibe Check, one evening post. Game day: Raptordle, Game Day,
+  // halftime, Final, Grades Are Open. Day after a game: Raptordle, Jurassic Park Grades (+ The Company if rare).
+  const dayAfter = afterGame && !gameToday;
+  const quietDay = !gameToday && !dayAfter;
 
-  if (t.hour >= 14) {
+  // Vibe Check: as soon as today's reading exists (10:30): the morning post, on quiet days only.
+  if (quietDay && now.mins >= 630) cands.push({ type: "vibes", key: `vibes:${t.date}` });
+
+  // One evening slot from 19:00 on quiet days: that day's weekly series, else Record Watch, else On This Day.
+  const evening = quietDay && t.hour >= 19;
+  // Weekly series (one evergreen post a day).
+  const wk = Math.floor(Date.parse(t.date) / (7 * 86400000));
+  if (evening && t.weekday === "Mon") cands.push({ type: "report", key: `report:${t.date}` });
+  if (evening && t.weekday === "Tue") cands.push({ type: "timemachine", key: `timemachine:${t.date}` });
+  if (evening && t.weekday === "Wed") cands.push({ type: "lineup", key: `lineup:${t.date}` });
+  if (evening && t.weekday === "Thu") {
+    const first: CardType = wk % 2 ? "growth" : "tracker", second: CardType = wk % 2 ? "tracker" : "growth";
+    cands.push({ type: first, key: `thu:${t.date}` }, { type: second, key: `thu:${t.date}` });
+  }
+  if (evening && t.weekday === "Fri") cands.push({ type: "legends", key: `legends:${t.date}` });
+  if (evening && t.weekday === "Sat") cands.push({ type: "trivia", key: `trivia:${t.date}` });
+  if (evening && t.weekday === "Sun") cands.push({ type: "reveal", key: `reveal:${t.date}` });
+
+  if (evening) {
     const { count } = await db.from("x_posts").select("id", { count: "exact", head: true }).eq("post_type", "record").gte("created_at", `${t.date}T00:00:00-05:00`);
     if (!count) cands.push({
       type: "record", key: "",
@@ -165,20 +184,8 @@ export async function runPoster(db: any, origin: string) {
       },
     });
   }
-  // Weekly series (one evergreen post a day).
-  const wk = Math.floor(Date.parse(t.date) / (7 * 86400000));
-  if (t.weekday === "Mon" && t.hour >= 13) cands.push({ type: "report", key: `report:${t.date}` });
-  if (t.weekday === "Tue" && t.hour >= 13) cands.push({ type: "timemachine", key: `timemachine:${t.date}` });
-  if (t.weekday === "Wed" && t.hour >= 13) cands.push({ type: "lineup", key: `lineup:${t.date}` });
-  if (t.weekday === "Thu" && t.hour >= 13) {
-    const first: CardType = wk % 2 ? "growth" : "tracker", second: CardType = wk % 2 ? "tracker" : "growth";
-    cands.push({ type: first, key: `thu:${t.date}` }, { type: second, key: `thu:${t.date}` });
-  }
-  if (t.weekday === "Fri" && t.hour >= 13) cands.push({ type: "legends", key: `legends:${t.date}` });
-  if (t.weekday === "Sat" && t.hour >= 13) cands.push({ type: "trivia", key: `trivia:${t.date}` });
-  if (t.weekday === "Sun" && t.hour >= 13) cands.push({ type: "reveal", key: `reveal:${t.date}` });
-  // On This Day fills quiet evenings only.
-  if (t.hour >= 19 && !gameToday) cands.push({ type: "onthisday", key: `onthisday:${t.date}` });
+  // On This Day fills the evening slot when nothing else did (the daily cap stops a second evening post).
+  if (evening) cands.push({ type: "onthisday", key: `onthisday:${t.date}` });
 
   const CORE = new Set<CardType>(["gameday", "final", "gradesopen", "grades"]);
   const linkFree = !tight && !(await linkUsedToday(db, t.date));

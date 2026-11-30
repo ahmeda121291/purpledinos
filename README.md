@@ -107,13 +107,15 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 **Live.** The posting engine is `lib/poster.ts`; spacing rules are `lib/cadence.ts`.
 
 ### Spacing rules
-- 90 minutes between our own posts; max **5 a day**, **8 on game days**.
+- 90 minutes between our own posts; max **3 a day**, **5 on game days** (Dec 2026 cadence).
 - The Final, halftime and end-of-3rd posts skip the spacing line. Grades Are Open needs 45 minutes of air.
-- Reposts: max 4 a day, 45 min apart, not within 30 min of our own post.
+- Reposts: max 2 a day, 45 min apart, not within 30 min of our own post.
 - **Links:** X charges $0.20 for a post with a URL vs $0.015 without, so links go in a reply. One shared link a day; Game Day and the daily Raptordle post each get their own.
 - **Budget:** `x_budget_month` (currently $25). Over 80% means no link replies; over 100% means game posts only. Fan Diagnosis and Vibe Check reads are tracked separately.
 
 ### What posts, when (Toronto time)
+**Dec 2026 cadence (approved):** normal day = Raptordle 9:00, Vibe Check 10:30, one evening post from 19:00 (weekly series, else Record Watch, else On This Day). Game day = Raptordle, Game Day, Halftime, Final, Grades Are Open. Day after a game = Raptordle, Jurassic Park Grades at noon, The Company if rare. Dropped from X: 6ix Pack post (`pack_post_mode=on` restores it), end-of-3rd Vibe Check, Vibe Check on game days and the day after. The table below is the full menu; the rules above decide which run.
+
 | Post | When | Link reply |
 |---|---|---|
 | **Raptordle** | Daily from 9:00: today's number, yesterday's answer, % solved, shout-outs (opted-in only) | /raptordle (own allowance) |
