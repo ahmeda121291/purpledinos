@@ -184,3 +184,13 @@ export async function lastWeekBoard(db: any, today = etToday()) {
   const tags = await taggable(db, rows.map((r) => r.member_id));
   return { from, to, rows: rows.map((r) => ({ rank: Number(r.rank), name: r.name, points: Number(r.points), solved: Number(r.solved), played: Number(r.played), avg: r.avg_guesses, tag: tags.get(r.member_id) ?? null })) };
 }
+
+// For the homepage: today's puzzle number and how people are doing (no answer, ever).
+export async function todayStats(db: any, day = etToday()) {
+  const { data: t } = await db.from("raptordle_days").select("puzzle_no").eq("day", day).maybeSingle();
+  if (!t) return null;
+  const { data: plays } = await db.from("raptordle_plays").select("solved, guesses, finished_at").eq("day", day).not("finished_at", "is", null);
+  const ps = (plays as any[]) ?? [];
+  const solved = ps.filter((p) => p.solved);
+  return { no: Number(t.puzzle_no), played: ps.length, solved: solved.length, avg: solved.length ? Math.round((solved.reduce((a, p) => a + p.guesses.length, 0) / solved.length) * 10) / 10 : null };
+}

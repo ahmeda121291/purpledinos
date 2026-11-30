@@ -19,7 +19,7 @@ const MODEL = "claude-sonnet-5-5";
 const clockSecs = (c: any) => { const [m, s] = String(c ?? "0:0").split(":").map(Number); return (m || 0) * 60 + (s || 0); };
 const lastName = (n: string) => String(n).split(" ").slice(1).join(" ") || n;
 
-async function liveGame() {
+export async function liveGame() {
   const next = await getNextGame();
   if (!next) return null;
   const tip = Date.parse(next.tipISO);
