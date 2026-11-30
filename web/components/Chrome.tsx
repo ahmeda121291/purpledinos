@@ -1,41 +1,16 @@
 import Link from "next/link";
-import { LogoMark, Wordmark } from "./Logo";
+import { Wordmark } from "./Logo";
 import EmailSignup from "./EmailSignup";
 
 export const SUPPORT_EMAIL = "ahmed@purpledinos.ca";
 
 export const X_URL = "https://x.com/PurpleDinosTO";
 
-type Active = "home" | "raptordle" | "schedule" | "lab" | "players" | "grades" | "play" | "fan" | "ask" | "feed" | "pods" | "pack" | "wire" | "email" | "none";
-// The six things people come for, then everything else under More.
-const MAIN: [Active, string, string][] = [["home", "/", "Tonight"], ["schedule", "/schedule", "Schedule"], ["lab", "/stats-lab", "Stats Lab"], ["players", "/players", "Players"], ["grades", "/grades", "Grades"], ["raptordle", "/raptordle", "Raptordle"], ["play", "/play", "Play"], ["fan", "/fan", "Fan Diagnosis"]];
-const MORE: [Active, string, string][] = [["ask", "/ask", "Ask the Lab"], ["feed", "/feed", "The Feed"], ["pods", "/pods", "Pods"], ["pack", "/pack", "6ix Pack"], ["wire", "/wire", "Get on the Wire"], ["email", "/email", "Weekly email"], ["none", "/#archives", "Archives"]];
+import NavShell, { type Active } from "./NavShell";
 
+// The menu lives in NavShell (status chip, search, More sheet, phone tab bar).
 export function Header({ active }: { active: Active }) {
-  return (
-    <header className="hdr">
-      <div className="wrap" style={{ paddingTop: 12, paddingBottom: 12, display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px 24px", flexWrap: "wrap" }}>
-        <Link href="/" className="brand" style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 48, textDecoration: "none", color: "var(--ink)" }} aria-label="Purple Dinos home">
-          <LogoMark />
-          <Wordmark />
-        </Link>
-        <nav aria-label="Main" style={{ display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap", fontSize: 15, fontWeight: 500 }}>
-          {MAIN.map(([key, href, label]) => (
-            <Link key={key} className={`nl ${active === key ? "on" : ""}`} aria-current={active === key ? "page" : undefined} href={href}>{label}</Link>
-          ))}
-          <details className="more">
-            <summary className={`nl ${MORE.some(([k]) => k === active) ? "on" : ""}`}>More <span aria-hidden="true">▾</span></summary>
-            <div className="more-panel glass">
-              {MORE.map(([key, href, label]) => (
-                <Link key={key} className={`nl ${active === key ? "on" : ""}`} aria-current={active === key ? "page" : undefined} href={href}>{label}</Link>
-              ))}
-            </div>
-          </details>
-        </nav>
-        <a className="btn btn-o" href={X_URL} style={{ minHeight: 44, padding: "0 20px", fontSize: 14 }}>Follow @PurpleDinosTO</a>
-      </div>
-    </header>
-  );
+  return <NavShell active={active} />;
 }
 
 export function Footer() {
