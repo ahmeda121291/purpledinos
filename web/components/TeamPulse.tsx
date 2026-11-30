@@ -2,6 +2,7 @@
 import Link from "next/link";
 import MarginChart from "./MarginChart";
 import Tip from "./Tip";
+import { ShareActions } from "./ShareCard";
 import { ordinal, type Team } from "@/lib/teamPulse";
 
 const WIN = "#C8922E", LOSS = "#7F62D9";
@@ -32,6 +33,15 @@ function PowerRow({ t, max }: { t: Team; max: number }) {
         <span style={{ position: "absolute", top: 1, height: 8, borderRadius: t.power >= 0 ? "0 4px 4px 0" : "4px 0 0 4px", background: t.power >= 0 ? WIN : LOSS, left: t.power >= 0 ? "50%" : `${50 - w}%`, width: `${w}%` }} />
       </span>
     </li>
+  );
+}
+
+// Every card can go to X as an image (rendered by /api/pulse-card/[kind]).
+function Share({ kind, text }: { kind: string; text: string }) {
+  return (
+    <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid rgba(243,238,230,.08)" }}>
+      <ShareActions compact src={`/api/pulse-card/${kind}`} filename={`raptors-${kind}.png`} text={text} url="https://purpledinos.ca/stats-lab" />
+    </div>
   );
 }
 
@@ -72,6 +82,7 @@ export default function TeamPulse({ p }: { p: any }) {
           <Tile k="Power rank" v={`#${ranks.power}`} sub="of 30 · point differential, weighted for recent form" tone="gold" />
           <Tile k="Point differential" v={sign(tor.diff)} sub={`${ordinal(ranks.diff)} in the NBA`} tone={tor.diff >= 0 ? "gold" : "lilac"} />
           <Tile k="Last 10" v={`${tor.l10.w}–${tor.l10.l}`} sub={`Streak: ${tor.streak || "–"}`} />
+          <div style={{ gridColumn: "1 / -1", marginTop: -4 }}><ShareActions compact src="/api/pulse-card/overview" filename="raptors-pulse.png" text={`Raptors right now: ${tor.wins}-${tor.losses}, power rank #${ranks.power} 🦖`} url="https://purpledinos.ca/stats-lab" /></div>
         </div>
       ) : null}
 
@@ -92,6 +103,7 @@ export default function TeamPulse({ p }: { p: any }) {
               ) : <p className="soft" style={{ margin: 0 }}>{dir === "up" ? "Nothing meaningfully better lately." : "Nothing meaningfully worse lately."}</p>}
             </div>
           ))}
+          <div style={{ gridColumn: "1 / -1", marginTop: -4 }}><ShareActions compact src="/api/pulse-card/trends" filename="raptors-trends.png" text="Raptors over the last 10: what's up, what's down 🦖" url="https://purpledinos.ca/stats-lab" /></div>
         </div>
       ) : null}
 
@@ -100,6 +112,7 @@ export default function TeamPulse({ p }: { p: any }) {
           <div className="k gold" style={{ marginBottom: 4 }}>Game by game</div>
           <h3 style={{ margin: "0 0 12px", fontSize: 20 }}>Every margin this season</h3>
           <MarginChart games={series} />
+          <Share kind="margins" text="Every Raptors margin this season 🦖" />
         </div>
 
         <div className="glass" style={{ padding: "20px 22px", borderRadius: 22, minWidth: 0 }}>
@@ -115,6 +128,7 @@ export default function TeamPulse({ p }: { p: any }) {
             <summary className="k muted" style={{ cursor: "pointer", fontSize: 11 }}>All 30 teams</summary>
             <ol style={{ listStyle: "none", margin: "8px 0 0", padding: 0, display: "grid", gap: 2 }}>{power.map((t: Team) => <PowerRow key={t.abbr} t={t} max={max} />)}</ol>
           </details>
+          <Share kind="power" text={`Purple Dinos power rankings: Raptors at #${tor?.powerRank ?? "?"} 🦖`} />
         </div>
       </div>
 
@@ -138,6 +152,7 @@ export default function TeamPulse({ p }: { p: any }) {
                 Per 100 possessions: offence {Number(sp.ortg).toFixed(1)}<Tip term="ortg" />, defence {Number(sp.drtg).toFixed(1)}<Tip term="drtg" />, net {sign(Number(sp.net))}<Tip term="net" /> this season ({sign(Number(l10.net))} over the last 10).
               </p>
             ) : null}
+            <Share kind="ranks" text="Where the Raptors rank in the NBA 🦖" />
           </div>
         ) : null}
 
@@ -155,6 +170,7 @@ export default function TeamPulse({ p }: { p: any }) {
               </tbody>
             </table>
             <p className="muted" style={{ margin: "10px 0 0", fontSize: 12.5 }}>Seeds 1–6 make the playoffs, 7–10 the play-in.</p>
+            <Share kind="east" text="The East race 🦖" />
           </div>
         ) : null}
 
@@ -173,6 +189,7 @@ export default function TeamPulse({ p }: { p: any }) {
                 </div>
               );
             })}
+            <Share kind="splits" text="Raptors splits this season 🦖" />
           </div>
         ) : null}
 
@@ -187,6 +204,7 @@ export default function TeamPulse({ p }: { p: any }) {
               ))}
             </div>
             <Link href="/schedule" className="k gold" style={{ display: "inline-block", marginTop: 12, fontSize: 11 }}>Full schedule →</Link>
+            <Share kind="ahead" text="The Raptors' next 10 🦖" />
           </div>
         ) : null}
       </div>
