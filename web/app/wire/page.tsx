@@ -27,7 +27,7 @@ export default async function WirePage() {
   );
   return (
     <div style={{ overflow: "hidden" }}>
-      <Header active="feed" />
+      <Header active="wire" />
       <main className="wrap" style={{ paddingTop: 72, position: "relative" }}>
         <div aria-hidden="true" className="drift" style={{ position: "absolute", left: -240, top: -220, width: 700, height: 700, borderRadius: "50%", background: "radial-gradient(circle, rgba(107,63,212,.36), transparent 65%)", pointerEvents: "none" }} />
         <div style={{ display: "grid", gap: 40, gridTemplateColumns: "repeat(auto-fit,minmax(min(420px,100%),1fr))", alignItems: "start", position: "relative" }}>

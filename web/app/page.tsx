@@ -3,6 +3,8 @@ import Link from "next/link";
 import PostCard, { type FeedPost } from "@/components/PostCard";
 import { ClipRail } from "@/components/Highlight";
 import VibeCheck from "@/components/VibeCheck";
+import ScheduleStrip from "@/components/ScheduleStrip";
+import { getSchedule } from "@/lib/schedule";
 import { latestGameClips } from "@/lib/clips";
 import { Header, Footer, X_URL } from "@/components/Chrome";
 import Countdown from "@/components/Countdown";
@@ -15,7 +17,7 @@ import { getLatestGrades } from "@/lib/cards";
 import { GradeBadge } from "@/components/GradeBoard";
 import Tip from "@/components/Tip";
 
-export const revalidate = 600;
+export const revalidate = 300;
 
 const tz = "America/Toronto";
 const dayLabel = (iso: string) =>
@@ -28,9 +30,9 @@ const longDate = (d: string) =>
   new Date(d + "T12:00:00Z").toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric" });
 
 export default async function Home() {
-  const [next, injuries, pulse, last, trend, watch, lineups, otd, book, news, season, grades] = await Promise.all([
+  const [next, injuries, pulse, last, trend, watch, lineups, otd, book, news, season, grades, schedule] = await Promise.all([
     getNextGame(), getInjuries(), getSeasonPulse(), getLastGame(), getTrendReport(), getRecordWatch(8),
-    getLineups(3, 60, 4), getOnThisDay(), getRecordBook(1), getHeadlines(6), getCurrentSeason(), getLatestGrades().catch(() => null),
+    getLineups(3, 60, 4), getOnThisDay(), getRecordBook(1), getHeadlines(6), getCurrentSeason(), getLatestGrades().catch(() => null), getSchedule().catch(() => []),
   ]);
   const { data: feedRows } = await db.from("v_feed").select("*").eq("raptors", true).gte("created_at", new Date(Date.now() - 36 * 3600000).toISOString()).order("score", { ascending: false }).limit(4);
   const feed = (feedRows as FeedPost[]) ?? [];
@@ -160,6 +162,8 @@ export default async function Home() {
           ) : null}
         </div>
       </section>
+
+      <ScheduleStrip games={schedule} />
 
       <VibeCheck v={vibes?.[0]} prev={vibes?.[1]} />
 

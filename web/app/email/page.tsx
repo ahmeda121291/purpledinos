@@ -13,7 +13,7 @@ export default async function EmailPage({ searchParams }: { searchParams: Promis
   const note = sp.confirmed ? "You're in. First one lands Monday morning 🦖" : sp.unsubscribed ? "Done. You won't get The Week in Purple anymore." : sp.bad ? "That link didn't work. It may be old: sign up again below." : null;
   return (
     <div style={{ overflow: "hidden" }}>
-      <Header active="none" />
+      <Header active="email" />
       <main className="wrap" style={{ paddingTop: 72, maxWidth: 860 }}>
         <div className="k gold" style={{ marginBottom: 14 }}>Every Monday, 9am</div>
         <h1 style={{ margin: 0, fontWeight: 800, fontSize: "clamp(48px,7.5vw,100px)", lineHeight: 0.9, letterSpacing: "-.05em" }}>The Week in <span className="se" style={{ fontSize: "1.04em" }}>Purple</span></h1>

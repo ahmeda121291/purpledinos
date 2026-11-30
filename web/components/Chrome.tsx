@@ -6,7 +6,12 @@ export const SUPPORT_EMAIL = "ahmed@purpledinos.ca";
 
 export const X_URL = "https://x.com/PurpleDinosTO";
 
-export function Header({ active }: { active: "home" | "lab" | "players" | "grades" | "feed" | "fan" | "pack" | "play" | "ask" | "none" }) {
+type Active = "home" | "schedule" | "lab" | "players" | "grades" | "play" | "fan" | "ask" | "feed" | "pods" | "pack" | "wire" | "email" | "none";
+// The six things people come for, then everything else under More.
+const MAIN: [Active, string, string][] = [["home", "/", "Tonight"], ["schedule", "/schedule", "Schedule"], ["lab", "/stats-lab", "Stats Lab"], ["players", "/players", "Players"], ["grades", "/grades", "Grades"], ["play", "/play", "Play"], ["fan", "/fan", "Fan Diagnosis"]];
+const MORE: [Active, string, string][] = [["ask", "/ask", "Ask the Lab"], ["feed", "/feed", "The Feed"], ["pods", "/pods", "Pods"], ["pack", "/pack", "6ix Pack"], ["wire", "/wire", "Get on the Wire"], ["email", "/email", "Weekly email"], ["none", "/#archives", "Archives"]];
+
+export function Header({ active }: { active: Active }) {
   return (
     <header className="hdr">
       <div className="wrap" style={{ paddingTop: 12, paddingBottom: 12, display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px 24px", flexWrap: "wrap" }}>
@@ -15,15 +20,17 @@ export function Header({ active }: { active: "home" | "lab" | "players" | "grade
           <Wordmark />
         </Link>
         <nav aria-label="Main" style={{ display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap", fontSize: 15, fontWeight: 500 }}>
-          <Link className={`nl ${active === "home" ? "on" : ""}`} aria-current={active === "home" ? "page" : undefined} href="/">Tonight</Link>
-          <Link className={`nl ${active === "lab" ? "on" : ""}`} aria-current={active === "lab" ? "page" : undefined} href="/stats-lab">Stats Lab</Link>
-          <Link className={`nl ${active === "players" ? "on" : ""}`} aria-current={active === "players" ? "page" : undefined} href="/players">Players</Link>
-          <Link className={`nl ${active === "grades" ? "on" : ""}`} aria-current={active === "grades" ? "page" : undefined} href="/grades">Grades</Link>
-          <Link className={`nl ${active === "feed" ? "on" : ""}`} aria-current={active === "feed" ? "page" : undefined} href="/feed">Feed</Link>
-          <Link className={`nl ${active === "fan" ? "on" : ""}`} aria-current={active === "fan" ? "page" : undefined} href="/fan">Fan Diagnosis</Link>
-          <Link className={`nl ${active === "pack" ? "on" : ""}`} aria-current={active === "pack" ? "page" : undefined} href="/pack">6ix Pack</Link>
-          <Link className={`nl ${active === "play" ? "on" : ""}`} aria-current={active === "play" ? "page" : undefined} href="/play">Play</Link>
-          <Link className={`nl ${active === "ask" ? "on" : ""}`} aria-current={active === "ask" ? "page" : undefined} href="/ask">Ask the Lab</Link>
+          {MAIN.map(([key, href, label]) => (
+            <Link key={key} className={`nl ${active === key ? "on" : ""}`} aria-current={active === key ? "page" : undefined} href={href}>{label}</Link>
+          ))}
+          <details className="more">
+            <summary className={`nl ${MORE.some(([k]) => k === active) ? "on" : ""}`}>More <span aria-hidden="true">▾</span></summary>
+            <div className="more-panel glass">
+              {MORE.map(([key, href, label]) => (
+                <Link key={key} className={`nl ${active === key ? "on" : ""}`} aria-current={active === key ? "page" : undefined} href={href}>{label}</Link>
+              ))}
+            </div>
+          </details>
         </nav>
         <a className="btn btn-o" href={X_URL} style={{ minHeight: 44, padding: "0 20px", fontSize: 14 }}>Follow @PurpleDinosTO</a>
       </div>
@@ -42,6 +49,7 @@ export function Footer() {
           <span className="muted" style={{ fontSize: 13 }}>Spot an error? <a href={`mailto:${SUPPORT_EMAIL}?subject=Spotted%20an%20error`} style={{ color: "var(--soft)" }}>{SUPPORT_EMAIL}</a> or DM <a href={X_URL} style={{ color: "var(--soft)" }}>@PurpleDinosTO</a></span>
         </div>
         <nav aria-label="Footer" style={{ display: "flex", gap: "4px 8px", flexWrap: "wrap", fontWeight: 500 }}>
+          <Link className="nl" href="/schedule">Schedule</Link>
           <Link className="nl" href="/stats-lab">Stats Lab</Link>
           <Link className="nl" href="/players">Players</Link>
           <Link className="nl" href="/grades">Grades</Link>

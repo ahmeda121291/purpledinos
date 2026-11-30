@@ -177,3 +177,9 @@ tr.cmp-row td{background:rgba(107,63,212,.14)}
 .clip-btn:focus-visible{outline:3px solid var(--gold);outline-offset:-3px;border-radius:22px}
 .rail{scrollbar-width:thin;scrollbar-color:rgba(217,184,120,.35) transparent}
 .rail::-webkit-scrollbar{height:6px}.rail::-webkit-scrollbar-thumb{background:rgba(217,184,120,.35);border-radius:6px}
+
+.more{position:relative}
+.more>summary{list-style:none;cursor:pointer}
+.more>summary::-webkit-details-marker{display:none}
+.more-panel{position:absolute;right:0;top:calc(100% + 8px);z-index:50;display:flex;flex-direction:column;gap:2px;min-width:200px;padding:8px;border-radius:18px;background:rgba(18,15,24,.97);box-shadow:0 24px 60px rgba(0,0,0,.55)}
+@media (max-width:720px){.more-panel{left:0;right:auto}}

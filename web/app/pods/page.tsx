@@ -30,7 +30,7 @@ export default async function PodsPage() {
   const episodes = (eps as any[]) ?? [], list = (shows as any[]) ?? [];
   return (
     <div style={{ overflow: "hidden" }}>
-      <Header active="feed" />
+      <Header active="pods" />
       <main className="wrap" style={{ paddingTop: 72 }}>
         <div style={{ display: "grid", gap: 36, gridTemplateColumns: "repeat(auto-fit,minmax(min(420px,100%),1fr))", alignItems: "end" }}>
           <section>
