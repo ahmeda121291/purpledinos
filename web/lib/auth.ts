@@ -81,16 +81,24 @@ export async function endSession() {
   if (sid) await admin().from("sessions").delete().eq("id", sid);
 }
 
+async function joinList(db: any, email: string, source: string) {
+  const { data: have } = await db.from("subscribers").select("id, confirmed, unsubscribed").eq("email", email).maybeSingle();
+  if (have?.confirmed && !have.unsubscribed) return;
+  const now = new Date().toISOString();
+  if (have) await db.from("subscribers").update({ confirmed: true, unsubscribed: false, confirmed_at: now, source }).eq("id", have.id);
+  else await db.from("subscribers").insert({ email, source, confirmed: true, unsubscribed: false, confirmed_at: now });
+}
+
 // Email sign-in (no password): a one-time link, good for 30 minutes. The email is never shown publicly;
 // the leaderboard uses the display name they pick.
 export const emailMemberId = (email: string) => `e:${createHash("sha256").update(email.trim().toLowerCase()).digest("hex").slice(0, 24)}`;
-export async function startEmailLogin(email: string, displayName: string, next: string) {
+export async function startEmailLogin(email: string, displayName: string, next: string, subscribe = false) {
   const db = admin();
   const e = email.trim().toLowerCase();
   const { count } = await db.from("email_logins").select("token", { count: "exact", head: true }).eq("email", e).gte("expires_at", new Date(Date.now() - 30 * 60000).toISOString()); // links sent in the last hour
   if ((count ?? 0) >= 3) return { error: "We just sent you a link. Check your inbox (and spam)." };
   const token = b64url(randomBytes(32));
-  await db.from("email_logins").insert({ token, email: e, display_name: displayName, tag_ok: false, next, expires_at: new Date(Date.now() + 30 * 60000).toISOString() });
+  await db.from("email_logins").insert({ token, email: e, display_name: displayName, tag_ok: false, next, subscribe, expires_at: new Date(Date.now() + 30 * 60000).toISOString() });
   return { token };
 }
 export async function finishEmailLogin(token: string) {
@@ -102,6 +110,8 @@ export async function finishEmailLogin(token: string) {
   const id = emailMemberId(row.email);
   const { data: existing } = await db.from("members").select("display_name").eq("x_user_id", id).maybeSingle();
   await db.from("members").upsert({ x_user_id: id, kind: "email", email: row.email, handle: id, display_name: existing?.display_name ?? row.display_name, last_seen: new Date().toISOString() });
+  // Ticked "also email me" on the Raptordle card: clicking this link proves the address, so they're confirmed.
+  if (row.subscribe) await joinList(db, row.email, "raptordle").catch(() => {});
   const s = await openSession(id);
   return { ...s, next: row.next as string };
 }

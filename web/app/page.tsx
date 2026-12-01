@@ -285,9 +285,10 @@ export default async function Home() {
       <section className="wrap sec" aria-labelledby="mail-h">
         <div style={{ position: "relative", overflow: "hidden", display: "grid", gap: 18, padding: "clamp(28px,5vw,64px)", borderRadius: 36, background: "linear-gradient(125deg, #4A2AA8, #24154F 50%, #100D18)", border: "1px solid rgba(217,184,120,.3)" }}>
           <div aria-hidden="true" className="drift2" style={{ position: "absolute", right: -120, top: -200, width: 520, height: 520, borderRadius: "50%", background: "radial-gradient(circle, rgba(217,184,120,.26), rgba(217,184,120,0) 65%)" }} />
-          <span className="k gold" style={{ position: "relative" }}>After every game</span>
-          <h2 id="mail-h" style={{ position: "relative", margin: 0, fontWeight: 800, fontSize: "clamp(34px,5vw,64px)", lineHeight: 0.95, letterSpacing: "-.045em", maxWidth: "14em" }}>The grades link in your inbox. <span className="se">Then the week, every Monday.</span></h2>
-          <div style={{ position: "relative", maxWidth: 560 }}><EmailSignup source="home" compact pitch="Grade the Raptors after every game: we email you the link" /></div>
+          <span className="k gold" style={{ position: "relative" }}>Raptordle</span>
+          <h2 id="mail-h" style={{ position: "relative", margin: 0, fontWeight: 800, fontSize: "clamp(34px,5vw,64px)", lineHeight: 0.95, letterSpacing: "-.045em", maxWidth: "14em" }}>A new mystery Raptor every midnight. <span className="se">Eight guesses. Keep the streak going.</span></h2>
+          <div style={{ position: "relative" }}><Link href="/raptordle" className="btn btn-g">Play today&apos;s Raptordle</Link></div>
+          <div style={{ position: "relative", maxWidth: 560 }}><EmailSignup source="home" compact pitch="Or by email: the grades link after every game, and the week every Monday" /></div>
         </div>
       </section>
 

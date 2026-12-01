@@ -21,7 +21,7 @@ export function GradeBadge({ g, kind, size = 52 }: { g: string | null; kind: "la
   );
 }
 
-export default function GradeBoard({ gameId, rows: initial, open, jerseys = {}, title = "the Raptors" }: { gameId: string; rows: any[]; open: boolean; jerseys?: Record<string, string>; title?: string }) {
+export default function GradeBoard({ gameId, rows: initial, open, jerseys = {}, title = "the Raptors", emailSource = "grades" }: { gameId: string; rows: any[]; open: boolean; jerseys?: Record<string, string>; title?: string; emailSource?: string }) {
   const [rows, setRows] = useState(initial);
   const [mine, setMine] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -130,9 +130,9 @@ export default function GradeBoard({ gameId, rows: initial, open, jerseys = {}, 
           <ShareActions src={card} filename={`raptors-report-card-${gameId}.png`} text={`My report card for ${title} 🦖 Agree?`} url={link} />
         </div>
       ) : null}
-      {open && done >= 3 ? (
+      {open && done >= 1 ? (
         <div className="glass" style={{ marginTop: 14, padding: "18px 20px", borderRadius: 20 }}>
-          <EmailSignup source="grades" pitch="Get this link the morning after every game" />
+          <EmailSignup source={emailSource} pitch="Get the grades link after every game" />
         </div>
       ) : null}
     </div>
