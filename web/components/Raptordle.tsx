@@ -210,21 +210,22 @@ export default function Raptordle({ authOn }: { authOn: boolean }) {
 function SignIn({ solved, n, authOn }: { solved: boolean; n: number; authOn: boolean }) {
   const [mode, setMode] = useState<"pick" | "email" | "sent">("pick");
   const [email, setEmail] = useState(""), [name, setName] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
+  const [list, setList] = useState(false); // newsletter opt-in: unticked unless they tick it
   async function send(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setErr("");
-    const r = await fetch("/api/auth/email/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, name, next: "/raptordle" }) }).then((x) => x.json()).catch(() => ({ error: "Try again in a minute." }));
+    const r = await fetch("/api/auth/email/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, name, next: "/raptordle", subscribe: list }) }).then((x) => x.json()).catch(() => ({ error: "Try again in a minute." }));
     setBusy(false);
-    if (r.ok) { setMode("sent"); track("raptordle_signin_email"); } else setErr(r.error || "Try again.");
+    if (r.ok) { setMode("sent"); track("raptordle_signin_email", { subscribe: list }); if (list) track("email_signup", { source: "raptordle" }); } else setErr(r.error || "Try again.");
   }
   const field: React.CSSProperties = { width: "100%", minHeight: 48, padding: "0 16px", borderRadius: 14, border: "1px solid rgba(243,238,230,.22)", background: "rgba(10,9,12,.6)", color: "var(--ink)", fontSize: 16, font: "inherit" };
   return (
     <section className="glass" style={{ padding: "22px clamp(16px,3vw,28px)", display: "grid", gap: 12, borderColor: "rgba(217,184,120,.4)" }}>
-      <h2 style={{ margin: 0, fontSize: 22 }}>{solved ? `You got it in ${n}. Get on the leaderboard.` : "Get on the leaderboard."}</h2>
-      <p className="soft" style={{ margin: 0, fontSize: 14.5 }}>Sign in to bank today&apos;s points, keep your streak on any device, and get shouted out when you top the week. Today&apos;s board comes with you.</p>
+      <h2 style={{ margin: 0, fontSize: 22 }}>{solved ? `You got it in ${n}. Save your streak.` : "Save your streak."}</h2>
+      <p className="soft" style={{ margin: 0, fontSize: 14.5 }}>Right now your streak lives in this browser only. Sign in with your email and it follows you to any device, along with your points and a spot on the leaderboard. No password. Today&apos;s board comes with you.</p>
       {mode === "pick" ? (
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           {authOn ? <a className="btn btn-g sm" href="/api/auth/x/login?next=/raptordle" onClick={() => track("raptordle_signin_x")}>Sign in with X</a> : null}
-          <button className="btn btn-o sm" onClick={() => setMode("email")}>Use email instead</button>
+          <button className={authOn ? "btn btn-o sm" : "btn btn-g sm"} onClick={() => setMode("email")}>{authOn ? "Use email instead" : "Save it with my email"}</button>
         </div>
       ) : mode === "email" ? (
         <form onSubmit={send} style={{ display: "grid", gap: 10, maxWidth: 420 }}>
@@ -232,6 +233,10 @@ function SignIn({ solved, n, authOn }: { solved: boolean; n: number; authOn: boo
           <input id="rd-name" required maxLength={20} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. VinsanityFan" style={field} />
           <label className="k muted" htmlFor="rd-email" style={{ fontSize: 11 }}>Email (never shown)</label>
           <input id="rd-email" required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" style={field} />
+          <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer", fontSize: 14 }} className="soft">
+            <input type="checkbox" checked={list} onChange={(e) => setList(e.target.checked)} style={{ width: 20, height: 20, marginTop: 1, flex: "none", accentColor: "#C8922E" }} />
+            Also email me the grades link after every game, and the week every Monday. Unsubscribe anytime.
+          </label>
           <input name="website" tabIndex={-1} autoComplete="off" style={{ display: "none" }} aria-hidden />
           <button className="btn btn-g sm" disabled={busy} type="submit">{busy ? "Sending…" : "Email me a sign-in link"}</button>
           {err ? <p role="alert" style={{ margin: 0, color: "#E39A9A", fontSize: 14 }}>{err}</p> : null}

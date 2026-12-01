@@ -285,7 +285,7 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
           {open && grades ? (
             <>
               <p className="soft" style={{ margin: "12px 0 20px", maxWidth: "44em" }}>Grade every Raptor, then share your report card. You can change a grade until the next game tips off.</p>
-              <GradeBoard gameId={game.game_id} rows={grades.rows} open jerseys={jerseys} title={`the Raptors ${vs}`} />
+              <GradeBoard gameId={game.game_id} rows={grades.rows} open emailSource="game_page" jerseys={jerseys} title={`the Raptors ${vs}`} />
             </>
           ) : (
             <div style={{ marginTop: 16 }}>
