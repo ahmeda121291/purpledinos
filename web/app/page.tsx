@@ -229,7 +229,7 @@ export default async function Home() {
             ) : null}
             {social.posts.length ? (
               <div style={{ display: "grid", gap: 12 }}>
-                <span className="k muted" style={{ fontSize: 11 }}>On X, from the Wire</span>
+                <span className="k muted" style={{ fontSize: 11 }}>Recent posts from Raptors Twitter</span>
                 {social.posts.map((p) => <PostCard key={p.id} p={p} compact />)}
               </div>
             ) : null}
