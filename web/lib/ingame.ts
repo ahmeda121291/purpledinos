@@ -41,7 +41,7 @@ function scoreThrough(comp: any, n: number) {
   return { tor: sum(tor), opp: sum(opp), oppAbbr: ABBR[opp?.team?.abbreviation] ?? opp?.team?.abbreviation, isHome: tor?.homeAway === "home" };
 }
 
-async function box(eventId: string) {
+export async function box(eventId: string) {
   const sum: any = await (await fetch(SUMMARY + eventId, { cache: "no-store" })).json();
   const sides = (sum?.boxscore?.players as any[]) ?? [];
   const pick = (us: boolean) => sides.find((s) => (s?.team?.abbreviation === "TOR") === us);

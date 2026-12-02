@@ -80,6 +80,7 @@ supabase/   schema migration (core tables); later changes were applied live
 | `/email` | "Grade every game" signup (game-night grades link + Monday recap) |
 | `/c/[type]`, `/v` | Public share pages for post cards and Chart Studio images |
 | `/cards`, `/cards/queue` | Private: every card type and the post queue (preview) |
+| `/cards/engage` | Private (team sign-in): **Engage board**. Fresh team, league and media posts ranked for the current window, three drafted replies each from real box-score numbers, buttons that open X's compose screen pre-filled. A person edits and posts; nothing posts automatically. Caps and a posted log (`engage_log`); drafts cached in `engage_drafts`; model `engage_model` |
 
 **Image endpoints** (1200x675 unless noted, built with `next/og`): `/api/card/[type]` (post cards), `/api/pulse-card/[kind]` (Team Pulse), `/api/grades/card/[gameId]` (report cards), `/api/ingame/[kind]/[id]` (halftime, end-of-3rd), `/api/preview-card/...`, `/api/fan/card/...`, `/api/ask/card/...`, `/api/wire/card/...`, `/api/viz` (charts/tables), `/api/raptordle/og`. Add `?dl=1` to download where supported.
 
@@ -270,7 +271,8 @@ Names only; values live in Vercel (never in code, chat or email).
 
 - Secrets only in Vercel env vars. Never in chat, code, emails or links.
 - Ahmed's personal X gets zero automation and isn't linked from the site.
-- No unsolicited automated replies or mentions on X: reply only to people who mention or reply to us; tag only people who opted in.
+- No unsolicited automated replies or mentions on X: the bot replies only to people who mention or reply to us; tag only people who opted in.
+- Hand-posted engagement (amended 2026-12-02): a person may reply to or quote-post public posts from the team, the league, media and large public accounts (10k+), by hand, within the Engage board caps (game day 8 replies + 2 quotes, morning after 3 + 1, off day 3 + 0, max 2 per account a day). No links, no @tags of people not in the conversation, no replies to small personal accounts that haven't engaged with us. The bot never does this.
 - No Reddit promotion (r/torontoraptors bans AI-made sites).
 - Plain, honest voice: no slang, no hype. Facts with numbers must come from our data (number checks drop anything else).
 - Money and affiliates: deferred.
