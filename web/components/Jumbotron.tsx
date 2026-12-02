@@ -13,13 +13,13 @@ import { SHOW_COUNTS_FROM } from "@/lib/counts";
 export type Screen =
   | { kind: "next"; oppName: string; isHome: boolean; tipISO: string; when: string; venue?: string | null; tv?: string | null; one?: { big: string; label: string } | null; calls?: string[]; previewHref?: string | null; injuries?: { name: string; status: string }[] }
   | { kind: "live"; oppName: string; isHome: boolean }
-  | { kind: "grades"; gameId: string; oppName: string; isHome: boolean; wl: string; tor: number; opp: number; date: string; top: { player_id: number; name: string; lab: string; line: string } | null; voters: number; open: boolean }
+  | { kind: "grades"; gameId: string; oppName: string; isHome: boolean; wl: string; tor: number; opp: number; date: string; top: { player_id: number; name: string; lab: string; line: string } | null; voters: number; open: boolean; recap?: string | null; href?: string | null }
   | { kind: "raptordle"; no: number; played: number; solved: number }
   | { kind: "vibe"; score: number; label: string; emoji: string; summary: string; delta: number | null; since: string | null }
   | { kind: "pulse"; record: string; seed: number | null; power: number | null; diff: number; l10: string; margins: { m: number; opp: string }[] }
   | { kind: "record"; items: { name: string; gap: number; category: string; next: string; rank: number; href: string }[] };
 
-const NAMES: Record<Screen["kind"], string> = { next: "Next game", live: "Live", grades: "Grade the Raptors", raptordle: "Raptordle", vibe: "Vibe Check", pulse: "Team Pulse", record: "Record Watch" };
+const NAMES: Record<Screen["kind"], string> = { next: "Next game", live: "Live", grades: "Last game", raptordle: "Raptordle", vibe: "Vibe Check", pulse: "Team Pulse", record: "Record Watch" };
 const DUR = 7000;
 const GRADES = ["A+", "A", "B+", "B", "C+", "C", "D", "F"];
 const GOLD = "#D9B878", LILAC = "#B9A4F0", EX = "#3E9B5C";
@@ -266,7 +266,8 @@ function GradeScreen({ s }: { s: Extract<Screen, { kind: "grades" }> }) {
         <Kicker>Final · {s.date}</Kicker>
         <Big>{s.wl === "W" ? "W" : "L"} <span className="mono" style={{ fontWeight: 500 }}>{s.tor}–{s.opp}</span></Big>
         <p className="se" style={{ margin: "8px 0 0", fontSize: "clamp(26px,3.4vw,38px)", color: GOLD }}>{s.isHome ? "vs" : "at"} the {s.oppName}</p>
-        <p className="soft" style={{ margin: "14px 0 0", fontSize: 15 }}>{s.voters >= SHOW_COUNTS_FROM ? `${s.voters} fans have graded this one. ` : ""}The Lab grades every player per minute played. What do you give them?</p>
+        {s.recap ? <p style={{ margin: "14px 0 0", fontSize: 16, lineHeight: 1.45, maxWidth: "30em" }}>{s.recap}</p> : null}
+        <p className="soft" style={{ margin: "12px 0 0", fontSize: 15 }}>{s.voters >= SHOW_COUNTS_FROM ? `${s.voters} fans have graded this one. ` : ""}The Lab grades every player per minute played. What do you give them?</p>
       </div>
       <div style={{ minWidth: 0 }}>
         {s.top && s.open ? (
@@ -289,7 +290,10 @@ function GradeScreen({ s }: { s: Extract<Screen, { kind: "grades" }> }) {
             {err ? <p role="alert" style={{ margin: "8px 0 0", color: "#E39A9A", fontSize: 13.5 }}>{err}</p> : null}
           </div>
         ) : null}
-        <Ctas><Link className="btn btn-g sm" href={`/grades/${s.gameId}`} onClick={() => track("hero_action", { screen: "grades", action: "open" })}>{voted ? "Now grade the rest →" : "Grade every Raptor →"}</Link></Ctas>
+        <Ctas>
+          {s.href ? <Link className="btn btn-g sm" href={s.href} onClick={() => track("hero_action", { screen: "grades", action: "recap" })}>Full recap and box score →</Link> : null}
+          <Link className={`btn ${s.href ? "btn-o" : "btn-g"} sm`} href={s.href ? `${s.href}#grade` : `/grades/${s.gameId}`} onClick={() => track("hero_action", { screen: "grades", action: "open" })}>{voted ? "Now grade the rest →" : "Grade every Raptor →"}</Link>
+        </Ctas>
       </div>
     </Two>
   );
