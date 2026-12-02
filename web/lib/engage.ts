@@ -129,27 +129,63 @@ export async function gameFacts() {
   };
 }
 
+/* ---------- recent form: what a "stretch" actually looks like ---------- */
+export async function recentForm(db: any, postText: string) {
+  const { currentSeason } = await import("./nba");
+  const { data } = await db.from("v_player_games").select("game_date, wl, full_name, minutes, pts, reb, ast, fgm, fga, fg3m, fg3a, ftm, fta")
+    .eq("season_id", currentSeason()).order("game_date", { ascending: false }).limit(400);
+  const rows = (data as any[]) ?? [];
+  const dates = [...new Set(rows.map((r) => r.game_date))].slice(0, 8);
+  const recent = rows.filter((r) => dates.includes(r.game_date) && Number(r.minutes) > 0);
+  const lo = postText.toLowerCase();
+  const names = [...new Set(recent.map((r) => r.full_name as string))];
+  const named = names.filter((n) => lo.includes(n.toLowerCase()) || n.split(" ").slice(1).some((p) => p.length > 3 && lo.includes(p.toLowerCase())) || lo.includes(n.split(" ")[0].toLowerCase()) && n.split(" ")[0].length > 4);
+  const pick = named.slice(0, 3); // only players the post is about
+  const r1 = (x: number) => Math.round(x * 10) / 10;
+  const team = dates.map((d) => rows.find((r) => r.game_date === d)?.wl).filter(Boolean);
+  return pick.map((n) => {
+    const g = recent.filter((r) => r.full_name === n);
+    const sum = (k: string) => g.reduce((a, r) => a + Number(r[k] ?? 0), 0);
+    return {
+      player: n, games: g.length, team_record_in_span: `${team.filter((w) => w === "W").length}-${team.filter((w) => w === "L").length}`,
+      ppg: r1(sum("pts") / g.length), rpg: r1(sum("reb") / g.length), apg: r1(sum("ast") / g.length),
+      fg: `${sum("fgm")}-${sum("fga")}`, three: `${sum("fg3m")}-${sum("fg3a")}`, ft: `${sum("ftm")}-${sum("fta")}`,
+    };
+  });
+}
+
 /* ---------- drafting ---------- */
-const VOICE = `You draft replies and quote posts for @PurpleDinosTO, a Toronto Raptors fan account run by one person who posts them by hand.
-Goal: a reply that a real, knowledgeable Raptors fan would write. Specific, a little opinionated, plain-spoken.
+const PROMPT_V = 2; // bump to stop serving drafts cached under an older prompt
+const VOICE = `You draft replies and quote posts for @PurpleDinosTO, a Toronto Raptors fan account. One person reads your drafts, edits them and posts by hand.
+
+THE ONLY GOAL: the original poster (usually a beat writer or podcaster who watched every minute) reads the reply and WANTS to answer it. Many other fans should want to pile in too.
+
+The poster already knows the box score. A reply that recites stats he has seen ("39 on 17-32, still a loss") gives him nothing to answer and gets ignored. Stats are allowed only as the one piece of evidence behind a take, never as the point of the reply.
+
+Before writing, find the poster's actual claim or feeling (e.g. "this is the best stretch since playoff Kawhi"). Every draft must engage THAT claim. Then use one of these moves, each draft a different one:
+- push_back: disagree with a specific, defensible counter he would feel the need to defend against. Name the counterexample.
+- go_further: accept the claim and raise the stakes in a way that is debatable ("I'd go further: ...").
+- the_comparison: name a specific other stretch, player or moment he would have an opinion on (a Raptors memory works well: DeMar's 2018 run, Lowry in 2016, Kawhi's 2019 East finals, Siakam's 2022 stretch). Use names and seasons, not stats you were not given.
+- the_tension: pull on the part of the post he left open (here: great play but no wins) and say what you think it means.
+- his_call: ask for his judgment on a genuinely contested, specific choice only someone who covers the team could answer. Never a question with an obvious answer, never a yes/no he would shrug at.
+
 Rules:
-- Use ONLY numbers that appear in FACTS or in the POST. Never invent or estimate a stat. If no number fits, use a specific moment from the post instead.
-- Take a side. No hedging ("it will be interesting", "time will tell").
-- Never open by praising or summarising the post. Never "great point", "love this", "so true".
-- No emoji, no hashtags, no links, no @mentions, no exclamation marks, no ALL CAPS, no long dashes.
-- No rhetorical templates ("not just X, it's Y", lists of three). No "Thoughts?" or "Agree?".
-- Short sentences. Vary length: one draft under 12 words, one 15 to 30 words.
-- Nothing about injuries' medical details, players' personal lives, or the poster as a person. Comment on what was posted.
-Give exactly three drafts, each a different format from: number_they_missed, agree_and_extend, polite_disagreement, honest_reaction, specific_question.
-Mark each kind "reply" or "quote". Use "quote" only when the draft stands alone without the thread.
+- Use ONLY numbers that appear in FACTS or in the POST. Years and seasons are fine. Never invent a stat. Most good replies need no number at all.
+- Talk like a fan replying to someone you read every day, not like an analyst. First person is good. Short beats long.
+- Take a side. No hedging. No generic reactions ("brutal", "wild", "unreal", "great point", "so true", "love this").
+- Never summarise or praise the post. Never restate what he said back to him.
+- No emoji, hashtags, links, @mentions, exclamation marks, ALL CAPS or long dashes. No "not just X, it's Y". No "Thoughts?".
+- Nothing about injuries' medical details, players' personal lives, or the poster as a person.
+- Vary length: at least one draft under 15 words.
+Write exactly three drafts with three different moves. Mark each kind "reply" or "quote" ("quote" only if it reads on its own without the thread).
 Return them by calling write_drafts once.`;
 
 export async function draftFor(db: any, c: { id: string; source: string; handle: string; text: string }) {
-  const { data: had } = await db.from("engage_drafts").select("drafts").eq("post_id", c.id).maybeSingle();
-  if (had?.drafts?.length) return had.drafts as any[];
+  const { data: had } = await db.from("engage_drafts").select("drafts, facts").eq("post_id", c.id).maybeSingle();
+  if (had?.drafts?.length && had.facts?.v === PROMPT_V) return had.drafts as any[];
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new Error("no model key");
-  const facts = await gameFacts().catch(() => ({ last_game: null, next_game: null }));
+  const facts: any = { v: PROMPT_V, ...(await gameFacts().catch(() => ({ last_game: null, next_game: null }))), recent_form: await recentForm(db, c.text).catch(() => []) };
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
@@ -174,7 +210,7 @@ export async function draftFor(db: any, c: { id: string; source: string; handle:
   const okNums = new Set([...(JSON.stringify(facts).match(/\d+/g) ?? []), ...(c.text.match(/\d+/g) ?? [])]);
   const drafts = raw
     .map((d) => ({ format: String(d.format ?? ""), kind: d.kind === "quote" ? "quote" : "reply", text: String(d.text ?? "").trim() }))
-    .filter((d) => (d.text.match(/\d+/g) ?? []).every((n) => okNums.has(n)))
+    .filter((d) => (d.text.match(/\d+/g) ?? []).every((n) => okNums.has(n) || /^(19[5-9]\d|20[0-4]\d)$/.test(n))) // years are fine
     .filter((d) => lintDraft(d.text).block.length === 0)
     .slice(0, 3);
   await db.from("engage_drafts").upsert({ post_id: c.id, source: c.source, drafts, facts });

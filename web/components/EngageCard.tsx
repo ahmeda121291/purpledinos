@@ -12,6 +12,7 @@ const age = (m: number) => (m < 60 ? `${m} min` : `${Math.round(m / 60)} h`);
 const FORMAT: Record<string, string> = {
   number_they_missed: "The number they missed", agree_and_extend: "Agree, then go further", polite_disagreement: "Polite disagreement",
   honest_reaction: "Honest reaction", specific_question: "Specific question",
+  push_back: "Push back", go_further: "Go further", the_comparison: "The comparison", the_tension: "The tension", his_call: "Ask for his call",
 };
 
 export default function EngageCard(p: Props) {
