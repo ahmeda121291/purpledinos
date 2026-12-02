@@ -153,18 +153,23 @@ export async function draftFor(db: any, c: { id: string; source: string; handle:
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
-      model: await setting(db, "engage_model", MODEL), max_tokens: 1500, system: VOICE,
+      model: await setting(db, "engage_model", MODEL), max_tokens: 8000, system: VOICE,
       tools: [{
-        name: "write_drafts", description: "Return the three drafts.",
-        input_schema: { type: "object", required: ["drafts"], properties: { drafts: { type: "array", items: { type: "object", required: ["format", "kind", "text"], properties: { format: { type: "string" }, kind: { type: "string", enum: ["reply", "quote"] }, text: { type: "string" } } } } } },
+        name: "write_drafts", description: "Return the three drafts.", strict: true,
+        input_schema: { type: "object", additionalProperties: false, required: ["drafts"], properties: { drafts: { type: "array", items: { type: "object", additionalProperties: false, required: ["format", "kind", "text"], properties: { format: { type: "string" }, kind: { type: "string", enum: ["reply", "quote"] }, text: { type: "string" } } } } } },
       }],
-      tool_choice: { type: "tool", name: "write_drafts" },
+      // Forced tool_choice ("tool"/"any") returns 400 on current models; auto + the system prompt's instruction instead.
+      tool_choice: { type: "auto" },
+      output_config: { effort: "low" },
       messages: [{ role: "user", content: `POST by @${c.handle}:\n${c.text}\n\nFACTS (Toronto time, from the box score):\n${JSON.stringify(facts)}` }],
     }),
   });
   const j: any = await res.json().catch(() => ({}));
   const raw = ((j.content ?? []).find((x: any) => x.type === "tool_use")?.input?.drafts as any[]) ?? [];
-  if (!raw.length) throw new Error(`model ${res.status}`);
+  if (!raw.length) {
+    console.error("engage draft failed", res.status, JSON.stringify(j).slice(0, 500));
+    throw new Error(`model ${res.status}: ${String(j?.error?.message ?? j?.stop_reason ?? "no drafts").slice(0, 120)}`);
+  }
   // A number that isn't in the facts or the post means a made-up stat: drop that draft.
   const okNums = new Set([...(JSON.stringify(facts).match(/\d+/g) ?? []), ...(c.text.match(/\d+/g) ?? [])]);
   const drafts = raw
