@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-explicit-any, @next/next/no-img-element */
 import Link from "next/link";
 import { ClipRail } from "@/components/Highlight";
 import ScheduleStrip from "@/components/ScheduleStrip";
@@ -8,7 +8,7 @@ import HomeTabs from "@/components/HomeTabs";
 import { getSchedule } from "@/lib/schedule";
 import { latestGameClips } from "@/lib/clips";
 import { Header, Footer } from "@/components/Chrome";
-import { fmt, getCurrentSeason, getLastGame, getLineups, getOnThisDay, getRecordBook, getRecordWatch, getTrendReport } from "@/lib/data";
+import { fmt, getCurrentSeason, getLastGame, getLineups, getRecordWatch, getTrendReport } from "@/lib/data";
 import { getInjuries, getNextGame } from "@/lib/feeds";
 import { teamName } from "@/lib/teams";
 import { db } from "@/lib/supabase";
@@ -21,6 +21,8 @@ import { todayStats } from "@/lib/raptordle";
 import { vibeDelta } from "@/lib/vibeDelta";
 import Tip from "@/components/Tip";
 import { SHOW_COUNTS_FROM } from "@/lib/counts";
+import PostCard, { type FeedPost } from "@/components/PostCard";
+import { getGamePage, gameHref, gameSlug, statLine } from "@/lib/game";
 
 export const revalidate = 120;
 
@@ -30,13 +32,18 @@ const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString("en-CA", { t
 const dayLabel = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: tz, weekday: "short", month: "short", day: "numeric" });
 const longDate = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric" });
 const shortDate = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric" });
-const short = (name: string) => name.split(" ").slice(1).join(" ") || name;
+const hourET = (t: number) => Number(new Date(t).toLocaleString("en-CA", { timeZone: tz, hour: "numeric", hourCycle: "h23" }));
+const ago = (iso: string) => {
+  const h = Math.round((Date.now() - Date.parse(iso)) / 3600000);
+  return h < 1 ? "just now" : h < 24 ? `${h}h ago` : `${Math.round(h / 24)}d ago`;
+};
 
 export default async function Home() {
-  const [next, injuries, last, trend, watch, lineups, otd, book, season, grades, schedule, pulse, rd, reel] = await Promise.all([
-    getNextGame(), getInjuries(), getLastGame(), getTrendReport(), getRecordWatch(8), getLineups(3, 60, 4), getOnThisDay(), getRecordBook(1),
+  const [next, injuries, last, trend, watch, lineups, season, grades, schedule, pulse, rd, reel, social] = await Promise.all([
+    getNextGame(), getInjuries(), getLastGame(), getTrendReport(), getRecordWatch(8), getLineups(3, 60, 4),
     getCurrentSeason(), getLatestGrades().catch(() => null), getSchedule().catch(() => []), getTeamPulse().catch(() => null),
     (async () => todayStats(admin()))().catch(() => null), latestGameClips(10).catch(() => ({ clips: [], game: null })),
+    getSocial().catch(() => ({ pods: [], posts: [] })),
   ]);
   const nextDate = next ? etDay(next.tipISO) : null;
   const [{ data: preview }, { data: vibes }] = await Promise.all([
@@ -50,9 +57,23 @@ export default async function Home() {
   const now = Date.now();
   const tip = next ? Date.parse(next.tipISO) : null;
   const lastAt = last ? Date.parse(`${last.game.game_date}T22:00:00-05:00`) : null;
+  // The morning after a game, last night's result leads. On a back-to-back, tonight takes over at noon.
+  const gameToday = !!tip && nextDate === etDay(now);
+  const afterGame = !!lastAt && now - lastAt < 36 * 3600000;
   const moment = tip && now >= tip - 5 * 60000 && now < tip + 3.5 * 3600000 ? "live"
-    : tip && nextDate === etDay(now) ? "gameday"
-    : lastAt && now - lastAt < 36 * 3600000 ? "postgame" : "offday";
+    : afterGame && (!gameToday || hourET(now) < 12) ? "postgame"
+    : gameToday ? "gameday" : "offday";
+
+  // Last game: a short plain recap from our own numbers, and the link to its game page.
+  const lastHref = last ? gameHref(last.game) : null;
+  const recap = last && afterGame ? await getGamePage(gameSlug(last.game)).then((pg) => {
+    if (!pg) return null;
+    const bits: string[] = [];
+    if (pg.scorer) bits.push(`${pg.scorer.full_name} led the Raptors with ${statLine(pg.scorer)}.`);
+    if (pg.oppTop) bits.push(`${pg.oppTop.name} led the ${pg.oppName} with ${pg.oppTop.pts}.`);
+    bits.push(`Toronto is ${pg.ctx.w}-${pg.ctx.l}.`);
+    return bits.join(" ");
+  }).catch(() => null) : null;
 
   // Screens
   const S: Partial<Record<Screen["kind"], Screen>> = {};
@@ -66,17 +87,19 @@ export default async function Home() {
   if (grades) {
     const top = [...grades.rows].filter((r: any) => r.lab !== "INC").sort((a: any, b: any) => Number(b.lab_score) - Number(a.lab_score))[0];
     S.grades = { kind: "grades", gameId: grades.game.game_id, oppName: teamName(grades.game.opponent_abbr).split(" ").pop() ?? grades.game.opponent_abbr, isHome: grades.game.is_home, wl: grades.game.wl, tor: grades.game.team_pts, opp: grades.game.opp_pts, date: shortDate(grades.game.game_date),
-      top: top ? { player_id: Number(top.player_id), name: top.full_name, lab: top.lab, line: `${top.pts} PTS · ${top.reb} REB · ${top.ast} AST · ${Math.round(Number(top.minutes))} MIN` } : null, voters: grades.voters, open: true };
+      top: top ? { player_id: Number(top.player_id), name: top.full_name, lab: top.lab, line: `${top.pts} PTS · ${top.reb} REB · ${top.ast} AST · ${Math.round(Number(top.minutes))} MIN` } : null, voters: grades.voters, open: true,
+      recap: last?.game.game_id === grades.game.game_id ? recap : null, href: gameHref(grades.game) };
   }
   if (rd) S.raptordle = { kind: "raptordle", no: rd.no, played: rd.played, solved: rd.solved };
   if (v) S.vibe = { kind: "vibe", score: Number(v.score), label: v.label, emoji: v.emoji, summary: v.summary, delta: vd?.delta ?? null, since: vd ? `since ${vd.since}` : null };
   if (pulse?.tor) S.pulse = { kind: "pulse", record: `${pulse.tor.wins}–${pulse.tor.losses}`, seed: pulse.tor.seed ?? null, power: pulse.tor.powerRank ?? null, diff: Number(pulse.tor.diff), l10: `${pulse.tor.l10.w}–${pulse.tor.l10.l}`, margins: (pulse.series as any[]).slice(-10).map((g) => ({ m: g.margin, opp: g.opp })) };
   if (watch.length) S.record = { kind: "record", items: (watch as any[]).slice(0, 4).map((w) => ({ name: w.full_name, gap: Number(w.gap), category: w.category, next: w.next_name, rank: Number(w.rank_now) - 1, href: playerHref(w.full_name) })) };
   const ORDER: Record<string, Screen["kind"][]> = {
-    // Raptordle is the front door: first screen at every moment except a live game.
+    // Whatever matters most right now goes first: the game in progress, last night's result,
+    // tonight's game. On a day with none of those, Raptordle is the front door.
     live: ["live", "raptordle", "vibe", "pulse", "record"],
-    gameday: ["raptordle", "next", "vibe", "grades", "pulse", "record"],
-    postgame: ["raptordle", "grades", "vibe", "pulse", "next", "record"],
+    gameday: ["next", "raptordle", "vibe", "grades", "pulse", "record"],
+    postgame: ["grades", "raptordle", "next", "vibe", "pulse", "record"],
     offday: ["raptordle", "vibe", "next", "pulse", "grades", "record"],
   };
   const screens = ORDER[moment].map((k) => S[k]).filter(Boolean) as Screen[];
@@ -95,7 +118,6 @@ export default async function Home() {
   const risers = trend.filter((t: any) => Number(t.ts_delta) > 0).slice(0, 3);
   const fallers = [...trend].reverse().filter((t: any) => Number(t.ts_delta) < 0).slice(0, 3);
   const maxDelta = Math.max(1, ...trend.map((t: any) => Math.abs(Number(t.ts_delta))));
-  const bookRows = ["PTS", "AST", "REB", "STL", "FG3M"].map((c) => book.find((b) => b.category === c)).filter(Boolean) as any[];
 
   // Game hub tabs
   const tabs: { id: string; label: string; content: React.ReactNode }[] = [];
@@ -122,6 +144,7 @@ export default async function Home() {
           ))}
         </div>
         {star ? <div style={{ padding: "14px 16px", borderRadius: 16, background: "rgba(107,63,212,.16)", border: "1px solid rgba(154,114,245,.3)" }}><span className="k gold" style={{ display: "block", fontSize: 11, marginBottom: 4 }}>Stat of the night</span>{star.full_name} carried <span className="mono gold">{fmt.pct(star.usg_pct)}</span> of possessions and still hit <span className="mono gold">{fmt.pct(star.ts_pct)}</span> true shooting.</div> : null}
+        {lastHref ? <Link className="btn btn-o sm" href={lastHref} style={{ alignSelf: "flex-start" }}>Full recap and box score →</Link> : null}
       </article>
       {grades ? (
         <article className="glass" style={{ display: "flex", flexDirection: "column", gap: 12, padding: 28, minWidth: 0, background: "linear-gradient(150deg, rgba(74,42,168,.45), rgba(16,13,24,.8))" }}>
@@ -179,6 +202,40 @@ export default async function Home() {
           ) : null}
         </div>
       </section>
+
+      {social.pods.length || social.posts.length ? (
+        <section className="wrap sec" aria-labelledby="talk-h">
+          <div className="sechead" style={{ marginBottom: 18 }}>
+            <div><div className="k gold" style={{ marginBottom: 12 }}>{moment === "postgame" ? "After the game" : moment === "live" ? "During the game" : "Around the team"}</div><h2 id="talk-h" className="h2">What Raptors fans <span className="se" style={{ fontSize: "1.1em" }}>are saying</span></h2></div>
+            <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
+              <Link href="/pods" style={{ display: "inline-flex", alignItems: "center", minHeight: 44, fontWeight: 600 }}>All podcasts →</Link>
+              <Link href="/feed" style={{ display: "inline-flex", alignItems: "center", minHeight: 44, fontWeight: 600 }}>The full feed →</Link>
+            </div>
+          </div>
+          <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(min(320px,100%), 1fr))", alignItems: "start" }}>
+            {social.pods.length ? (
+              <div style={{ display: "grid", gap: 12 }}>
+                <span className="k muted" style={{ fontSize: 11 }}>Latest podcasts</span>
+                {social.pods.map((e: any) => (
+                  <a key={`${e.podcast_id}-${e.guid}`} href={e.link ?? "/pods"} target="_blank" rel="noopener" className="glass lift" style={{ display: "flex", gap: 14, padding: 14, borderRadius: 20, color: "var(--ink)", textDecoration: "none" }}>
+                    {e.image ? <img src={e.image} alt="" width={64} height={64} loading="lazy" style={{ width: 64, height: 64, borderRadius: 12, objectFit: "cover", flex: "none" }} /> : null}
+                    <span style={{ minWidth: 0 }}>
+                      <span className="k gold" style={{ display: "block", fontSize: 10.5 }}>{e.show}{e.published_at ? ` · ${ago(e.published_at)}` : ""}</span>
+                      <span style={{ display: "block", fontWeight: 700, fontSize: 15.5, lineHeight: 1.3, marginTop: 4 }}>{e.title}</span>
+                    </span>
+                  </a>
+                ))}
+              </div>
+            ) : null}
+            {social.posts.length ? (
+              <div style={{ display: "grid", gap: 12 }}>
+                <span className="k muted" style={{ fontSize: 11 }}>On X, from the Wire</span>
+                {social.posts.map((p) => <PostCard key={p.id} p={p} compact />)}
+              </div>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
 
       {tabs.length ? (
         <section className="wrap sec" aria-labelledby="hub-h">
@@ -238,44 +295,15 @@ export default async function Home() {
         </div>
         <div className="swipe three">
           {[
-            { href: "/raptordle", k: "Daily game", t: "Raptordle", d: "One mystery Raptor a day, guessed from his numbers. Streaks, weekly leaderboard, shout-outs.", c: "Play today's →", bg: "linear-gradient(140deg, rgba(62,155,92,.28), rgba(16,13,24,.8))" },
             { href: "/fan", k: "Fan Diagnosis", t: "What kind of fan are you?", d: "Tag @PurpleDinosTO and say \"diagnose me\". The Lab reads your Raptors posts and replies with your archetype.", c: "Get diagnosed →", bg: "linear-gradient(140deg, rgba(107,63,212,.34), rgba(16,13,24,.8))" },
             { href: "/play", k: "Lab vs You", t: "Beat the Lab's calls", d: "Three calls every game. Make yours, climb the season board.", c: "Make your picks →", bg: "linear-gradient(140deg, rgba(217,184,120,.2), rgba(16,13,24,.8))" },
             { href: "/ask", k: "Ask the Lab", t: "Any Raptors stat question", d: "Ask in plain English, get the answer from 30 seasons of data, with a card to share.", c: "Ask a question →", bg: "linear-gradient(140deg, rgba(185,164,240,.18), rgba(16,13,24,.8))" },
-            { href: "/pack", k: "The 6ix Pack", t: "Free cards for your posts", d: "Six fresh Raptors graphics every day, in three sizes. Take them, post them.", c: "Grab today's →", bg: "linear-gradient(140deg, rgba(217,184,120,.14), rgba(16,13,24,.8))" },
-            { href: "/stats-lab?tab=chart#explorer", k: "Chart Studio", t: "Make your own chart", d: "Any Raptor, any stat, any season since 1995. Turn it into an image in two taps.", c: "Make a chart →", bg: "linear-gradient(140deg, rgba(127,98,217,.22), rgba(16,13,24,.8))" },
           ].map((x) => (
             <Link key={x.href} href={x.href} className="glass lift" style={{ display: "flex", flexDirection: "column", gap: 10, padding: 26, minHeight: 230, color: "var(--ink)", textDecoration: "none", background: x.bg }}>
               <span className="k gold">{x.k}</span>
               <h3 style={{ margin: 0, fontWeight: 800, fontSize: 26, lineHeight: 1.05, letterSpacing: "-.03em" }}>{x.t}</h3>
               <p className="soft" style={{ margin: 0, fontSize: 15 }}>{x.d}</p>
               <span style={{ marginTop: "auto", fontWeight: 700, color: "var(--gold)" }}>{x.c}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Archives */}
-      <section id="archives" className="wrap sec" aria-labelledby="arch-h">
-        <div className="sechead" style={{ marginBottom: 18 }}>
-          <div><div className="k gold" style={{ marginBottom: 12 }}>Every season since 1995</div><h2 id="arch-h" className="h2">From the <span className="se" style={{ fontSize: "1.1em" }}>Archives</span></h2></div>
-          <Link href="/stats-lab?tab=leaders#explorer" style={{ display: "inline-flex", alignItems: "center", minHeight: 44, fontWeight: 600 }}>Full record book →</Link>
-        </div>
-        <div className="swipe">
-          {otd ? (
-            <article className="glass" style={{ position: "relative", overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 12, minHeight: 300, padding: 28, background: "linear-gradient(140deg, #3A1E8C, #1A1230 55%, #0E0C12)", minWidth: 0 }}>
-              <div aria-hidden="true" className="se" style={{ position: "absolute", right: 14, top: -18, fontSize: 170, lineHeight: 1, color: "rgba(243,238,230,.1)" }}>&apos;{String(otd.game_date).slice(2, 4)}</div>
-              <span className="k" style={{ position: "relative", alignSelf: "flex-start", padding: "6px 14px", borderRadius: 999, background: "var(--gold)", color: "var(--bg)", fontWeight: 700 }}>On this day</span>
-              <span className="k soft" style={{ position: "relative", fontSize: 12.5 }}>{longDate(otd.game_date)}{otd.season_type === "Playoffs" ? " · Playoffs" : ""}</span>
-              <h3 style={{ position: "relative", margin: 0, fontWeight: 700, fontSize: 26, lineHeight: 1.1, letterSpacing: "-.03em" }}>Raptors {otd.wl === "W" ? "beat" : "fell to"} the {teamName(otd.opponent_abbr)} {otd.team_pts}–{otd.opp_pts}</h3>
-              {otd.top_name ? <p className="soft" style={{ position: "relative", margin: 0 }}>{otd.top_name} led the way with {otd.top_pts}.</p> : null}
-            </article>
-          ) : null}
-          {bookRows.map((b) => (
-            <Link key={b.category} href={playerHref(b.name)} className="glass lift" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 10, minHeight: 300, padding: 28, color: "var(--ink)", textDecoration: "none" }}>
-              <span className="k gold">Franchise leader · {b.label}</span>
-              <div><div className="mono" style={{ fontSize: 64, lineHeight: 1, color: "var(--gold)" }}>{fmt.int(b.value)}</div><div style={{ fontWeight: 800, fontSize: 24, marginTop: 8 }}>{b.name}</div></div>
-              <span className="soft" style={{ fontSize: 14 }}>{short(b.name)}&apos;s Raptors résumé →</span>
             </Link>
           ))}
         </div>
@@ -295,6 +323,24 @@ export default async function Home() {
       <Footer email={false} />
     </div>
   );
+}
+
+// Podcasts and posts we already collect for /pods and /feed. Read from our own database:
+// no X embeds, no extra X API reads. Posts from people who applied to the Wire come first.
+async function getSocial(): Promise<{ pods: any[]; posts: FeedPost[] }> {
+  const since = new Date(Date.now() - 36 * 3600000).toISOString();
+  const [{ data: eps }, { data: feed }, { data: wire }] = await Promise.all([
+    db.from("v_pod_episodes").select("*").order("published_at", { ascending: false }).limit(3),
+    db.from("v_feed").select("*").eq("raptors", true).gte("created_at", since).order("created_at", { ascending: false }).limit(200),
+    db.from("v_wire_members").select("handle, lane"),
+  ]);
+  const optedIn = new Set(((wire as any[]) ?? []).filter((m) => m.lane === "community").map((m) => String(m.handle).toLowerCase()));
+  const seen = new Set<string>();
+  const posts = (((feed as FeedPost[]) ?? []).filter((p) => !p.quoted_id))
+    .sort((a, b) => Number(optedIn.has(b.handle.toLowerCase())) - Number(optedIn.has(a.handle.toLowerCase())) || Number(b.score) - Number(a.score))
+    .filter((p) => (seen.has(p.handle) ? false : (seen.add(p.handle), true)))
+    .slice(0, 3);
+  return { pods: (eps as any[]) ?? [], posts };
 }
 
 function TrendList({ title, rows, max, up = false }: { title: string; rows: any[]; max: number; up?: boolean }) {
