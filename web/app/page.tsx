@@ -329,7 +329,7 @@ export default async function Home() {
 // no X embeds, no extra X API reads. Posts from people who applied to the Wire come first.
 // Freshness first: last 24h only, score decays with age, and pre-game posts (injury reports,
 // "tonight" lineups) drop once that game has tipped.
-const PREGAME = /\b(questionable|doubtful|probable|game[- ]time decision|injury report|ruled out|will not play|won['’]t play|(?:is|are) out|available tonight|starting lineup|tonight)\b|^\s*OUT\b/im;
+const PREGAME = /\b(questionable|doubtful|probable|game[- ]time decision|injury report|ruled out|will not play|won['’]t play|(?:is|are)(?: both| all)? out|injury management|available tonight|starting lineup|tonight)\b|^\s*OUT\b/im;
 async function getSocial(): Promise<{ pods: any[]; posts: FeedPost[] }> {
   const now = Date.now();
   const [{ data: eps }, { data: feed }, { data: wire }, fin] = await Promise.all([
