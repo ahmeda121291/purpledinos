@@ -15,6 +15,14 @@ export const setting = async (db: any, key: string, dflt: string) => {
 };
 export const setSetting = (db: any, key: string, value: string) => db.from("app_settings").upsert({ key, value });
 export const utcMidnight = () => { const d = new Date(); d.setUTCHours(0, 0, 0, 0); return d.toISOString(); };
+// Start of today in Toronto. Daily read caps reset here, not at UTC midnight, so a game night
+// (7:30 PM ET is past UTC midnight) is charged to game day instead of eating the next day's cap.
+export const etMidnight = () => {
+  const ymd = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+  const guess = Date.parse(`${ymd}T00:00:00Z`);
+  const wall = Date.parse(new Date(guess).toLocaleString("sv-SE", { timeZone: "America/Toronto" }).replace(" ", "T") + "Z");
+  return new Date(guess + (guess - wall)).toISOString();
+};
 const monthStart = () => { const d = new Date(); d.setUTCDate(1); d.setUTCHours(0, 0, 0, 0); return d.toISOString(); };
 export const log = (db: any, kind: string, units: number, cost: number) => (units ? db.from("x_usage").insert({ kind, units, cost }) : null);
 
@@ -84,7 +92,7 @@ const POLICY: Record<FeedMode, { perDay: number; gapMin: number; ageMin: number;
   postgame: { perDay: 3, gapMin: 60,  ageMin: 20, minScore: 1.1, reads: 160 },
   morning:  { perDay: 2, gapMin: 90,  ageMin: 45, minScore: 1.3, reads: 160 },
   gameday:  { perDay: 3, gapMin: 120, ageMin: 60, minScore: 1.3, reads: 160 },
-  offday:   { perDay: 2, gapMin: 180, ageMin: 90, minScore: 1.3, reads: 60 },
+  offday:   { perDay: 2, gapMin: 180, ageMin: 90, minScore: 1.3, reads: 100 },
   quiet:    { perDay: 1, gapMin: 360, ageMin: 90, minScore: 1.5, reads: 40 },
 };
 export async function feedMode(): Promise<FeedMode> {
@@ -123,7 +131,7 @@ export async function ingestFeed(db: any, mode: FeedMode = "offday") {
   if (spent >= budget * 0.7) { out.push(`feed paused: $${spent.toFixed(2)} of $${budget} spent`); return out; }
 
   await syncAccounts(db, out);
-  const { data: used } = await db.from("x_usage").select("units").eq("kind", "feed_posts").gte("at", utcMidnight());
+  const { data: used } = await db.from("x_usage").select("units").eq("kind", "feed_posts").gte("at", etMidnight());
   let remaining = cap - ((used as any[]) ?? []).reduce((s, r) => s + r.units, 0);
   if (remaining <= 0) { out.push(`feed: daily cap of ${cap} reads reached`); return out; }
 
@@ -132,7 +140,7 @@ export async function ingestFeed(db: any, mode: FeedMode = "offday") {
   const commCap = Number(await setting(db, "wire_comm_reads", "60")) || 60;
   const lastComm = Number(await setting(db, "feed_comm_last", "0"));
   if (Date.now() - lastComm >= 30 * 60000) {
-    const { data: cu } = await db.from("x_usage").select("units").eq("kind", "feed_comm_posts").gte("at", utcMidnight());
+    const { data: cu } = await db.from("x_usage").select("units").eq("kind", "feed_comm_posts").gte("at", etMidnight());
     const commLeft = commCap - ((cu as any[]) ?? []).reduce((s, r) => s + r.units, 0);
     if (commLeft > 0) { await setSetting(db, "feed_comm_last", String(Date.now())); await ingestLane(db, "community", "feed_since_c", commLeft, out, "feed_comm_posts"); }
   }

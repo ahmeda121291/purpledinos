@@ -9,7 +9,7 @@ import { getSchedule } from "@/lib/schedule";
 import { latestGameClips } from "@/lib/clips";
 import { Header, Footer } from "@/components/Chrome";
 import { fmt, getCurrentSeason, getLastGame, getLineups, getRecordWatch, getTrendReport } from "@/lib/data";
-import { getInjuries, getNextGame } from "@/lib/feeds";
+import { getInjuries, getNextGame, getRecentFinal } from "@/lib/feeds";
 import { teamName } from "@/lib/teams";
 import { db } from "@/lib/supabase";
 import { admin } from "@/lib/ingest";
@@ -24,7 +24,7 @@ import { SHOW_COUNTS_FROM } from "@/lib/counts";
 import PostCard, { type FeedPost } from "@/components/PostCard";
 import { getGamePage, gameHref, gameSlug, statLine } from "@/lib/game";
 
-export const revalidate = 120;
+export const revalidate = 60;
 
 const tz = "America/Toronto";
 const etDay = (t: number | string) => new Date(t).toLocaleDateString("en-CA", { timeZone: tz });
@@ -327,19 +327,33 @@ export default async function Home() {
 
 // Podcasts and posts we already collect for /pods and /feed. Read from our own database:
 // no X embeds, no extra X API reads. Posts from people who applied to the Wire come first.
+// Freshness first: last 24h only, score decays with age, and pre-game posts (injury reports,
+// "tonight" lineups) drop once that game has tipped.
+const PREGAME = /\b(questionable|doubtful|probable|game[- ]time decision|injury report|ruled out|will not play|won['’]t play|(?:is|are)(?: both| all)? out|injury management|available tonight|starting lineup|tonight)\b|^\s*OUT\b/im;
 async function getSocial(): Promise<{ pods: any[]; posts: FeedPost[] }> {
-  const since = new Date(Date.now() - 36 * 3600000).toISOString();
-  const [{ data: eps }, { data: feed }, { data: wire }] = await Promise.all([
+  const now = Date.now();
+  const [{ data: eps }, { data: feed }, { data: wire }, fin] = await Promise.all([
     db.from("v_pod_episodes").select("*").order("published_at", { ascending: false }).limit(3),
-    db.from("v_feed").select("*").eq("raptors", true).gte("created_at", since).order("created_at", { ascending: false }).limit(200),
+    db.from("v_feed").select("*").eq("raptors", true).gte("created_at", new Date(now - 36 * 3600000).toISOString()).order("created_at", { ascending: false }).limit(200),
     db.from("v_wire_members").select("handle, lane"),
+    getRecentFinal(48).catch(() => null),
   ]);
+  const lastTip = fin ? Date.parse(fin.tipISO) : 0;
   const optedIn = new Set(((wire as any[]) ?? []).filter((m) => m.lane === "community").map((m) => String(m.handle).toLowerCase()));
-  const seen = new Set<string>();
-  const posts = (((feed as FeedPost[]) ?? []).filter((p) => !p.quoted_id))
-    .sort((a, b) => Number(optedIn.has(b.handle.toLowerCase())) - Number(optedIn.has(a.handle.toLowerCase())) || Number(b.score) - Number(a.score))
-    .filter((p) => (seen.has(p.handle) ? false : (seen.add(p.handle), true)))
-    .slice(0, 3);
+  const ageH = (p: FeedPost) => (now - Date.parse(p.created_at)) / 3600000;
+  const live = (((feed as FeedPost[]) ?? []).filter((p) => !p.quoted_id))
+    .filter((p) => !(lastTip && Date.parse(p.created_at) < lastTip && PREGAME.test(p.text)));
+  const rank = (ps: FeedPost[]) => {
+    const seen = new Set<string>();
+    return ps
+      .map((p) => ({ p, s: (Number(p.score) || 0.5) / (1 + ageH(p) / 6) }))
+      .sort((a, b) => Number(optedIn.has(b.p.handle.toLowerCase())) - Number(optedIn.has(a.p.handle.toLowerCase())) || b.s - a.s)
+      .map((x) => x.p)
+      .filter((p) => (seen.has(p.handle) ? false : (seen.add(p.handle), true)));
+  };
+  let posts = rank(live.filter((p) => ageH(p) <= 24)).slice(0, 3);
+  // A quiet day: top up from the last 36h rather than show an empty strip.
+  if (posts.length < 3) posts = [...posts, ...rank(live.filter((p) => ageH(p) > 24)).filter((p) => !posts.some((q) => q.handle === p.handle))].slice(0, 3);
   return { pods: (eps as any[]) ?? [], posts };
 }
 
