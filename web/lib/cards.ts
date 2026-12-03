@@ -8,6 +8,7 @@ import { teamName } from "./teams";
 import { timeMachine, tracker, growth, trivia, triviaReveal } from "./social";
 import { pickCompany, headline as companyHeadline, LABEL as COMPANY_LABEL, shortLine, handlesFor } from "./company";
 import { tagShare } from "./slug";
+import { gradesRpc } from "./gradesRpc";
 import { dailyRecap, lastWeekBoard } from "./raptordle";
 import { admin } from "./ingest";
 
@@ -232,7 +233,7 @@ export async function getLatestGrades(gameId?: string) {
   else ({ data: game } = await db.from("games").select("game_id, game_date, opponent_abbr, is_home, wl, team_pts, opp_pts").order("game_date", { ascending: false }).limit(1).maybeSingle());
   if (!game) return null;
   const [{ data: rows }, { data: meta }] = await Promise.all([
-    db.rpc("game_grades", { p_game: game.game_id }),
+    gradesRpc(db, "game_grades", { p_game: game.game_id }),
     db.rpc("recent_grade_games", { p_limit: 30 }),
   ]);
   const m = ((meta as any[]) ?? []).find((x) => x.game_id === game.game_id);

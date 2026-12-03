@@ -3,6 +3,7 @@
 // Built only from our own tables and ESPN's schedule, so there are no numbers to invent.
 import { randomBytes } from "node:crypto";
 import { setting, setSetting } from "./feed";
+import { gradesRpc } from "./gradesRpc";
 import { sendEmail, SUPPORT } from "./notify";
 import { archetypeById } from "./fanData";
 import { lastWeekBoard } from "./raptordle";
@@ -126,7 +127,7 @@ export async function runGradesEmail(db: any) {
   await setSetting(db, "grades_email_for", g.game_date); // claim first so two runs can't both send
   const { data: subs } = await db.from("subscribers").select("email, token").eq("confirmed", true).eq("unsubscribed", false).eq("game_grades", true).limit(5000);
   if (!subs?.length) return ["grades email: no subscribers yet"];
-  const { data: rows } = await db.rpc("game_grades", { p_game: g.game_id });
+  const { data: rows } = await gradesRpc(db, "game_grades", { p_game: g.game_id });
   const order = ["A+", "A", "B+", "B", "C+", "C", "D", "F"];
   const top = ((rows as any[]) ?? []).filter((r) => r.lab && r.lab !== "INC").sort((a, b) => order.indexOf(a.lab) - order.indexOf(b.lab)).slice(0, 3);
   const opp = g.opponent_abbr;

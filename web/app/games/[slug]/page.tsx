@@ -61,7 +61,7 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
     { q: `Who won the Raptors ${vs} game on ${longDay(game.game_date)}?`, a: p.summary[0] },
   ];
   if (p.scorer) qa.push({ q: `Who led the Raptors in scoring ${vs}?`, a: `${p.scorer.full_name}, with ${statLine(p.scorer)} in ${Math.round(p.scorer.minutes)} minutes.` });
-  if (p.best?.lab) qa.push({ q: "Who was the Raptors' best player in this game?", a: `By the Lab grade (a per-minute grade built from production, shooting efficiency and a little plus-minus), ${p.best.full_name} at ${p.best.lab}. ${fanFav ? `Fans gave their top grade to ${fanFav.full_name} (${fanFav.fan}).` : ""}`.trim() });
+  if (p.best?.lab) qa.push({ q: "Who was the Raptors' best player in this game?", a: `By the Lab grade (a per-minute grade built from production and shooting efficiency${game.game_date < "2026-12-03" ? ", plus a little plus-minus" : ""}), ${p.best.full_name} at ${p.best.lab}. ${fanFav ? `Fans gave their top grade to ${fanFav.full_name} (${fanFav.fan}).` : ""}`.trim() });
   if (dec.length) qa.push({ q: `What decided the Raptors ${vs} game?`, a: dec.map((d) => d.line).join(" ") });
   if (flow) qa.push({ q: "What was the biggest lead?", a: `Toronto led by as many as ${flow.maxLead}${flow.maxDef ? ` and trailed by as many as ${flow.maxDef}` : ""}. The lead changed hands ${flow.changes} time${flow.changes === 1 ? "" : "s"}.` });
   qa.push({ q: `What is the Raptors' record after this game?`, a: `${ctx.w}-${ctx.l} after ${ctx.gameNo} games${ctx.series ? `, and ${ctx.series.w}-${ctx.series.l} against the ${oppName} this season` : ""}.` });
@@ -147,7 +147,7 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
           <div className="k gold" style={{ marginBottom: 10 }}>Box score + report card</div>
           <h2 id="box-h" className="h2" style={{ fontSize: "clamp(30px,4vw,48px)" }}>Raptors box score, <span className="se" style={{ fontSize: "1.08em" }}>graded</span></h2>
           <p className="soft" style={{ margin: "12px 0 18px", maxWidth: "44em" }}>
-            Every Raptor&apos;s line next to his <b style={{ color: "#B9A4F0" }}>Lab grade</b><Tip term="lab" /> (pure numbers, per minute, so role players are judged on their role) and the <b className="gold">fan grade</b><Tip term="fan" /> (shown once five fans grade a player).
+            Every Raptor&apos;s line next to his <b style={{ color: "#B9A4F0" }}>Lab grade</b><Tip term="lab" /> (pure numbers, per minute, so role players are judged on their role) and the <b className="gold">fan grade</b><Tip term="fan" /> (shown once five fans grade a player). Under each name: how the night compares with his own season averages.
           </p>
           {box.length ? (
             <div className="scroll">
@@ -162,7 +162,10 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
                 <tbody>
                   {box.map((r: any) => (
                     <tr key={r.player_id}>
-                      <th scope="row" className="pl"><Link href={playerHref(r.full_name)} className="ul" style={{ color: "var(--ink)" }}>{r.full_name}</Link></th>
+                      <th scope="row" className="pl">
+                        <Link href={playerHref(r.full_name)} className="ul" style={{ color: "var(--ink)" }}>{r.full_name}</Link>
+                        {r.normal?.line ? <div style={{ fontSize: 11.5, fontWeight: 500, marginTop: 2, whiteSpace: "nowrap", color: r.normal.rank ? "var(--gold, #d9b878)" : "var(--muted, #9a93a8)" }}>{r.normal.line}</div> : null}
+                      </th>
                       <td><GradeBadge g={r.lab === "INC" ? "INC" : r.lab ?? null} kind="lab" size={34} /></td>
                       <td>{r.fan ? <GradeBadge g={r.fan} kind="fan" size={34} /> : <span className="muted">–</span>}</td>
                       <td>{Math.round(r.minutes)}</td><td><b>{r.pts}</b></td><td>{r.reb}</td><td>{r.ast}</td><td>{r.stl}</td><td>{r.blk}</td><td>{r.tov}</td>
