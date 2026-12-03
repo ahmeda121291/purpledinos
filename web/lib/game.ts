@@ -296,7 +296,8 @@ export const getGamePage = cache(async (slug: string) => {
   if (oppTop) parts.push(`${oppTop.name} led the ${oppName} with ${oppTop.pts} points.`);
   // Big nights by a player's own standard (top-3 of his Raptors career, or best of his season).
   const bigNights = boxN.filter((r) => r.normal?.rank && r.normal.rank.scope === "career").slice(0, 2);
-  for (const r of bigNights) parts.push(`For ${r.full_name} it was the ${RANKW[r.normal!.rank!.n]} game of his Raptors career by Game Score${r.normal!.seasonGames >= 3 ? `, against a season average of ${r.normal!.ppg.toFixed(1)} points` : ""}.`);
+  const RANKP = ["", "best", "second-best", "third-best"];
+  for (const r of bigNights) parts.push(`For ${r.full_name} it was the ${RANKP[r.normal!.rank!.n]} game of his Raptors career by Game Score: ${statLine(r)}${r.normal!.seasonGames >= 3 ? `, against a season average of ${r.normal!.ppg.toFixed(1)} points` : ""}.`);
   const setting: string[] = [];
   if (gctx.missing.length) setting.push(`Toronto played without ${listNames(gctx.missing.slice(0, 5))}.`);
   if (gctx.backToBack) setting.push(`It was the second night of a back-to-back.`);
