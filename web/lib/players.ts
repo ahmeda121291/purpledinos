@@ -2,6 +2,7 @@
 import { cache } from "react";
 import { db } from "./supabase";
 import { slugify } from "./slug";
+import { gradesRpc } from "./gradesRpc";
 
 export const getAllPlayers = cache(async () => {
   const { data } = await db.rpc("player_index");
@@ -22,12 +23,12 @@ export async function getPlayerBySlug(slug: string) {
 
 export async function getPlayerProfile(id: number) {
   const [career, seasons, ranks, best, recent, grades, prog] = await Promise.all([
-    db.rpc("player_career", { p_id: id }),
+    gradesRpc(db, "player_career", { p_id: id }),
     db.rpc("player_seasons", { p_id: id }),
     db.rpc("player_ranks", { p_id: id }),
     db.from("v_player_games").select("game_id, game_date, opponent_abbr, is_home, wl, team_pts, opp_pts, minutes, pts, reb, ast, stl, blk, fgm, fga, fg3m, game_score, season_type").eq("player_id", id).order("game_score", { ascending: false }).limit(5),
     db.from("v_player_games").select("game_id, game_date, opponent_abbr, is_home, wl, minutes, pts, reb, ast, stl, blk, fgm, fga, plus_minus, game_score, ts_pct").eq("player_id", id).gt("minutes", 0).order("game_date", { ascending: false }).limit(10),
-    db.rpc("player_fan_grades", { p_id: id, p_limit: 10 }),
+    gradesRpc(db, "player_fan_grades", { p_id: id, p_limit: 10 }),
     db.from("v_player_seasons").select("season_id, gp, ppg, per, ts_pct, usg_pct, ast_pct, trb_pct, par3_pct, stocks36, gmsc36, tov_pct").eq("player_id", id).order("season_id"),
   ]);
   const gmap = new Map(((grades.data as any[]) ?? []).map((g) => [g.game_id, g]));

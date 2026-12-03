@@ -153,9 +153,12 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 
 ### 5.2 The Lab grade (per-minute, role-adjusted)
 - Fair to role players: a 12-minute bench guy who nails his role can earn an A.
-- **Score** = Game Score per 36 + 0.5 x points added above league-average shooting per 36 (TS%, 1.14 x shot attempts) + 0.1 x plus-minus per 36 (capped at ±30), then pulled toward 11 by `minutes / (minutes + 10)` so short stints count less.
-- **Letters** (curved on ~2,500 Raptors games since 2023): A+ ≥ 25.5 (top 5%), A ≥ 20.5, B+ ≥ 16.5, B ≥ 12, C+ ≥ 8, C ≥ 4.5, D ≥ 0.5, F below. Under 8 minutes = INC.
-- Same formula in SQL (`lab_score2`, `lab_letter2`, used by `game_grades`, player pages, `v_player_games_adv`) and in TypeScript (`lib/labGrade.ts`, for live halftime grades).
+- **Score** = Game Score per 36 + 0.5 x points added above league-average shooting per 36 (TS%, 1.14 x shot attempts), then pulled toward 11 by `minutes / (minutes + 10)` so short stints count less.
+- **Letters** (curved on ~2,500 Raptors games since 2023): A+ ≥ 25.0 (top 5%), A ≥ 20.2, B+ ≥ 16.2, B ≥ 12.1, C+ ≥ 8.3, C ≥ 5.1, D ≥ 1.3, F below. Under 8 minutes = INC.
+- **v3 (games from 2026-12-03):** single-game plus-minus no longer counts (it mostly tracks teammates and the result), and the cutoffs above were re-curved without it. Earlier games keep their v2 grade exactly (v2 added 0.1 x plus-minus per 36, capped at ±30, with cutoffs 25.5 / 20.5 / 16.5 / 12 / 8 / 4.5 / 0.5).
+- SQL: `lab_score3` / `lab_letter3` (date-aware wrappers over `lab_score2` / `lab_letter2`), used by `game_grades2`, `player_fan_grades2`, `player_career2` and `v_player_games_adv`. The app calls the `*2` functions through `lib/gradesRpc.ts`, falling back to the v2 functions if they are missing. TypeScript: `lib/labGrade.ts` (live halftime grades).
+- **Vs his normal:** each game page shows, under every name, the night against his season averages, and flags a top-3 game of his Raptors career (by Game Score) or his best of the season. Context beside the letter, never inside it.
+- **Game context** in the recap: regulars who sat (20+ mpg, in a quarter of games so far) and back-to-backs.
 - **Fan consensus** stays hidden until 5 fans have graded a player.
 
 ### 5.3 In-game posts

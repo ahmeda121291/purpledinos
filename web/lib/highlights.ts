@@ -3,6 +3,7 @@
 // (@Raptors, @NBA, @Raptors905, broadcasters). Shown across the site, and the morning
 // after a game the best two get quote-posted with our stat line and Lab grade.
 import { currentSeason } from "./nba";
+import { gradesRpc } from "./gradesRpc";
 import { xGet, xMe, xRepost } from "./x";
 import { FeedMode, log, monthSpendAll, raptorsMatcher, setting, setSetting, utcMidnight } from "./feed";
 
@@ -238,7 +239,7 @@ async function morningQuote(db: any, mode: FeedMode, out: string[]) {
 
   const { data: last } = await db.from("games").select("game_id, game_date").order("game_date", { ascending: false }).limit(1).maybeSingle();
   if (!last) return;
-  const { data: grades } = await db.rpc("game_grades", { p_game: last.game_id });
+  const { data: grades } = await gradesRpc(db, "game_grades", { p_game: last.game_id });
   const byName = new Map(((grades as any[]) ?? []).map((g) => [g.full_name, g]));
   if (!byName.size) return; // box score / grades not in yet
 

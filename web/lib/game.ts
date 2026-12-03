@@ -115,12 +115,21 @@ const MS: { k: "pts" | "reb" | "ast" | "fg3m" | "stl" | "blk"; label: string; mi
   { k: "pts", label: "points", min: 15 }, { k: "reb", label: "rebounds", min: 8 }, { k: "ast", label: "assists", min: 6 },
   { k: "fg3m", label: "threes", min: 4 }, { k: "stl", label: "steals", min: 3 }, { k: "blk", label: "blocks", min: 3 },
 ];
-async function milestones(game: any, box: any[]) {
-  const out: { player: string; stat: string; val: number; kind: "career" | "season"; tie: boolean; prev: number }[] = [];
+// Each Raptor's regular-season games before this one (feeds milestones and "vs his normal").
+async function history(game: any, box: any[]) {
+  const out = new Map<number, any[]>();
   await Promise.all(box.map(async (p) => {
-    const { data } = await db.from("v_player_games").select("season_id, pts, reb, ast, fg3m, stl, blk")
-      .eq("player_id", p.player_id).eq("season_type", "Regular Season").lt("game_date", game.game_date).limit(1000);
-    const hist = (data as any[]) ?? [];
+    const { data } = await db.from("v_player_games").select("season_id, minutes, pts, reb, ast, fg3m, stl, blk, game_score")
+      .eq("player_id", p.player_id).eq("season_type", "Regular Season").lt("game_date", game.game_date).gt("minutes", 0).limit(1000);
+    out.set(Number(p.player_id), (data as any[]) ?? []);
+  }));
+  return out;
+}
+
+function milestones(game: any, box: any[], hists: Map<number, any[]>) {
+  const out: { player: string; stat: string; val: number; kind: "career" | "season"; tie: boolean; prev: number }[] = [];
+  box.forEach((p) => {
+    const hist = hists.get(Number(p.player_id)) ?? [];
     for (const s of MS) {
       const v = Number(p[s.k] ?? 0);
       if (v < s.min) continue;
@@ -130,7 +139,7 @@ async function milestones(game: any, box: any[]) {
       if (all.length >= 20 && v >= cMax) out.push({ player: p.full_name, stat: s.label, val: v, kind: "career", tie: v === cMax, prev: cMax });
       else if (season.length >= 4 && v >= sMax) out.push({ player: p.full_name, stat: s.label, val: v, kind: "season", tie: v === sMax, prev: sMax });
     }
-  }));
+  });
   return out.sort((a, b) => (a.kind === b.kind ? Number(a.tie) - Number(b.tie) || b.val - a.val : a.kind === "career" ? -1 : 1));
 }
 
@@ -151,6 +160,60 @@ async function seasonContext(game: any) {
     season: all,
   };
 }
+
+// ---------- Vs his normal: this game against the player's own season and career ----------
+// Context beside the grade, never inside it: the letter means the same thing for everyone.
+const RANKW = ["", "best", "2nd-best", "3rd-best"];
+export type Normal = { rank: { n: number; scope: "career" | "season" } | null; line: string; seasonGames: number; ppg: number; apg: number; rpg: number; mpg: number };
+function normals(game: any, box: any[], hists: Map<number, any[]>) {
+  const out = new Map<number, Normal>();
+  for (const p of box) {
+    if (!p.minutes) continue;
+    const hist = hists.get(Number(p.player_id)) ?? [];
+    const season = hist.filter((h) => h.season_id === game.season_id);
+    const avg = (rows: any[], k: string) => (rows.length ? rows.reduce((a, r) => a + Number(r[k] ?? 0), 0) / rows.length : 0);
+    const gs = Number(p.game_score ?? NaN);
+    let rank: Normal["rank"] = null;
+    if (Number.isFinite(gs) && game.season_type === "Regular Season") {
+      const better = (rows: any[]) => rows.filter((h) => Number(h.game_score ?? -99) > gs).length + 1;
+      const c = better(hist), sr = better(season);
+      if (hist.length >= 20 && c <= 3) rank = { n: c, scope: "career" };
+      else if (season.length >= 5 && sr === 1) rank = { n: 1, scope: "season" };
+    }
+    const n = { seasonGames: season.length, ppg: avg(season, "pts"), apg: avg(season, "ast"), rpg: avg(season, "reb"), mpg: avg(season, "minutes") };
+    const bits: string[] = [];
+    if (rank) bits.push(`${RANKW[rank.n]} game of his ${rank.scope === "career" ? "Raptors career" : "season"}`);
+    if (n.seasonGames >= 3) {
+      bits.push(`${p.pts} pts (avg ${n.ppg.toFixed(1)})`);
+      if (Number(p.ast) >= 5 && Number(p.ast) >= n.apg + 3) bits.push(`${p.ast} ast (avg ${n.apg.toFixed(1)})`);
+      if (Number(p.reb) >= 8 && Number(p.reb) >= n.rpg + 4) bits.push(`${p.reb} reb (avg ${n.rpg.toFixed(1)})`);
+      if (Math.abs(p.minutes - n.mpg) >= 8) bits.push(`${Math.round(p.minutes)} min (avg ${Math.round(n.mpg)})`);
+    }
+    out.set(Number(p.player_id), { rank, line: bits.join(" · "), ...n });
+  }
+  return out;
+}
+
+// ---------- Game context: who was missing, schedule spot ----------
+async function gameContext(game: any, box: any[], prev: any) {
+  const { data } = await db.from("v_player_games").select("game_id, player_id, full_name, minutes")
+    .eq("season_id", game.season_id).eq("season_type", game.season_type).lt("game_date", game.game_date).gt("minutes", 0).limit(2000);
+  const rows = (data as any[]) ?? [];
+  const teamGames = new Set(rows.map((r) => r.game_id)).size;
+  const played = new Set(box.filter((b) => b.minutes > 0).map((b) => Number(b.player_id)));
+  const by = new Map<number, { name: string; gp: number; min: number }>();
+  for (const r of rows) {
+    const k = Number(r.player_id), e = by.get(k) ?? { name: r.full_name, gp: 0, min: 0 };
+    e.gp++; e.min += Number(r.minutes ?? 0); by.set(k, e);
+  }
+  // Regulars: 20+ minutes a night and in at least a quarter of the games so far.
+  const missing = teamGames >= 4 ? [...by.entries()]
+    .filter(([id, e]) => !played.has(id) && e.min / e.gp >= 20 && e.gp >= teamGames / 4)
+    .sort((a, b) => b[1].min / b[1].gp - a[1].min / a[1].gp).map(([, e]) => e.name) : [];
+  const dayBefore = new Date(Date.parse(game.game_date + "T12:00:00Z") - 86400000).toISOString().slice(0, 10);
+  return { missing, backToBack: prev?.game_date === dayBefore };
+}
+const listNames = (a: string[]) => (a.length > 1 ? `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}` : a[0] ?? "");
 
 // ---------- What decided it: the team stat gaps that mattered most ----------
 const pct = (m: number, a: number) => (a ? (100 * m) / a : 0);
@@ -206,7 +269,11 @@ export const getGamePage = cache(async (slug: string) => {
   const opp = ((teamRaw as any[]) ?? []).find((t) => t.team_side === "OPP")?.traditional ?? null;
   const oppName = teamName(game.opponent_abbr);
   const won = game.wl === "W";
-  const ms = await milestones(game, box).catch(() => []);
+  const hists = await history(game, box).catch(() => new Map<number, any[]>());
+  const ms = milestones(game, box, hists);
+  const norms = normals(game, box, hists);
+  const boxN = box.map((b) => ({ ...b, normal: norms.get(Number(b.player_id)) ?? null }));
+  const gctx = await gameContext(game, box, ctx.prev).catch(() => ({ missing: [] as string[], backToBack: false }));
   const flow = espn?.plays?.length ? gameFlow(espn.plays) : null;
   // The first post-game mood read: same-day post-game reading, else the next morning.
   const vibe = ((vibes as any[]) ?? []).find((v) => (v.check_date === game.game_date && v.reading !== "morning") || v.check_date > game.game_date) ?? null;
@@ -227,11 +294,18 @@ export const getGamePage = cache(async (slug: string) => {
   if (best && scorer && best.full_name !== scorer.full_name) parts.push(`By the Lab's grade, ${best.full_name} was their best player (${best.lab}): ${statLine(best)}${best.fga ? ` on ${best.fgm}-of-${best.fga} shooting` : ""}.`);
   else if (best?.lab) parts.push(`The Lab graded him ${/^[AF]/.test(best.lab) ? "an" : "a"} ${best.lab}, the best mark on the team.`);
   if (oppTop) parts.push(`${oppTop.name} led the ${oppName} with ${oppTop.pts} points.`);
+  // Big nights by a player's own standard (top-3 of his Raptors career, or best of his season).
+  const bigNights = boxN.filter((r) => r.normal?.rank && r.normal.rank.scope === "career").slice(0, 2);
+  const RANKP = ["", "best", "second-best", "third-best"];
+  for (const r of bigNights) parts.push(`For ${r.full_name} it was the ${RANKP[r.normal!.rank!.n]} game of his Raptors career by Game Score: ${statLine(r)}${r.normal!.seasonGames >= 3 ? `, against a season average of ${r.normal!.ppg.toFixed(1)} points` : ""}.`);
+  const setting: string[] = [];
+  if (gctx.missing.length) setting.push(`Toronto played without ${listNames(gctx.missing.slice(0, 5))}.`);
+  if (gctx.backToBack) setting.push(`It was the second night of a back-to-back.`);
   const dec = deciders(tor, opp, won, oppName);
-  const summary = [lead, parts.join(" ")].filter(Boolean);
+  const summary = [lead, parts.join(" "), setting.join(" ")].filter(Boolean);
 
   return {
-    game, slug: gameSlug(game), oppName, won, box, tor, opp, espn, flow, ctx, ms, dec, vibe, preview: preview as any,
+    game, slug: gameSlug(game), oppName, won, box: boxN, tor, gctx, opp, espn, flow, ctx, ms, dec, vibe, preview: preview as any,
     grades, summary, scorer, best, oppTop,
     voters: grades?.voters ?? 0,
   };
