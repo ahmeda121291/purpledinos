@@ -1,7 +1,7 @@
 -- Lab grade v3, ship step: the Stats Lab view (lab GPA leaderboards) moves to lab_score3 /
 -- lab_letter3. Every game before 2026-12-03 gets exactly the same grade, so applying this
 -- changes nothing that exists today; it only matters from the next game on.
--- Apply after 20261203_lab_grade_v3.sql, when the owner says ship.
+-- Applied to production 2026-12-03 (verified: 0 of 26,914 past grades changed).
 create or replace view public.v_player_games_adv as
  SELECT v.game_id, v.season_id, v.season_type, v.game_date, v.opponent_abbr, v.is_home, v.wl, v.team_pts, v.opp_pts,
     v.player_id, v.full_name, v.minutes, v.pts, v.reb, v.ast, v.stl, v.blk, v.tov, v.pf, v.fgm, v.fga, v.fg3m, v.fg3a,

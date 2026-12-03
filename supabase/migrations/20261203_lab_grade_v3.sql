@@ -2,7 +2,7 @@
 -- cutoffs are re-curved on the same ~2,500 Raptors games (since 2023-10) scored without it, so
 -- each letter still covers the same share of nights. Games before 2026-12-03 keep the exact
 -- v2 score and letter, so no past grade changes.
--- Additive: new functions only. Nothing existing is replaced. NOT applied yet: apply at ship.
+-- Additive: new functions only. Nothing existing is replaced. Applied to production 2026-12-03.
 -- The site starts using these when the code that calls game_grades2 / player_fan_grades2 /
 -- player_career2 ships. 20261203_lab_grade_v3_ship.sql moves the Stats Lab view over at ship.
 
