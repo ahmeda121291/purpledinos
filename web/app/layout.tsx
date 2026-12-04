@@ -10,7 +10,7 @@ import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.purpledinos.ca"),
-  title: "Purple Dinos · Raptors basketball from the 6ix",
+  title: "Purple Dinos · Toronto Raptors fan site: game grades, stats & Raptordle",
   description: "Toronto Raptors stats, game previews, player grades, lineups and franchise history since 1995. An independent fan site, made in the 6ix.",
   applicationName: "Purple Dinos",
   openGraph: { title: "Purple Dinos", description: "Raptors basketball from the 6ix.", siteName: "Purple Dinos", locale: "en_CA", type: "website" },

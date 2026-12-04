@@ -7,8 +7,8 @@ import { sharePreview } from "@/lib/seo";
 
 export const revalidate = 600;
 export const metadata: Metadata = {
-  title: "Raptors podcasts · the latest episodes · Purple Dinos",
-  description: "Every Toronto Raptors podcast episode in one place, refreshed hourly. Podcasters: add your show's RSS feed.",
+  title: "Raptors podcasts: every new episode in one place · Purple Dinos",
+  description: "The latest episodes from every Toronto Raptors podcast we track, newest first, with a player on the page. Checked hourly. Podcasters: add your show's RSS feed.",
   alternates: { canonical: "/pods" }, ...sharePreview("Every Raptors podcast, one page", "The latest Toronto Raptors podcast episodes, refreshed hourly.", "/opengraph-image"),
 };
 
@@ -62,7 +62,7 @@ export default async function PodsPage() {
 
         {list.length ? (
           <section className="sec" aria-labelledby="shows-h">
-            <h2 id="shows-h" className="h2" style={{ marginBottom: 18 }}>On the <span className="se" style={{ fontSize: "1.1em" }}>shelf</span></h2>
+            <h2 id="shows-h" className="h2" style={{ marginBottom: 18 }}>Raptors podcasts <span className="se" style={{ fontSize: "1.1em" }}>on the shelf</span></h2>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               {list.map((s) => <a key={s.id} href={s.link ?? "#"} target="_blank" rel="noopener" className="chip">{s.title}</a>)}
             </div>

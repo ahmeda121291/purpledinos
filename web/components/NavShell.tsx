@@ -164,7 +164,7 @@ function Sheet({ status, streak, active, onClose, onSearch }: { status: any; str
   const groups: { title: string; items: { href: string; label: string; sub: string; big?: string; tone?: string; key?: Active }[] }[] = [
     { title: "Every day", items: [
       { href: "/raptordle", key: "raptordle", label: "Raptordle", sub: rd ? (rd.pct != null ? `#${rd.no} · ${rd.pct}% solved today` : `#${rd.no} is live`) : "The daily game", big: streak.n ? `🔥${streak.n}` : rd ? `#${rd.no}` : undefined, tone: "#3E9B5C" },
-      { href: last ? `/grades/${last.id}` : "/grades", key: "grades", label: "Grades", sub: last ? `${last.line} · grade them` : "Jurassic Park Grades", tone: "#B9A4F0" },
+      { href: last ? (last.href ?? `/grades/${last.id}`) : "/grades", key: "grades", label: "Grades", sub: last ? `${last.line} · grade them` : "Jurassic Park Grades", tone: "#B9A4F0" },
       { href: "/fan", key: "fan", label: "Fan Diagnosis", sub: "What kind of fan are you?" },
     ] },
     { title: "Numbers", items: [
