@@ -44,6 +44,9 @@ export default async function RaptordlePage({ searchParams }: { searchParams: Pr
           </ol>
           <p className="muted" style={{ margin: "14px 0 0", fontSize: 13.5 }}>Like Wordle, but for Raptors fans. Share your grid without giving away the answer.</p>
         </section>
+        <div style={{ marginTop: 40, display: "flex", justifyContent: "center", opacity: 0.85 }}>
+          <a href="https://relaydle.com/"><img src="https://relaydle.com/badge.svg" alt="Listed on relaydle, the daily games directory" width="144" height="28" loading="lazy" /></a>
+        </div>
       </main>
       <Footer />
     </div>
