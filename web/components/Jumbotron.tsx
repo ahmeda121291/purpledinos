@@ -9,6 +9,7 @@ import Link from "next/link";
 import Countdown from "./Countdown";
 import { track } from "./Analytics";
 import { SHOW_COUNTS_FROM } from "@/lib/counts";
+import { MOMENT_LABEL, type Moment } from "@/lib/heroPlan";
 
 export type Screen =
   | { kind: "next"; oppName: string; isHome: boolean; tipISO: string; when: string; venue?: string | null; tv?: string | null; one?: { big: string; label: string } | null; calls?: string[]; previewHref?: string | null; injuries?: { name: string; status: string }[] }
@@ -110,7 +111,7 @@ export default function Jumbotron({ screens, ticker, mood, moment, record }: { s
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <span className="k" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "7px 13px", borderRadius: 999, border: "1px solid rgba(243,238,230,.22)", fontSize: 11 }}>
               <span className={moment === "live" ? "live dot" : "dot"} style={{ width: 7, height: 7, background: moment === "live" ? "#E5484D" : moment === "gameday" ? GOLD : `rgb(${rgb})` }} />
-              {moment === "live" ? "Live now" : moment === "gameday" ? "Game day" : moment === "postgame" ? "Post-game" : "Off day"}
+              {MOMENT_LABEL[moment as Moment] ?? "Off day"}
             </span>
             {record ? <span className="k gold" style={{ fontSize: 11 }}>{record}</span> : null}
           </div>

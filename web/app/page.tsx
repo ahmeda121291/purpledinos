@@ -23,6 +23,7 @@ import Tip from "@/components/Tip";
 import { SHOW_COUNTS_FROM } from "@/lib/counts";
 import PostCard, { type FeedPost } from "@/components/PostCard";
 import { getGamePage, gameHref, gameSlug, statLine } from "@/lib/game";
+import { heroPlan } from "@/lib/heroPlan";
 
 export const revalidate = 60;
 
@@ -32,7 +33,6 @@ const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString("en-CA", { t
 const dayLabel = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: tz, weekday: "short", month: "short", day: "numeric" });
 const longDate = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric" });
 const shortDate = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric" });
-const hourET = (t: number) => Number(new Date(t).toLocaleString("en-CA", { timeZone: tz, hour: "numeric", hourCycle: "h23" }));
 const ago = (iso: string) => {
   const h = Math.round((Date.now() - Date.parse(iso)) / 3600000);
   return h < 1 ? "just now" : h < 24 ? `${h}h ago` : `${Math.round(h / 24)}d ago`;
@@ -53,16 +53,13 @@ export default async function Home() {
   const v = (vibes as any[])?.[0], vPrev = (vibes as any[])?.[1];
   const vd = vibeDelta(v, vPrev);
 
-  // What moment is it? The first screen is whatever matters most right now.
+  // What moment is it? Rules live in lib/heroPlan (schedule + clock), shared with the 5-minute cron
+  // that refreshes this page the minute the answer changes.
   const now = Date.now();
   const tip = next ? Date.parse(next.tipISO) : null;
-  const lastAt = last ? Date.parse(`${last.game.game_date}T22:00:00-05:00`) : null;
-  // The morning after a game, last night's result leads. On a back-to-back, tonight takes over at noon.
-  const gameToday = !!tip && nextDate === etDay(now);
-  const afterGame = !!lastAt && now - lastAt < 36 * 3600000;
-  const moment = tip && now >= tip - 5 * 60000 && now < tip + 3.5 * 3600000 ? "live"
-    : afterGame && (!gameToday || hourET(now) < 12) ? "postgame"
-    : gameToday ? "gameday" : "offday";
+  const plan = heroPlan(schedule, now, { lastDate: last?.game.game_date ?? null, nextTipISO: next?.tipISO ?? null });
+  const { moment } = plan;
+  const afterGame = plan.showRecap;
 
   // Last game: a short plain recap from our own numbers, and the link to its game page.
   const lastHref = last ? gameHref(last.game) : null;
@@ -94,15 +91,7 @@ export default async function Home() {
   if (v) S.vibe = { kind: "vibe", score: Number(v.score), label: v.label, emoji: v.emoji, summary: v.summary, delta: vd?.delta ?? null, since: vd ? `since ${vd.since}` : null };
   if (pulse?.tor) S.pulse = { kind: "pulse", record: `${pulse.tor.wins}–${pulse.tor.losses}`, seed: pulse.tor.seed ?? null, power: pulse.tor.powerRank ?? null, diff: Number(pulse.tor.diff), l10: `${pulse.tor.l10.w}–${pulse.tor.l10.l}`, margins: (pulse.series as any[]).slice(-10).map((g) => ({ m: g.margin, opp: g.opp })) };
   if (watch.length) S.record = { kind: "record", items: (watch as any[]).slice(0, 4).map((w) => ({ name: w.full_name, gap: Number(w.gap), category: w.category, next: w.next_name, rank: Number(w.rank_now) - 1, href: playerHref(w.full_name) })) };
-  const ORDER: Record<string, Screen["kind"][]> = {
-    // Whatever matters most right now goes first: the game in progress, last night's result,
-    // tonight's game. On a day with none of those, Raptordle is the front door.
-    live: ["live", "raptordle", "vibe", "pulse", "record"],
-    gameday: ["next", "raptordle", "vibe", "grades", "pulse", "record"],
-    postgame: ["grades", "raptordle", "next", "vibe", "pulse", "record"],
-    offday: ["raptordle", "vibe", "next", "pulse", "grades", "record"],
-  };
-  const screens = ORDER[moment].map((k) => S[k]).filter(Boolean) as Screen[];
+  const screens = plan.order.map((k) => S[k]).filter(Boolean) as Screen[];
 
   // LED ticker
   const ticker: string[] = [];
