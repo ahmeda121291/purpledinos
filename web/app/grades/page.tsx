@@ -8,8 +8,8 @@ import { gameClips } from "@/lib/clips";
 
 export const revalidate = 60;
 export const metadata: Metadata = {
-  title: "Jurassic Park Grades · Grade the Raptors · Purple Dinos",
-  description: "Grade every Raptor after every game, then see how your grades stack up against the numbers.",
+  title: "Raptors player grades after every game · Jurassic Park Grades · Purple Dinos",
+  description: "A letter grade for every Raptor after every game, from the numbers and from fans. Grade the players yourself and see how you compare.",
   alternates: { canonical: "/grades" },
   openGraph: { images: ["/api/card/grades"] },
   twitter: { card: "summary_large_image", images: ["/api/card/grades"] },

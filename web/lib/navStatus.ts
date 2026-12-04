@@ -7,6 +7,7 @@ import { db } from "./supabase";
 import { admin } from "./ingest";
 import { todayStats } from "./raptordle";
 import { teamName } from "./teams";
+import { gameHref } from "./gameHref";
 import { SHOW_COUNTS_FROM } from "./counts";
 
 const tz = "America/Toronto";
@@ -18,7 +19,7 @@ export async function getNavStatus() {
   const [g, next, { data: last }, rd, { data: vibe }] = await Promise.all([
     liveGame().catch(() => null) as Promise<any>,
     getNextGame().catch(() => null),
-    db.from("games").select("game_id, game_date, opponent_abbr, wl, team_pts, opp_pts").order("game_date", { ascending: false }).limit(1).maybeSingle(),
+    db.from("games").select("game_id, game_date, opponent_abbr, is_home, wl, team_pts, opp_pts").order("game_date", { ascending: false }).limit(1).maybeSingle(),
     (async () => todayStats(admin()))().catch(() => null),
     db.from("v_vibes").select("score, label, emoji").order("check_date", { ascending: false }).limit(1).maybeSingle(),
   ]);
@@ -34,7 +35,7 @@ export async function getNavStatus() {
   } else if (next && etDay(next.tipISO) === etDay(now) && Date.parse(next.tipISO) > now) {
     chip = { kind: "tip", label: "Tip-off in", href: `/preview/${etDay(next.tipISO)}`, tipISO: next.tipISO };
   } else if (last && now - Date.parse(`${last.game_date}T22:00:00-05:00`) < 36 * 3600000) {
-    chip = { kind: "grades", label: `${last.wl} ${last.team_pts}–${last.opp_pts} · grade them`, href: `/grades/${last.game_id}` };
+    chip = { kind: "grades", label: `${last.wl} ${last.team_pts}–${last.opp_pts} · grade them`, href: `${gameHref(last as any)}#grade` };
   } else if (rd) {
     chip = { kind: "raptordle", label: rd.played >= SHOW_COUNTS_FROM ? `Raptordle #${rd.no} · ${Math.round((100 * rd.solved) / rd.played)}% solved` : `Raptordle #${rd.no} is live`, href: "/raptordle" };
   }
@@ -44,6 +45,6 @@ export async function getNavStatus() {
     raptordle: rd ? { no: rd.no, played: rd.played, pct: rd.played >= SHOW_COUNTS_FROM ? Math.round((100 * rd.solved) / rd.played) : null } : null,
     vibe: vibe ? { score: Number((vibe as any).score), label: (vibe as any).label, emoji: (vibe as any).emoji } : null,
     next: next ? { opp: next.opponent, home: next.isHome, tipISO: next.tipISO } : null,
-    last: last ? { id: (last as any).game_id, line: `${(last as any).wl} ${(last as any).team_pts}–${(last as any).opp_pts} ${teamName((last as any).opponent_abbr).split(" ").pop()}` } : null,
+    last: last ? { id: (last as any).game_id, href: `${gameHref(last as any)}#grade`, line: `${(last as any).wl} ${(last as any).team_pts}–${(last as any).opp_pts} ${teamName((last as any).opponent_abbr).split(" ").pop()}` } : null,
   };
 }

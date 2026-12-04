@@ -10,7 +10,7 @@ import { getCurrentSeason } from "@/lib/data";
 import { sharePreview } from "@/lib/seo";
 
 export const revalidate = 300;
-export const metadata: Metadata = { title: "Stats Lab · Purple Dinos", description: "Raptors lineups, efficiency and franchise history, ranked against every season since 1995.", alternates: { canonical: "/stats-lab" }, ...sharePreview("Raptors Stats Lab: power rank, trends, lineups", "Where the Raptors really are: power rank, point differential, the East race, best lineups and every season since 1995.", "/api/pulse-card/overview") };
+export const metadata: Metadata = { title: "Raptors power rank, trends & lineups · Team Pulse · Stats Lab · Purple Dinos", description: "Where the Raptors really stand: power rank, point differential, last 10, the East race and splits, plus lineups and every Raptors season since 1995.", alternates: { canonical: "/stats-lab" }, ...sharePreview("Raptors Stats Lab: power rank, trends, lineups", "Where the Raptors really are: power rank, point differential, the East race, best lineups and every season since 1995.", "/api/pulse-card/overview") };
 
 export default async function StatsLab() {
   const [season, pulseData, seasonRows] = await Promise.all([
