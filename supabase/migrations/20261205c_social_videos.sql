@@ -42,3 +42,4 @@ language sql stable security definer set search_path = public as $$
   select r.season_id, r.full_name, r.cum from r join keep using (full_name) order by r.season_id, r.cum desc;
 $$;
 revoke all on function public.video_race(text) from public, anon, authenticated;
+grant execute on function public.video_race(text) to service_role;
