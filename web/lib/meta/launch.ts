@@ -31,7 +31,7 @@ async function singleGames(db: any, col: string, n = 5, seasonType: string | nul
   const { data } = await q;
   return ((data as any[]) ?? []).map((r) => ({ ...r, g: r }));
 }
-const vs = (g: any) => (g ? `${g.is_home ? "vs" : "at"} ${teamName(g.opponent_abbr)}` : "");
+const vs = (g: any) => (g ? `${g.is_home ? "vs" : "at"} the ${teamName(g.opponent_abbr)}` : "");
 
 const leaderFact = (id: string, col: any, what: string, label: string): Q => async (db) => {
   const L = await leaders(db, col, 5);
@@ -152,7 +152,7 @@ export const FB_FACTS: Record<string, Q> = {
     return {
       id: "teamhigh", label: "Team record", headline: "The most points the Raptors have scored in a game", big: String(g.team_pts), bigLabel: `${vs(g)}, ${day(g.game_date)}`,
       rows: rows.map((r) => [`${vs(r)}, ${new Date(r.game_date + "T12:00:00Z").getUTCFullYear()}`, `${r.team_pts}-${r.opp_pts}`]), path: "/stats-lab",
-      ig: "", fb: `The Raptors' highest-scoring game: ${g.team_pts} points ${vs(g)} on ${day(g.game_date)}${g.wl ? ` (${g.wl === "W" ? "a win" : "a loss"}, ${g.team_pts}-${g.opp_pts})` : ""}.\n\nEvery Raptors season since 1995, any stat: ${fbLink("/stats-lab", "launch_teamhigh")}`,
+      ig: "", fb: `The Raptors' highest-scoring game: ${g.team_pts} points ${vs(g)} on ${day(g.game_date)}${g.wl ? ` (${g.season_type === "Playoffs" ? "a playoff " : "a "}${g.wl === "W" ? "win" : "loss"}, ${g.team_pts}-${g.opp_pts})` : ""}.\n\nEvery Raptors season since 1995, any stat: ${fbLink("/stats-lab", "launch_teamhigh")}`,
     };
   },
   raptordle: async () => ({
