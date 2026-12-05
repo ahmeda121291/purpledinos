@@ -16,7 +16,8 @@ export type Platform = "ig" | "fb" | "igs"; // igs = Instagram Stories
 export type Kind =
   | "ig_postgame" | "ig_raptordle" | "ig_statweek" | "ig_milestone" | "ig_take"
   | "fb_recap" | "fb_gameday" | "fb_raptordle" | "fb_schedule" | "fb_take"
-  | "igs_raptordle" | "igs_gameday" | "igs_final" | "igs_grade";
+  | "igs_raptordle" | "igs_gameday" | "igs_final" | "igs_grade"
+  | "ig_launch" | "fb_launch" | "igs_launch"; // launch burst, Dec 5-7 2026 (lib/meta/launch.ts)
 export type Built = { caption: string; payload: any; slides: number; link?: string | null };
 
 export const KIND_META: Record<Kind, { platform: Platform; name: string; when: string }> = {
@@ -34,6 +35,9 @@ export const KIND_META: Record<Kind, { platform: Platform; name: string; when: s
   igs_gameday: { platform: "igs", name: "Story: game-day matchup", when: "Game days, 2 hours before tip" },
   igs_final: { platform: "igs", name: "Story: final score", when: "About 20 minutes after the final" },
   igs_grade: { platform: "igs", name: "Story: top grade", when: "Morning after a game, 10 AM" },
+  ig_launch: { platform: "ig", name: "Launch: Raptors history card", when: "Launch weekend only" },
+  fb_launch: { platform: "fb", name: "Launch: history + link", when: "Launch weekend only" },
+  igs_launch: { platform: "igs", name: "Story: launch card", when: "Launch weekend only" },
 };
 
 const IG_TAGS = "#Raptors #WeTheNorth #NBA";
@@ -279,3 +283,7 @@ export function fbTake(t: Take): Built {
 
 // ---------- Instagram Stories (no captions; links can't be added through the API) ----------
 export const storyOf = (payload: any): Built => ({ caption: "", payload, slides: 1 });
+
+// Launch burst: the fact already carries both captions; the card is the same shape everywhere.
+export const igLaunch = (f: any): Built => ({ caption: f.ig, payload: f, slides: 1 });
+export const fbLaunch = (f: any): Built => ({ caption: f.fb, payload: f, slides: 1, link: f.fb.match(/https?:\/\/\S+/)?.[0] ?? null });
