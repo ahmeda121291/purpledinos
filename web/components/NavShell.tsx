@@ -8,9 +8,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogoMark, Wordmark } from "./Logo";
 import { track } from "./Analytics";
+import { SocialMini } from "./SocialDock";
 
 export type Active = "home" | "raptordle" | "schedule" | "lab" | "players" | "grades" | "play" | "fan" | "ask" | "feed" | "pods" | "pack" | "wire" | "email" | "none";
-const X_URL = "https://x.com/PurpleDinosTO";
 const DESK: [Active, string, string][] = [["home", "/", "Tonight"], ["schedule", "/schedule", "Schedule"], ["raptordle", "/raptordle", "Raptordle"], ["grades", "/grades", "Grades"], ["lab", "/stats-lab", "Stats Lab"], ["players", "/players", "Players"]];
 const PAGES: { label: string; href: string; hint: string }[] = [
   { label: "Tonight", href: "/", hint: "Home" }, { label: "Raptordle", href: "/raptordle", hint: "Daily game" }, { label: "Grades", href: "/grades", hint: "Jurassic Park Grades" },
@@ -210,7 +210,7 @@ function Sheet({ status, streak, active, onClose, onSearch }: { status: any; str
             </div>
           </section>
         ))}
-        <a className="btn btn-o sm" href={X_URL} style={{ marginTop: 4 }}>Follow @PurpleDinosTO on X</a>
+        <SocialMini />
       </div>
     </div>
   );

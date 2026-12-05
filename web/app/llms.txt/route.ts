@@ -32,6 +32,8 @@ export async function GET() {
 
 ## Contact
 - X: https://x.com/PurpleDinosTO
+- Instagram: https://www.instagram.com/purpledinosto/
+- Facebook: https://www.facebook.com/profile.php?id=61597246920131
 `;
   return new Response(body, { headers: { "content-type": "text/plain; charset=utf-8" } });
 }
