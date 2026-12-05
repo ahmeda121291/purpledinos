@@ -8,26 +8,32 @@ import { teamName } from "../teams";
 import { getNextGame } from "../feeds";
 import { getSchedule, fmtDay, fmtTime } from "../schedule";
 import { dailyRecap, lastWeekBoard, etToday } from "../raptordle";
-import { ARCHETYPES } from "../fanData";
 import { SITE } from "../slug";
 import { SHOW_COUNTS_FROM, SHOW_BOARD_FROM } from "../counts";
+import type { Take } from "./take";
 
-export type Platform = "ig" | "fb";
+export type Platform = "ig" | "fb" | "igs"; // igs = Instagram Stories
 export type Kind =
-  | "ig_postgame" | "ig_raptordle" | "ig_statweek" | "ig_milestone"
-  | "fb_recap" | "fb_gameday" | "fb_raptordle" | "fb_fan" | "fb_schedule";
+  | "ig_postgame" | "ig_raptordle" | "ig_statweek" | "ig_milestone" | "ig_take"
+  | "fb_recap" | "fb_gameday" | "fb_raptordle" | "fb_schedule" | "fb_take"
+  | "igs_raptordle" | "igs_gameday" | "igs_final" | "igs_grade";
 export type Built = { caption: string; payload: any; slides: number; link?: string | null };
 
 export const KIND_META: Record<Kind, { platform: Platform; name: string; when: string }> = {
   ig_postgame: { platform: "ig", name: "Post-game carousel", when: "About an hour after the final" },
-  ig_raptordle: { platform: "ig", name: "Raptordle: today + yesterday", when: "Daily, 9:30 AM" },
-  ig_statweek: { platform: "ig", name: "Stat of the week", when: "Sundays, noon" },
-  ig_milestone: { platform: "ig", name: "Milestone", when: "Morning after a career high" },
+  ig_raptordle: { platform: "ig", name: "Raptordle: today + yesterday", when: "Daily, 9 AM" },
+  ig_take: { platform: "ig", name: "Take of the day", when: "Daily, noon" },
+  ig_statweek: { platform: "ig", name: "Stat of the week", when: "Sundays, 3 PM" },
+  ig_milestone: { platform: "ig", name: "Milestone", when: "Day after a career high, 3 PM" },
   fb_recap: { platform: "fb", name: "Game recap + link", when: "About an hour after the final" },
   fb_gameday: { platform: "fb", name: "Game day preview + link", when: "Game days, 5 hours before tip (not before noon)" },
   fb_raptordle: { platform: "fb", name: "Raptordle weekly + link", when: "Wednesdays, noon" },
-  fb_fan: { platform: "fb", name: "What kind of fan are you + link", when: "Fridays, noon" },
   fb_schedule: { platform: "fb", name: "The week ahead + link", when: "Mondays, 10 AM" },
+  fb_take: { platform: "fb", name: "Take of the day + link", when: "Daily, 5 PM" },
+  igs_raptordle: { platform: "igs", name: "Story: Raptordle", when: "Daily, 9 AM" },
+  igs_gameday: { platform: "igs", name: "Story: game-day matchup", when: "Game days, 2 hours before tip" },
+  igs_final: { platform: "igs", name: "Story: final score", when: "About 20 minutes after the final" },
+  igs_grade: { platform: "igs", name: "Story: top grade", when: "Morning after a game, 10 AM" },
 };
 
 const IG_TAGS = "#Raptors #WeTheNorth #NBA";
@@ -255,21 +261,21 @@ export function fbSchedule(d: any): Built {
   return { caption, payload: d, slides: 1, link };
 }
 
-// ---------- What kind of fan are you (Facebook, Fridays) ----------
-export async function fanData(week = Math.floor(Date.now() / (7 * 86400000))) {
-  // Rotate which archetypes show so the weekly post isn't the same picture every Friday.
-  const pool = ARCHETYPES.filter((a) => !["playoff_tourist"].includes(a.id));
-  const pick = Array.from({ length: 6 }, (_, i) => pool[(week * 6 + i) % pool.length]).map((a) => ({ name: a.name, emoji: a.emoji, color: a.color }));
-  return { total: ARCHETYPES.length, pick };
+// ---------- Take of the day (IG noon, FB 5 PM, different wording on each) ----------
+export function igTake(t: Take): Built {
+  const lines = [`Take of the day: ${t.ig.take}`];
+  if (t.credit) lines.push(`${t.credit}.`);
+  lines.push("More numbers like this every day: link in bio.", "", IG_TAGS);
+  return { caption: lines.join("\n"), payload: { ...t, side: "ig" }, slides: 1 };
 }
 
-export function fbFan(d: any): Built {
-  const link = fbLink("/fan", "fan");
-  const caption = [
-    `There are ${d.total} kinds of Raptors fan, by our count. ${d.pick.slice(0, 3).map((a: any) => a.name).join(", ")}, and more.`,
-    "Which one are you? Browse all of them, then post on X with @PurpleDinosTO and the Lab reads your Raptors posts and tells you.",
-    "",
-    link,
-  ].join("\n");
-  return { caption, payload: d, slides: 1, link };
+export function fbTake(t: Take): Built {
+  const link = fbLink(t.path, `take_${t.kind}`);
+  const where = t.kind === "vibe" ? "Today's full read" : t.kind === "stat" ? "Dig into any Raptor's numbers" : "Everything Raptors writers are saying today";
+  const caption = [`${t.fb.headline}.`.replace(/\.\.$/, "."), "", t.fb.take, t.credit ? `${t.credit}.` : "", "", `${where}: ${link}`]
+    .filter((x, i, a) => x || (i > 0 && a[i - 1])).join("\n");
+  return { caption, payload: { ...t, side: "fb" }, slides: 1, link };
 }
+
+// ---------- Instagram Stories (no captions; links can't be added through the API) ----------
+export const storyOf = (payload: any): Built => ({ caption: "", payload, slides: 1 });

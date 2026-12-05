@@ -11,8 +11,9 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Instagram + Facebook preview · Purple Dinos", robots: { index: false, follow: false } };
 
 const CAPTION: Record<Kind, (d: any) => B.Built> = {
-  ig_postgame: B.igPostgame, ig_raptordle: B.igRaptordle, ig_statweek: B.igStatWeek, ig_milestone: B.igMilestone,
-  fb_recap: B.fbRecap, fb_gameday: B.fbGameday, fb_raptordle: B.fbRaptordle, fb_fan: B.fbFan, fb_schedule: B.fbSchedule,
+  ig_postgame: B.igPostgame, ig_raptordle: B.igRaptordle, ig_statweek: B.igStatWeek, ig_milestone: B.igMilestone, ig_take: B.igTake,
+  fb_recap: B.fbRecap, fb_gameday: B.fbGameday, fb_raptordle: B.fbRaptordle, fb_schedule: B.fbSchedule, fb_take: B.fbTake,
+  igs_raptordle: B.storyOf, igs_gameday: B.storyOf, igs_final: B.storyOf, igs_grade: B.storyOf,
 };
 
 async function queue() {
@@ -47,7 +48,7 @@ function Post({ kind, caption, imgs }: { kind: Kind; caption: string; imgs: stri
 export default async function SocialPreview() {
   const rows = await queue();
   const kinds = Object.keys(KIND_META) as Kind[];
-  const section = (p: "ig" | "fb") => kinds.filter((k) => KIND_META[k].platform === p).map((k) => {
+  const section = (p: "ig" | "fb" | "igs") => kinds.filter((k) => KIND_META[k].platform === p).map((k) => {
     const s = SAMPLES[k];
     const built = CAPTION[k](s.data);
     const imgs = Array.from({ length: built.slides }, (_, i) => `/api/social/sample/${k}/${i}`);
@@ -57,7 +58,10 @@ export default async function SocialPreview() {
           <span className="k gold">{KIND_META[k].name}{built.slides > 1 ? ` · ${built.slides} slides` : ""}</span>
           <span className="k muted">{KIND_META[k].when}</span>
         </div>
-        <Post kind={k} caption={built.caption} imgs={imgs} />
+        {p === "igs"
+          // eslint-disable-next-line @next/next/no-img-element
+          ? <img src={imgs[0]} alt={KIND_META[k].name} style={{ width: "100%", maxWidth: 300, height: "auto", borderRadius: 14, border: "1px solid #262626" }} />
+          : <Post kind={k} caption={built.caption} imgs={imgs} />}
         {s.note ? <p className="soft" style={{ margin: 0, fontSize: 14 }}>Note: {s.note}</p> : null}
       </section>
     );
@@ -72,6 +76,8 @@ export default async function SocialPreview() {
         <p className="soft" style={{ margin: "0 0 48px", maxWidth: "44em" }}>Every post design, with sample numbers from real games. Instagram and Facebook never get the same post: Instagram gets the swipeable cards, Facebook gets link posts that send people to the site. Nothing posts until the Meta token is in Vercel and posting is switched on.</p>
         <h2 className="h3" style={{ margin: "0 0 24px" }}>Instagram</h2>
         <div style={grid}>{section("ig")}</div>
+        <h2 className="h3" style={{ margin: "64px 0 24px" }}>Instagram Stories</h2>
+        <div style={{ ...grid, gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))" }}>{section("igs")}</div>
         <h2 className="h3" style={{ margin: "64px 0 24px" }}>Facebook</h2>
         <div style={grid}>{section("fb")}</div>
         <h2 className="h3" style={{ margin: "64px 0 12px" }}>Queue</h2>
@@ -82,7 +88,7 @@ export default async function SocialPreview() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/api/social/img/${r.id}/0`} alt="" width={90} style={{ borderRadius: 8, height: "auto" }} />
                 <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-                  <span className="k gold">{r.platform === "ig" ? "Instagram" : "Facebook"} · {KIND_META[r.kind as Kind]?.name ?? r.kind} · {r.status}</span>
+                  <span className="k gold">{r.platform === "ig" ? "Instagram" : r.platform === "igs" ? "Instagram Story" : "Facebook"} · {KIND_META[r.kind as Kind]?.name ?? r.kind} · {r.status}</span>
                   <span className="soft" style={{ fontSize: 13 }}>{new Date(r.created_at).toLocaleString("en-CA", { timeZone: "America/Toronto" })}{r.permalink ? <> · <a href={r.permalink}>view</a></> : null}</span>
                   {r.error ? <span style={{ color: "#F08A8A", fontSize: 13 }}>{r.error}</span> : null}
                   <span style={{ fontSize: 14, whiteSpace: "pre-wrap" }}>{String(r.caption).slice(0, 220)}</span>

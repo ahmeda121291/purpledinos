@@ -3,13 +3,15 @@ import { admin, tokenOk } from "@/lib/ingest";
 import { metaReady, metaHealth } from "@/lib/meta/graph";
 import { runSocial } from "@/lib/meta/run";
 import * as B from "@/lib/meta/build";
+import { buildTake } from "@/lib/meta/take";
+import { etToday } from "@/lib/raptordle";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 // Ops for Instagram + Facebook (needs ?token=):
 //   ?check=1  is the Meta token set, and does it reach the Page and the Instagram account? (posts nothing)
-//   ?build=1  builds every post type from today's data and returns captions (saves and posts nothing)
+//   ?build=1  builds every post type from today's data and returns captions, including the take of the day (calls Claude once; saves and posts nothing)
 //   ?run=1    runs the poster once, exactly like the cron (respects meta_mode)
 export async function GET(req: Request) {
   const db = admin();
@@ -28,6 +30,6 @@ export async function GET(req: Request) {
     fb_gameday: await safe(async () => { const d = await B.gamedayData(); return d ? B.fbGameday(d).caption : null; }),
     fb_schedule: await safe(async () => { const d = await B.scheduleData(); return d ? B.fbSchedule(d).caption : null; }),
     fb_raptordle: await safe(async () => { const d = await B.fbRaptordleData(db); return d ? B.fbRaptordle(d).caption : null; }),
-    fb_fan: B.fbFan(await B.fanData()).caption,
+    take: await safe(() => buildTake(db, etToday())),
   });
 }

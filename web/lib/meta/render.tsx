@@ -5,13 +5,14 @@ import { ImageResponse } from "next/og";
 import { GOLD, INK, MUTED, SOFT, LILAC, MONO, SANS, fonts, K, Serif, Logo } from "../cardkit";
 import type { Kind } from "./build";
 
-export const SIZE = { ig: { w: 1080, h: 1350 }, fb: { w: 1200, h: 630 } };
+export const SIZE = { ig: { w: 1080, h: 1350 }, fb: { w: 1200, h: 630 }, story: { w: 1080, h: 1920 } };
 const GREEN = "#7DD3A0", RED = "#F08A8A";
 
 function SFrame({ w, h, label, children, page, pages, foot = "purpledinos.ca" }: { w: number; h: number; label: string; children: any; page?: number; pages?: number; foot?: string }) {
   const tall = h > w;
+  const story = h / w > 1.6; // keep clear of Instagram's own top and bottom bars
   return (
-    <div style={{ width: w, height: h, display: "flex", flexDirection: "column", position: "relative", background: "#0A090C", color: INK, fontFamily: SANS, padding: tall ? "60px 64px 52px" : "36px 52px 30px" }}>
+    <div style={{ width: w, height: h, display: "flex", flexDirection: "column", position: "relative", background: "#0A090C", color: INK, fontFamily: SANS, padding: story ? "230px 72px 260px" : tall ? "60px 64px 52px" : "36px 52px 30px" }}>
       <div style={{ position: "absolute", left: -300, top: -380, width: 1000, height: 1000, borderRadius: 500, background: "radial-gradient(circle, rgba(107,63,212,.55), rgba(107,63,212,0) 65%)", display: "flex" }} />
       <div style={{ position: "absolute", right: -300, bottom: -440, width: 900, height: 900, borderRadius: 450, background: "radial-gradient(circle, rgba(217,184,120,.18), rgba(217,184,120,0) 65%)", display: "flex" }} />
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -321,26 +322,6 @@ function fbRaptordle(d: any) {
   );
 }
 
-function fbFan(d: any) {
-  const { w, h } = SIZE.fb;
-  return (
-    <SFrame w={w} h={h} label="Fan types" foot="purpledinos.ca/fan">
-      <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 18 }}>
-          <span style={{ fontWeight: 800, fontSize: 70, letterSpacing: -3 }}>What kind of fan</span>
-          <Serif size={70}>are you?</Serif>
-        </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 14 }}>
-          {d.pick.map((a: any) => (
-            <div key={a.name} style={{ display: "flex", padding: "14px 22px", borderRadius: 999, border: `2px solid ${a.color}`, background: "rgba(30,26,40,.72)", fontSize: 28, fontWeight: 600 }}>{a.name}</div>
-          ))}
-          <div style={{ display: "flex", padding: "14px 22px", borderRadius: 999, border: "2px dashed rgba(243,238,230,.3)", fontSize: 28, color: SOFT }}>{`+ ${d.total - d.pick.length} more`}</div>
-        </div>
-      </div>
-    </SFrame>
-  );
-}
-
 function fbSchedule(d: any) {
   const { w, h } = SIZE.fb;
   const games = d.games.slice(0, 5);
@@ -361,6 +342,116 @@ function fbSchedule(d: any) {
   );
 }
 
+// ---------------- Take of the day ----------------
+const TAKE_LABEL: Record<string, string> = { vibe: "Take of the day · Vibe Index", stat: "Take of the day · Hot stat", rumor: "Take of the day · Trade talk" };
+function igTake(t: any) {
+  const { w, h } = SIZE.ig;
+  const v = t.ig;
+  return (
+    <SFrame w={w} h={h} label={TAKE_LABEL[t.kind] ?? "Take of the day"}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 34 }}>
+        <div style={{ display: "flex", fontWeight: 800, fontSize: v.headline.length > 34 ? 70 : 86, letterSpacing: -3, lineHeight: 1 }}>{v.headline}</div>
+        <Box gold style={{ flexDirection: "row", alignItems: "baseline", gap: 24 }}>
+          <span style={{ fontFamily: MONO, fontSize: v.big.length > 5 ? 110 : 150, lineHeight: 1, color: GOLD }}>{v.big}</span>
+          <span style={{ display: "flex", fontSize: 34, fontWeight: 600, lineHeight: 1.2, flex: 1 }}>{v.bigLabel}</span>
+        </Box>
+        <div style={{ display: "flex", fontSize: v.take.length > 220 ? 34 : 40, lineHeight: 1.3, color: INK }}>{v.take}</div>
+        {t.credit ? <K size={20} color={MUTED}>{t.credit}</K> : null}
+      </div>
+    </SFrame>
+  );
+}
+function fbTake(t: any) {
+  const { w, h } = SIZE.fb;
+  const v = t.fb;
+  return (
+    <SFrame w={w} h={h} label={TAKE_LABEL[t.kind] ?? "Take of the day"}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 40 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16, width: 680 }}>
+          <div style={{ display: "flex", fontWeight: 800, fontSize: v.headline.length > 34 ? 48 : 58, letterSpacing: -2, lineHeight: 1.02 }}>{v.headline}</div>
+          {t.credit ? <K size={15} color={MUTED}>{t.credit}</K> : null}
+        </div>
+        <Box gold style={{ width: 360 }}>
+          <span style={{ fontFamily: MONO, fontSize: v.big.length > 5 ? 70 : 96, lineHeight: 1, color: GOLD }}>{v.big}</span>
+          <span style={{ display: "flex", fontSize: 24, fontWeight: 600, lineHeight: 1.2, marginTop: 10 }}>{v.bigLabel}</span>
+        </Box>
+      </div>
+    </SFrame>
+  );
+}
+
+// ---------------- Instagram Stories (1080x1920) ----------------
+function storyRaptordle(d: any) {
+  const { w, h } = SIZE.story;
+  return (
+    <SFrame w={w} h={h} label={`Raptordle #${d.no}`} foot="purpledinos.ca/raptordle">
+      <div style={{ display: "flex", flexDirection: "column", gap: 56 }}>
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <span style={{ fontWeight: 800, fontSize: 140, letterSpacing: -6, lineHeight: 0.92 }}>Today&apos;s</span>
+          <span style={{ fontWeight: 800, fontSize: 140, letterSpacing: -6, lineHeight: 0.92 }}>Raptor</span>
+          <Serif size={150}>is up.</Serif>
+        </div>
+        <Grid rows={4} filled={1} />
+        <div style={{ display: "flex", fontSize: 42, color: SOFT, lineHeight: 1.3 }}>{d.y?.answer ? `Yesterday's answer: ${d.y.answer}${d.y.showRate ? `. ${d.y.pct}% got him.` : "."}` : "Eight guesses. Stats only."}</div>
+        <K size={28}>Play free · link in bio</K>
+      </div>
+    </SFrame>
+  );
+}
+function storyGameday(d: any) {
+  const { w, h } = SIZE.story;
+  return (
+    <SFrame w={w} h={h} label="Game day">
+      <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
+        <span style={{ fontWeight: 800, fontSize: 170, letterSpacing: -7, lineHeight: 0.9 }}>Raptors</span>
+        <Serif size={130}>{d.home ? "vs" : "at"} {d.opp}</Serif>
+        <div style={{ display: "flex", fontFamily: MONO, fontSize: 64, color: GOLD }}>{d.tip} ET</div>
+        <div style={{ display: "flex", fontSize: 38, color: SOFT }}>{`${d.day}${d.venue ? ` · ${d.venue}` : ""}`}</div>
+        {d.one ? (
+          <Box gold style={{ marginTop: 20 }}>
+            <K size={22}>The one number</K>
+            <span style={{ fontFamily: MONO, fontSize: 150, lineHeight: 1, color: GOLD, marginTop: 10 }}>{d.one.big}</span>
+            <span style={{ display: "flex", fontSize: 40, fontWeight: 600, marginTop: 10 }}>{d.one.label}</span>
+          </Box>
+        ) : null}
+      </div>
+    </SFrame>
+  );
+}
+function storyFinal(d: any) {
+  const { w, h } = SIZE.story;
+  return (
+    <SFrame w={w} h={h} label={d.won ? "Final · Win" : "Final · Loss"}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
+        {[["Raptors", d.us, d.won], [d.opp, d.them, !d.won]].map(([n, s, w2]: any) => (
+          <div key={n} style={{ display: "flex", flexDirection: "column" }}>
+            <span style={{ fontWeight: 800, fontSize: 110, letterSpacing: -4, color: w2 ? INK : MUTED }}>{n}</span>
+            <span style={{ fontFamily: MONO, fontSize: 260, lineHeight: 0.9, color: w2 ? GOLD : MUTED }}>{s}</span>
+          </div>
+        ))}
+        <div style={{ display: "flex", fontSize: 44, color: SOFT }}>{`Toronto is ${d.record}`}</div>
+        <K size={28}>Grades for every player · link in bio</K>
+      </div>
+    </SFrame>
+  );
+}
+function storyGrade(d: any) {
+  const { w, h } = SIZE.story;
+  const t = d.top[0];
+  return (
+    <SFrame w={w} h={h} label="Top grade">
+      <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
+        <K size={30} color={MUTED}>{`Last night ${d.home ? "vs" : "at"} the ${d.opp}`}</K>
+        <div style={{ display: "flex", width: 340, height: 340, borderRadius: 48, alignItems: "center", justifyContent: "center", border: `4px solid ${gradeColor(t.lab)}`, fontWeight: 800, fontSize: 200, color: gradeColor(t.lab) }}>{t.lab}</div>
+        <span style={{ fontWeight: 800, fontSize: 110, letterSpacing: -4, lineHeight: 0.95 }}>{t.name}</span>
+        <span style={{ fontFamily: MONO, fontSize: 46, color: SOFT }}>{t.pts} PTS · {t.reb} REB · {t.ast} AST</span>
+        {t.normal ? <span style={{ display: "flex", fontSize: 42, color: LILAC, lineHeight: 1.25 }}>vs his normal: {t.normal}</span> : null}
+        <K size={28}>Agree? Grade him yourself · link in bio</K>
+      </div>
+    </SFrame>
+  );
+}
+
 export function slideFor(kind: Kind, d: any, slide: number) {
   switch (kind) {
     case "ig_postgame": return igPostgame(d, slide);
@@ -370,14 +461,19 @@ export function slideFor(kind: Kind, d: any, slide: number) {
     case "fb_recap": return fbRecap(d);
     case "fb_gameday": return fbGameday(d);
     case "fb_raptordle": return fbRaptordle(d);
-    case "fb_fan": return fbFan(d);
+    case "ig_take": return igTake(d);
+    case "fb_take": return fbTake(d);
+    case "igs_raptordle": return storyRaptordle(d);
+    case "igs_gameday": return storyGameday(d);
+    case "igs_final": return storyFinal(d);
+    case "igs_grade": return storyGrade(d);
     case "fb_schedule": return fbSchedule(d);
   }
 }
 
 /** PNG from next/og, turned into a JPEG (Instagram takes JPEG only). */
 export async function renderJpeg(kind: Kind, d: any, slide: number) {
-  const { w, h } = kind.startsWith("ig_") ? SIZE.ig : SIZE.fb;
+  const { w, h } = kind.startsWith("igs_") ? SIZE.story : kind.startsWith("ig_") ? SIZE.ig : SIZE.fb;
   const png = await new ImageResponse(slideFor(kind, d, slide), { width: w, height: h, fonts: await fonts() }).arrayBuffer();
   const sharp = (await import("sharp")).default;
   return sharp(Buffer.from(png)).flatten({ background: "#0A090C" }).jpeg({ quality: 90, mozjpeg: true }).toBuffer();

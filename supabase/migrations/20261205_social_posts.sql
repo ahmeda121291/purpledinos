@@ -1,7 +1,7 @@
 -- Instagram + Facebook posts (lib/meta/run.ts). Server-only: RLS on, no policies.
 create table if not exists public.social_posts (
   id uuid primary key default gen_random_uuid(),
-  platform text not null check (platform in ('ig', 'fb')),
+  platform text not null check (platform in ('ig', 'fb', 'igs')),
   kind text not null,
   dedupe_key text not null unique,
   caption text not null default '',

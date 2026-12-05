@@ -77,6 +77,15 @@ export async function igPublish(images: string[], caption: string) {
   return { id: String(pub.id), permalink: (info as any).permalink ?? null };
 }
 
+/** An Instagram Story (one 1080x1920 JPEG). The API can't add link stickers, so stories point to the link in bio. */
+export async function igStoryPublish(image: string) {
+  const token = process.env.META_ACCESS_TOKEN!, ig = process.env.META_IG_USER_ID!;
+  const creation = (await call("POST", `${ig}/media`, { image_url: image, media_type: "STORIES" }, token)).id;
+  await ready(creation, token);
+  const pub = await call("POST", `${ig}/media_publish`, { creation_id: creation }, token);
+  return { id: String(pub.id), permalink: null as string | null };
+}
+
 /** A photo post on the Page. Links in the message are clickable on Facebook. */
 export async function fbPublish(image: string, message: string) {
   const token = await pageAccess(), page = process.env.META_PAGE_ID!;
