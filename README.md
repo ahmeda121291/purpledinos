@@ -245,6 +245,7 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 | `ingame_mode` | halftime / end-of-3rd posts (`live` default) |
 | `vibe_mode`, `fan_mode`, `ask_mode`, `wire_mode`, `weekly_mode`, `company_mode` | per-feature kill switches |
 | `meta_mode` | Instagram + Facebook: `off` (default), `preview`, `live` |
+| `meta_launch_until` | Launch burst: extra history posts 9 AM-10 PM Toronto through this date (YYYY-MM-DD), for up to 3 days; empty = off. `/api/admin/social?launch=1` saves the whole burst as previews. |
 | `x_budget_month` | X posting budget in USD (25) |
 | `fan_budget_month`, `fan_daily_cap` | Fan Diagnosis limits (seeding was removed Dec 2026; `fan_seed_*` keys are unused) |
 | `ask_daily_cap`, `wire_daily_cap`, `grade_replies_cap` | daily caps |

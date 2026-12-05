@@ -19,6 +19,7 @@ import { getNextGame } from "../feeds";
 import { metaReady, igPublish, fbPublish, igStoryPublish, MetaError } from "./graph";
 import { buildTake } from "./take";
 import * as B from "./build";
+import * as L from "./launch";
 import type { Kind, Built, Platform } from "./build";
 
 const MAX_ATTEMPTS = 3;
@@ -26,6 +27,27 @@ const DAY_CAP = 3, GAP_MIN = 90;
 const URGENT = new Set<Kind>(["ig_postgame", "fb_recap", "igs_raptordle", "igs_gameday", "igs_final", "igs_grade"]); // skip the cap, only need 30 minutes of air (stories: none)
 
 type Cand = { kind: Kind; key: string; build: () => Promise<Built | null>; skipIfEmpty?: boolean };
+
+// Launch burst (app_settings.meta_launch_until, e.g. 2026-12-07): extra history posts on top of the
+// regular cadence, 9 AM to 10 PM Toronto, through that date. Its own daily caps and gaps, by day of
+// the burst (last day = index 2). Regular posts always go first; a launch post only fills a free slot.
+const LAUNCH = {
+  ig: [{ cap: 7, gap: 45 }, { cap: 3, gap: 120 }, { cap: 3, gap: 120 }],
+  fb: [{ cap: 4, gap: 90 }, { cap: 4, gap: 120 }, { cap: 3, gap: 120 }],
+  igs: [{ cap: 2, gap: 180 }, { cap: 2, gap: 180 }, { cap: 2, gap: 180 }],
+} as const;
+type Rule = { cap: number; gap: number; launch?: boolean };
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 86400000);
+
+export function launchCands(db: any, platform: Platform, date: string): Cand[] {
+  const fact = (k: B.Kind, f: L.Fact | null) => (f ? (k === "fb_launch" ? B.fbLaunch(f) : B.igLaunch(f)) : null);
+  if (platform === "ig") return Object.entries(L.IG_FACTS).map(([id, q]) => ({ kind: "ig_launch" as Kind, key: `ig:launch:${id}`, skipIfEmpty: true, build: async () => fact("ig_launch", await q(db)) }));
+  if (platform === "igs") return Object.entries(L.STORY_FACTS).map(([id, q]) => ({ kind: "igs_launch" as Kind, key: `igs:launch:${id}`, skipIfEmpty: true, build: async () => fact("igs_launch", await q(db)) }));
+  return [
+    { kind: "fb_launch", key: `fb:launch:otd:${date}`, skipIfEmpty: true, build: async () => fact("fb_launch", await L.otdFact(db)) },
+    ...Object.entries(L.FB_FACTS).map(([id, q]) => ({ kind: "fb_launch" as Kind, key: `fb:launch:${id}`, skipIfEmpty: true, build: async () => fact("fb_launch", await q(db)) })),
+  ];
+}
 
 const dayStartISO = (date: string) => new Date(`${date}T00:00:00-05:00`).toISOString();
 const addDays = (d: string, n: number) => new Date(Date.parse(d + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
@@ -76,31 +98,38 @@ export async function runSocial(db: any, origin: string) {
   if (t.hour >= 9 && t.hour < 20) igs.push({ kind: "igs_raptordle", key: `igs:raptordle:${t.date}`, build: async () => { const d = await B.raptordleData(db, t.date); return d ? B.storyOf(d) : null; } });
   if (lg && lg.game_date === addDays(t.date, -1) && t.hour >= 10 && t.hour < 18) igs.push({ kind: "igs_grade", key: `igs:grade:${lg.game_id}`, skipIfEmpty: true, build: async () => { const d = await B.postgameData(lg); return d ? B.storyOf(d) : null; } });
 
+  const until = await setting(db, "meta_launch_until", "");
+  const left = until ? daysBetween(t.date, until) : -1;
+  const launchDay = left >= 0 && left <= 2 && t.hour >= 9 && t.hour < 22 ? 2 - left : -1;
   for (const [platform, cands] of [["ig", ig], ["fb", fb], ["igs", igs]] as [Platform, Cand[]][]) {
-    try { await runPlatform(db, origin, platform, cands, live, t.date, log); }
-    catch (e: any) { log.push(`${platform}: crashed ${e?.message ?? e}`); }
+    try {
+      const posted = await runPlatform(db, origin, platform, cands, live, t.date, log, { cap: DAY_CAP, gap: platform === "igs" ? 0 : launchDay >= 0 ? Math.min(GAP_MIN, LAUNCH[platform][launchDay].gap) : GAP_MIN });
+      if (!posted && launchDay >= 0) await runPlatform(db, origin, platform, launchCands(db, platform, t.date), live, t.date, log, { ...LAUNCH[platform][launchDay], launch: true });
+    } catch (e: any) { log.push(`${platform}: crashed ${e?.message ?? e}`); }
   }
   return { mode: live ? "live" : "preview", log };
 }
 
-async function runPlatform(db: any, origin: string, platform: Platform, cands: Cand[], live: boolean, date: string, log: string[]) {
+async function runPlatform(db: any, origin: string, platform: Platform, cands: Cand[], live: boolean, date: string, log: string[], rule: Rule): Promise<boolean> {
   // What went out (or would have, in preview) today on this platform.
   const sent = live ? ["posted"] : ["posted", "preview"];
-  const { data: today } = await db.from("social_posts").select("kind, posted_at, created_at, status").eq("platform", platform).in("status", sent).gte("created_at", dayStartISO(date));
+  const { data: today } = await db.from("social_posts").select("kind, posted_at, created_at, status").eq("platform", platform).in("status", sent).gte(live ? "posted_at" : "created_at", dayStartISO(date));
   const rows = (today as any[]) ?? [];
   const times = rows.map((r) => Date.parse(r.posted_at ?? r.created_at)).sort((a, b) => b - a);
-  const planned = rows.filter((r) => !URGENT.has(r.kind)).length;
+  const isLaunch = (k: string) => k.endsWith("_launch");
+  // Regular and launch posts have separate daily caps; the gap counts every post on the platform.
+  const planned = rows.filter((r) => !URGENT.has(r.kind) && isLaunch(r.kind) === !!rule.launch).length;
   const lastAgo = times[0] ? (Date.now() - times[0]) / 60000 : Infinity;
 
   for (const c of cands) {
     const urgent = URGENT.has(c.kind);
-    if (urgent ? platform !== "igs" && lastAgo < 30 : lastAgo < GAP_MIN || planned >= DAY_CAP) continue;
+    if (urgent ? platform !== "igs" && lastAgo < 30 : lastAgo < rule.gap || planned >= rule.cap) continue;
     const { data: had } = await db.from("social_posts").select("*").eq("dedupe_key", c.key).maybeSingle();
     if (had) {
       const retry = live && (had.status === "queued" || had.status === "preview" || (had.status === "failed" && Number(had.attempts) < MAX_ATTEMPTS));
       if (!retry) continue;
       await publish(db, origin, had, log);
-      return;
+      return true;
     }
     const built = await c.build().catch((e: any) => { log.push(`${c.kind}: build failed ${e?.message}`); return null; });
     if (!built) {
@@ -115,8 +144,9 @@ async function runPlatform(db: any, origin: string, platform: Platform, cands: C
     if (error) { log.push(`${c.kind}: ${error.message}`); continue; }
     if (live) await publish(db, origin, row, log);
     else log.push(`${c.kind}: saved as preview`);
-    return; // one post per platform per run
+    return true; // one post per platform per run
   }
+  return false;
 }
 
 export const imageUrls = (origin: string, row: any) => Array.from({ length: Math.max(1, Number(row.slides) || 1) }, (_, i) => `${origin}/api/social/img/${row.id}/${i}`);

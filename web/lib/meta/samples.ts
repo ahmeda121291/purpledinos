@@ -11,7 +11,8 @@ const TAKE = {
   fb: { headline: "Raptors fans are done with moral victories", big: "62", bigLabel: "Vibe Index today, down from 66", take: "The Vibe Index, our daily read of Raptors fans online, slipped to 62 out of 100. Fans still like what Allen Graves and Jamal Shead are showing, but at 8-13 the conversation has turned to trades. That is the wrong reflex this early: the young core needs minutes, not a shake-up.", caption: "" },
 };
 
-export const SAMPLES: Record<Kind, { data: any; note?: string }> = {
+type Sample = { data: any; note?: string };
+export const SAMPLES = {
   ig_postgame: {
     data: {
       gameId: "E401910088", date: "2026-12-02", dateLong: "Wednesday, December 2, 2026", opp: "Spurs", oppAbbr: "SAS", home: false, won: false,
@@ -61,7 +62,17 @@ export const SAMPLES: Record<Kind, { data: any; note?: string }> = {
     ] },
     note: "Opponents and times are made up for the sample; the real post reads ESPN's schedule.",
   },
+} as Record<Kind, Sample>;
+const LAUNCH_FACT = {
+  id: "points", label: "Franchise leaders", headline: "Most points in Raptors history", big: "13,296", bigLabel: "DeMar DeRozan, points",
+  rows: [["1. DeMar DeRozan", "13,296"], ["2. Kyle Lowry", "10,540"], ["3. Chris Bosh", "10,275"], ["4. Vince Carter", "9,420"], ["5. Pascal Siakam", "8,875"]],
+  note: "Regular season, as a Raptor", path: "/players",
+  ig: "DeMar DeRozan has the most points in Raptors history: 13,296. Then Kyle Lowry (10,540) and Chris Bosh (10,275).\nWho climbs this list next? Every Raptor's career is at the link in bio.\n\n#Raptors #WeTheNorth #NBA",
+  fb: "The Raptors' all-time leader in points: DeMar DeRozan, with 13,296. Next are Kyle Lowry and Chris Bosh.\n\nEvery Raptor since 1995, career and game by game: https://www.purpledinos.ca/players?utm_source=facebook&utm_medium=social&utm_campaign=launch_points",
 };
+SAMPLES.ig_launch = { data: LAUNCH_FACT, note: "Launch weekend: one of about 13 history cards, each built from our database when it posts." };
+SAMPLES.fb_launch = { data: { ...LAUNCH_FACT, headline: "The Raptors' all-time scoring leader" } };
+SAMPLES.igs_launch = { data: { ...LAUNCH_FACT, label: "Franchise leader", headline: "DeMar DeRozan: the Raptors' scoring leader", bigLabel: "career points as a Raptor" } };
 SAMPLES.fb_recap.data = SAMPLES.ig_postgame.data;
 SAMPLES.fb_recap.data = SAMPLES.ig_postgame.data;
 SAMPLES.igs_final.data = SAMPLES.ig_postgame.data;

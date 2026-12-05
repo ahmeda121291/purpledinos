@@ -452,6 +452,75 @@ function storyGrade(d: any) {
   );
 }
 
+// ---------------- Launch burst: one history card, three sizes ----------------
+function Rows({ rows, size }: { rows: [string, string][]; size: number }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column" }}>
+      {rows.map(([a, b], i) => (
+        <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 20, padding: `${Math.round(size * 0.42)}px 0`, borderTop: i ? "1.5px solid rgba(243,238,230,.10)" : "none" }}>
+          <span style={{ display: "flex", fontSize: size, fontWeight: 600, color: i ? INK : GOLD }}>{a}</span>
+          <span style={{ display: "flex", fontFamily: MONO, fontSize: size, color: i ? SOFT : GOLD }}>{b}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+function igLaunch(f: any) {
+  const { w, h } = SIZE.ig;
+  const rows = (f.rows ?? []).slice(0, 6);
+  return (
+    <SFrame w={w} h={h} label={f.label}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 34 }}>
+        <div style={{ display: "flex", fontWeight: 800, fontSize: f.headline.length > 40 ? 66 : 80, letterSpacing: -3, lineHeight: 1.02 }}>{f.headline}</div>
+        {f.big ? (
+          <Box gold style={{ flexDirection: "row", alignItems: "baseline", gap: 24 }}>
+            <span style={{ fontFamily: MONO, fontSize: String(f.big).length > 5 ? 120 : 160, lineHeight: 1, color: GOLD }}>{f.big}</span>
+            <span style={{ display: "flex", fontSize: 34, fontWeight: 600, lineHeight: 1.2, flex: 1 }}>{f.bigLabel}</span>
+          </Box>
+        ) : null}
+        {rows.length ? <Box style={{ padding: "10px 30px" }}><Rows rows={rows} size={rows.length > 4 ? 31 : 36} /></Box> : null}
+        {f.note ? <K size={20} color={MUTED}>{f.note}</K> : null}
+      </div>
+    </SFrame>
+  );
+}
+function fbLaunch(f: any) {
+  const { w, h } = SIZE.fb;
+  return (
+    <SFrame w={w} h={h} label={f.label}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 40 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16, width: 640 }}>
+          <div style={{ display: "flex", fontWeight: 800, fontSize: f.headline.length > 44 ? 46 : 56, letterSpacing: -2, lineHeight: 1.04 }}>{f.headline}</div>
+          {f.note ? <K size={15} color={MUTED}>{f.note}</K> : null}
+        </div>
+        {f.big ? (
+          <Box gold style={{ width: 400 }}>
+            <span style={{ fontFamily: MONO, fontSize: String(f.big).length > 5 ? 76 : 100, lineHeight: 1, color: GOLD }}>{f.big}</span>
+            <span style={{ display: "flex", fontSize: 24, fontWeight: 600, lineHeight: 1.2, marginTop: 10 }}>{f.bigLabel}</span>
+          </Box>
+        ) : null}
+      </div>
+    </SFrame>
+  );
+}
+function storyLaunch(f: any) {
+  const { w, h } = SIZE.story;
+  return (
+    <SFrame w={w} h={h} label={f.label}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 56 }}>
+        <div style={{ display: "flex", fontWeight: 800, fontSize: f.headline.length > 40 ? 96 : 116, letterSpacing: -4, lineHeight: 0.98 }}>{f.headline}</div>
+        {f.big ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <span style={{ fontFamily: MONO, fontSize: String(f.big).length > 5 ? 190 : 260, lineHeight: 0.9, color: GOLD }}>{f.big}</span>
+            <span style={{ display: "flex", fontSize: 46, fontWeight: 600, lineHeight: 1.2, color: SOFT }}>{f.bigLabel}</span>
+          </div>
+        ) : null}
+        <K size={28}>More at the link in bio</K>
+      </div>
+    </SFrame>
+  );
+}
+
 export function slideFor(kind: Kind, d: any, slide: number) {
   switch (kind) {
     case "ig_postgame": return igPostgame(d, slide);
@@ -468,6 +537,9 @@ export function slideFor(kind: Kind, d: any, slide: number) {
     case "igs_final": return storyFinal(d);
     case "igs_grade": return storyGrade(d);
     case "fb_schedule": return fbSchedule(d);
+    case "ig_launch": return igLaunch(d);
+    case "fb_launch": return fbLaunch(d);
+    case "igs_launch": return storyLaunch(d);
   }
 }
 

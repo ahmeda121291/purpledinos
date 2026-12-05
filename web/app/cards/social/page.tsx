@@ -14,7 +14,16 @@ const CAPTION: Record<Kind, (d: any) => B.Built> = {
   ig_postgame: B.igPostgame, ig_raptordle: B.igRaptordle, ig_statweek: B.igStatWeek, ig_milestone: B.igMilestone, ig_take: B.igTake,
   fb_recap: B.fbRecap, fb_gameday: B.fbGameday, fb_raptordle: B.fbRaptordle, fb_schedule: B.fbSchedule, fb_take: B.fbTake,
   igs_raptordle: B.storyOf, igs_gameday: B.storyOf, igs_final: B.storyOf, igs_grade: B.storyOf,
+  ig_launch: B.igLaunch, fb_launch: B.fbLaunch, igs_launch: B.storyOf,
 };
+
+// Launch weekend: every saved launch post, in the order it will go out.
+async function launchRows() {
+  try {
+    const { data } = await admin().from("social_posts").select("id, platform, kind, status, caption, slides, permalink, posted_at, created_at").like("kind", "%_launch").neq("status", "skipped").order("created_at", { ascending: true }).limit(60);
+    return (data as any[]) ?? [];
+  } catch { return null; }
+}
 
 async function queue() {
   try {
@@ -46,7 +55,16 @@ function Post({ kind, caption, imgs }: { kind: Kind; caption: string; imgs: stri
 
 // Private preview of every Instagram and Facebook post design, with fixed sample data.
 export default async function SocialPreview() {
-  const rows = await queue();
+  const [rows, launch] = await Promise.all([queue(), launchRows()]);
+  const launchList = (p: string) => (launch ?? []).filter((r) => r.platform === p).map((r, i) => (
+    <section key={r.id} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <span className="k gold">{`#${i + 1} · ${r.status}${r.posted_at ? ` · ${new Date(r.posted_at).toLocaleString("en-CA", { timeZone: "America/Toronto" })}` : ""}`}</span>
+      {p === "igs"
+        // eslint-disable-next-line @next/next/no-img-element
+        ? <img src={`/api/social/img/${r.id}/0`} alt="" style={{ width: "100%", maxWidth: 300, height: "auto", borderRadius: 14, border: "1px solid #262626" }} />
+        : <Post kind={r.kind} caption={r.caption} imgs={[`/api/social/img/${r.id}/0`]} />}
+    </section>
+  ));
   const kinds = Object.keys(KIND_META) as Kind[];
   const section = (p: "ig" | "fb" | "igs") => kinds.filter((k) => KIND_META[k].platform === p).map((k) => {
     const s = SAMPLES[k];
@@ -80,6 +98,18 @@ export default async function SocialPreview() {
         <div style={{ ...grid, gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))" }}>{section("igs")}</div>
         <h2 className="h3" style={{ margin: "64px 0 24px" }}>Facebook</h2>
         <div style={grid}>{section("fb")}</div>
+        {launch?.length ? (
+          <>
+            <h2 className="h3" style={{ margin: "64px 0 12px" }}>Launch weekend</h2>
+            <p className="soft" style={{ margin: "0 0 24px", maxWidth: "44em" }}>Extra posts for Saturday to Monday, on top of the regular schedule, in the order they go out. Every number is read from our database when the card is built.</p>
+            <h3 className="k gold" style={{ margin: "0 0 16px" }}>Instagram</h3>
+            <div style={grid}>{launchList("ig")}</div>
+            <h3 className="k gold" style={{ margin: "40px 0 16px" }}>Instagram Stories</h3>
+            <div style={{ ...grid, gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))" }}>{launchList("igs")}</div>
+            <h3 className="k gold" style={{ margin: "40px 0 16px" }}>Facebook</h3>
+            <div style={grid}>{launchList("fb")}</div>
+          </>
+        ) : null}
         <h2 className="h3" style={{ margin: "64px 0 12px" }}>Queue</h2>
         {rows === null ? <p className="soft">The queue shows on the live site only.</p> : rows.length === 0 ? <p className="soft">Nothing built yet.</p> : (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
