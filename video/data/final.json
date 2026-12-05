@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-02", "dateLong": "Wednesday, December 2", "opp": "Spurs", "home": false, "won": false,
+  "us": 109, "them": 120, "record": "8-13", "streak": 2, "venue": "Frost Bank Center",
+  "top": [
+    { "name": "Allen Graves", "lab": "A", "pts": 25, "reb": 8, "ast": 3, "fgm": 9, "fga": 17, "min": 37, "normal": "25 pts (avg 6.2) · 8 reb (avg 3.7)" },
+    { "name": "Jakob Poeltl", "lab": "B+", "pts": 16, "reb": 10, "ast": 5, "fgm": 7, "fga": 11, "min": 30, "normal": "16 pts (avg 9.1)" },
+    { "name": "Jamal Shead", "lab": "B+", "pts": 23, "reb": 1, "ast": 9, "fgm": 7, "fga": 18, "min": 37, "normal": "23 pts (avg 7.6)" }
+  ],
+  "deciders": [["Field goals", "45.5%", "54.7%"], ["Free throws", "21 of 31", "30 of 34"]]
+}
