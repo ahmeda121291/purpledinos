@@ -2,7 +2,7 @@
 
 **Raptors basketball, by the numbers.** A fully automated Toronto Raptors fan brand: the site at **[purpledinos.ca](https://www.purpledinos.ca)** plus **[@PurpleDinosTO](https://x.com/PurpleDinosTO)** on X, **[@purpledinosto](https://www.instagram.com/purpledinosto/)** on Instagram and the **[Purple Dinos](https://www.facebook.com/profile.php?id=61597246920131)** Facebook Page. Almost everything (stats, grades, posts, emails, the daily game) runs without a human.
 
-Owner: Ahmed Awad (ahmed@purpledinos.ca). Last updated: Nov 30, 2026.
+Owner: Ahmed Awad (ahmed@purpledinos.ca). Last updated: Dec 5, 2026.
 
 ---
 
@@ -11,7 +11,7 @@ Owner: Ahmed Awad (ahmed@purpledinos.ca). Last updated: Nov 30, 2026.
 1. [Where everything lives](#1-where-everything-lives)
 2. [The site, page by page](#2-the-site-page-by-page)
 3. [The automation (what runs when)](#3-the-automation-what-runs-when)
-4. [Posting on X](#4-posting-on-x)
+4. [Posting: X, Instagram, Facebook, video, the desk](#4-posting-x-instagram-facebook-video-the-desk)
 5. [Feature details](#5-feature-details)
 6. [Data sources](#6-data-sources)
 7. [Accounts and sign-in](#7-accounts-and-sign-in)
@@ -39,13 +39,16 @@ Owner: Ahmed Awad (ahmed@purpledinos.ca). Last updated: Nov 30, 2026.
 | Email | Resend, domain `purpledinos.ca`, sender `Purple Dinos <lab@purpledinos.ca>` |
 | Analytics | PostHog (project 642204) + Vercel Analytics |
 | Search | Google Search Console + Bing Webmaster Tools (sitemap submitted; IndexNow key hosted) |
-| AI | Anthropic API (Vibe Check, previews, Fan Diagnosis, Ask the Lab, in-game vibe) |
+| AI | Anthropic API (Vibe Check, previews, Fan Diagnosis, Ask the Lab, in-game vibe, take of the day) |
+| Video rendering | GitHub Actions workflow **Render videos** (`.github/workflows/render-video.yml`), Remotion project in `video/`. MP4s go to this repo's `videos` release (kept 14 days) |
+| Hand-posting desk | **Purple Dinos Desk** artifact on claude.ai (`https://claude.ai/artifact/CGPsNuyLtgx9PzfZMwHsMS`), filled by a scheduled Claude task. See 4.3 |
 
 ```
 web/        Next.js 15 app (pages, API routes, cron endpoints, image cards)
   app/        routes (pages + /api)
   components/ UI
   lib/        all logic (posting, grading, data, email, auth, game)
+video/      Remotion project: the Reels (Final, Raptordle, stat race, Quote), rendered by GitHub Actions
 pipeline/   Python jobs for the one-time 1995-to-today history backfill (nba_api)
 supabase/   schema migration (core tables); later changes were applied live
 ```
@@ -82,7 +85,9 @@ supabase/   schema migration (core tables); later changes were applied live
 | `/email` | "Grade every game" signup (game-night grades link + Monday recap) |
 | `/c/[type]`, `/v` | Public share pages for post cards and Chart Studio images |
 | `/cards`, `/cards/queue` | Private: every card type and the post queue (preview) |
-| ~~`/cards/engage`~~ | Retired Dec 2026. Replies and quote posts for @PurpleDinosTO now live in the **Purple Dinos Desk** artifact on claude.ai, filled three times a day by a scheduled Claude task that reads `feed_posts` and `highlights` here. Nothing posts automatically. `engage_drafts` and `engage_log` tables are kept (read-only history) |
+| `/cards/social` | Private: Instagram/Facebook gallery (previews, sent posts, failures) and the latest rendered Reels, including Quote Reels |
+| `/privacy` | Privacy policy (linked in the footer). Also the Meta app's privacy URL; `/privacy#delete` is its data deletion URL |
+| ~~`/cards/engage`~~ | Retired Dec 5, 2026 (PR #19). Replies and quote posts for @PurpleDinosTO now live in the **Purple Dinos Desk** artifact (see 4.3). `engage_drafts` and `engage_log` tables are kept (read-only history) |
 
 **Image endpoints** (1200x675 unless noted, built with `next/og`): `/api/card/[type]` (post cards), `/api/pulse-card/[kind]` (Team Pulse), `/api/grades/card/[gameId]` (report cards), `/api/ingame/[kind]/[id]` (halftime, end-of-3rd), `/api/preview-card/...`, `/api/fan/card/...`, `/api/ask/card/...`, `/api/wire/card/...`, `/api/viz` (charts/tables), `/api/raptordle/og`. Add `?dl=1` to download where supported.
 
@@ -95,17 +100,19 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 | Job | Schedule | Route | Runs |
 |---|---|---|---|
 | purpledinos-fan | every 2 min | `/api/cron/fan` | **In-game posts** (halftime, end-of-3rd) first, then Vibe Check, 6ix Pack post, Fan Diagnosis queue, Ask the Lab, the Wire, pods refresh, reply-to-grade, weekly email, game-night grades email |
-| purpledinos-feed | every 5 min | `/api/cron/feed` | Fast post-game sync from ESPN, then the feed and highlights |
+| purpledinos-feed | every 5 min | `/api/cron/feed` | Fast post-game sync from ESPN, then the feed, highlights and the voices lane (hourly, every 30 min after games) |
 | purpledinos-poster | every 15 min | `/api/cron/posts` | The X posting engine (section 4) |
 | purpledinos-preview | :07 :22 :37 :52 | `/api/cron/preview` | Game previews and grading the Lab's calls |
 | purpledinos-heal | hourly :30 | `heal_jobs()` | Re-runs the nightly job if it hasn't succeeded in 26 hours |
+| Render videos (GitHub Actions) | every 10 min | `/api/social/videos/queue` | Renders queued Reels and uploads them to the `videos` release; exits in seconds when nothing is queued |
+| Desk refresh (Claude scheduled task) | 8:47 AM, 4:47 PM, 10:47 PM Toronto | reads Supabase | Fills the Purple Dinos Desk (4.3). Posts nothing |
 | Vercel cron | 9:00 UTC daily | `/api/cron/nightly` | Full NBA ingest (box scores, play-by-play, lineups, tracking) through the residential proxy |
 
 **After every game** (the moment ESPN shows a final): the game is filed, the box score is filled, the record updates, these pages refresh (`/`, `/grades`, `/stats-lab`, `/players`, `/preview`, `/schedule`, `/pack`, `/play`), and Bing gets an IndexNow ping.
 
 ---
 
-## 4. Posting on X
+## 4. Posting: X, Instagram, Facebook, video, the desk
 
 **Live.** The posting engine is `lib/poster.ts`; spacing rules are `lib/cadence.ts`.
 
@@ -139,7 +146,7 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 
 **Replies:** the bot only replies to people who mention or reply to us (X rules). That covers Fan Diagnosis, Ask the Lab, the Wire, and **reply-to-grade** (reply to a grades post with grades and the Lab replies with your report card; cap `grade_replies_cap`, default 40).
 
-### Instagram and Facebook (built Dec 5, 2026; live since Dec 5)
+### 4.1 Instagram and Facebook (built Dec 5, 2026; live since Dec 5)
 - Code: `web/lib/meta/` (`build.ts` what each post says, `render.tsx` the images, `graph.ts` the Meta Graph API, `run.ts` when things post). Runs inside the 15-minute poster cron, after X; a crash there never stops the X run.
 - **Switch:** `app_settings.meta_mode` = `off` (default), `preview` (builds posts into `social_posts` without sending) or `live` (sends, but only when the three Meta env vars are set; otherwise it acts like preview).
 - **Instagram and Facebook never share a post.** Instagram feed (1080x1350 JPEGs, no links in captions, "link in bio"): Raptordle 9:00 (today's teaser + yesterday's answer; solve rate only from 10 players), take of the day 12:00, post-game carousel ~60 min after our X Final (score, top 3 Lab grades with vs-his-normal, what decided it + team stats), Sunday stat of the week 15:00, career-high milestone the day after from 15:00. Instagram Stories (1080x1920, no link stickers through the API): Raptordle 9:00, game-day matchup 2 h before tip, final score ~20 min after the Final, top grade the next morning from 10:00. Facebook (1200x630 photo posts with a tagged link, `utm_source=facebook`): game-day preview + preview link (from max(noon, tip minus 5 h)), recap + game page link ~45 min after the Final, take of the day 17:00, Monday week ahead 10:00, Wednesday Raptordle 12:00. Reposting other accounts on Instagram isn't possible through the API, and isn't done.
@@ -151,6 +158,26 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 - Table `social_posts` (migration `supabase/migrations/20261205_social_posts.sql`, server-only).
 - **Setup (done Dec 5):** Meta Business portfolio, app "Purple Dinos Poster" (Live mode), system user `purpledinos-bot`; token and ids in Vercel env (`META_ACCESS_TOKEN`, `META_PAGE_ID`, `META_IG_USER_ID`). The app's privacy policy URL is `/privacy` and its data deletion URL is `/privacy#delete`. `meta_mode` went `live` Dec 5 11:10 Toronto.
 - **Launch burst** (`lib/meta/launch.ts`): extra history posts on top of the regular cadence, 9 AM-10 PM Toronto, while `app_settings.meta_launch_until` is today or later (set to 2026-12-07 for the Dec 5-7 launch). Caps per day: Instagram 7/3/3, Facebook 4/4/3 (plus a daily On This Day), Stories 2. Uses the SQL function `social_leaders`. Clear the setting to stop it early.
+
+### 4.2 Video Reels (built Dec 5, 2026; live since Dec 5)
+- **What:** vertical Reels (1080x1920, 30 fps, silent audio track) made from our own data with Remotion (`video/src/`). Four kinds:
+  - **Final Reel** (15 s): final score, top 3 Lab grades, what decided it.
+  - **Raptordle Reel** (11 s): one way to solve yesterday's puzzle, then today's is live. Never today's answer.
+  - **Stat race** (20 s): all-time franchise leaders, season by season since 1995 (SQL `video_race()`).
+  - **Quote Reel** (10-18 s): one postgame quote from the head coach or a current Raptor, word for word as a tracked beat writer posted it, credited to the speaker and the writer by name (no @), next to the box score number behind it. Text only. Renders 8:30-10:30 the morning after a game; no qualifying quote = no Reel that day (`lib/video/quote.ts`, `quoteParse.ts`).
+- **Pipeline:** `lib/video/jobs.ts` queues jobs in `social_videos` (migration `20261205c_social_videos.sql`): Raptordle Reel after 00:30, Final Reel once grades exist, stat race Wed-Sun, Quote Reel the morning after. The **Render videos** workflow polls `/api/social/videos/queue` every 10 min, renders, uploads to the `videos` release. Meta pulls the MP4 from our own domain at `/api/social/video/[file]`; X uploads it in chunks. Images remain the fallback when a video isn't ready.
+- **Where they post:** Instagram Reels (two-step; trial reels on by default, `ig_trial_reels`), Facebook Page Reels, X video. Video replaces the 9:00 Raptordle image on X and Instagram (falls back to the image at 10:00), X's noon Grades post carries the Final Reel, X's Thursday evening slot gets the stat race, Instagram's Sunday 15:00 stat card becomes the race (image fallback at 16:00). Final Reel is the extra game-night post on Instagram and Facebook (~30 min after the carousel). Quote Reel posts at 11:00 the morning after, Instagram and Facebook only, counting toward the daily cap.
+- **Switches:** `video_mode` (`off` / `preview` = render only / `live` = render and post; live since Dec 5 ~2 PM Toronto) and `quote_reel` (`off` / `preview` / `live`; posting also needs `video_mode = live`). Both are `live`.
+- **Rule:** never put NBA, team or broadcast footage, player photos, or AI video or voices of real people in a Reel.
+
+### 4.3 Hand-posted replies and quote posts: the Purple Dinos Desk
+- **Automated vs by hand.** Automated = our own posts built from our own data (everything in 4, 4.1 and 4.2, including all four Reels). By hand = anything that replies to or quotes someone else's post. The bot never replies to or quotes accounts that didn't mention us.
+- **The desk** is a claude.ai artifact (`https://claude.ai/artifact/CGPsNuyLtgx9PzfZMwHsMS`), not a site page. It replaced `/cards/engage` on Dec 5. Tabs: **X** (ranked moves for the current window with drafted replies/quote lines and X intent links, plus an "After the game" list), **Instagram** (Story text and lines with steps), **Facebook** (caption, link and steps), **Receipts**, **Log**. Caps are shown and warned on; drafts are linted. Intent links only: a person presses post on X, logged in as @PurpleDinosTO.
+- **What it ranks:** presser clips (a writer's post with video of the coach or a player talking) come first, as quote posts. Then team, league and media posts from `feed_posts` (writers lane) and `highlights`, and a gold **Take of the night** from the voices lane.
+- **Voices lane** (`lib/voices.ts`, migration `20261205d_voices.sql`): 17 national and Canadian hosts, analysts and shows (`feed_accounts` lane `voices`) read into `voice_posts`, at most `voices_reads` (20) reads a day, about $3 a month, paused at 60% of the X budget. Never shown on `/feed`, never reposted by the bot.
+- **Refresh:** a scheduled Claude task at 8:47 AM, 4:47 PM and 10:47 PM Toronto (plus a manual "Find new posts" button on the desk). It reads Supabase only and spends no X credits.
+- **Caps:** game day 8 replies + 2 quote posts; morning after 3 + 2; off day 3 + 2 (Dec 5: 2 quote posts every day, there's always a presser to quote). Max 2 per account on game days, 1 otherwise. No links in replies.
+- **Instagram and Facebook by hand:** native share only (Share to Story, Facebook Share, or a screenshot with a link sticker / a Facebook link post when the clip only lives on X). **Never download and re-upload someone else's clip.**
 
 ---
 
@@ -207,7 +234,8 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 - **stats.nba.com** via a residential proxy (`NBA_PROXY_URL`) for the nightly ingest. It often blocks for days; the NBA CDN returns 403.
 - **ESPN** (no proxy) is the fallback and the fast path: schedule, finals, box scores (`lib/espn.ts`, `lib/sync.ts`), standings, injuries, live game state.
 - **Stand-in game ids:** when ESPN files a game first it gets id `E{espnEventId}`. The nightly ingest swaps in the official id with `adopt_game_id(old, new)` (foreign keys cascade). The old id is saved in `game_id_alias`, so `/grades/E...` links **redirect** to the new address.
-- **X API**: feed reads, vibe samples, mentions, posting.
+- **X API**: feed reads (writers lane), voices lane reads, vibe samples, mentions, posting.
+- **Meta Graph API**: Instagram and Facebook posting only (no reads of other accounts).
 - History since 1995-96 came from the one-time `pipeline/` backfill.
 
 ---
@@ -249,6 +277,10 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 | `ingame_mode` | halftime / end-of-3rd posts (`live` default) |
 | `vibe_mode`, `fan_mode`, `ask_mode`, `wire_mode`, `weekly_mode`, `company_mode` | per-feature kill switches |
 | `meta_mode` | Instagram + Facebook: `off` (default), `preview`, `live` |
+| `video_mode` | Reels: `off`, `preview` (queue + render only), `live` (also post) |
+| `quote_reel` | Quote Reel: `off`, `preview` (render only, shows in `/cards/social`), `live` (posts 11 AM IG + FB; needs `video_mode = live`) |
+| `ig_trial_reels` | Instagram Reels go out as trial reels (`on` default) |
+| `voices_reads` | Voices lane X reads per day (20) |
 | `meta_launch_until` | Launch burst: extra history posts 9 AM-10 PM Toronto through this date (YYYY-MM-DD), for up to 3 days; empty = off. `/api/admin/social?launch=1` saves the whole burst as previews. |
 | `x_budget_month` | X posting budget in USD (25) |
 | `fan_budget_month`, `fan_daily_cap` | Fan Diagnosis limits (seeding was removed Dec 2026; `fan_seed_*` keys are unused) |
@@ -274,6 +306,8 @@ All admin routes need `?token=` (the job token; never put it in emails or public
 | `/api/admin/probe`, `/api/admin/nbaping` | Data source diagnostics |
 | `/api/admin/history`, `/api/admin/fan`, `/api/admin/wire` | Feature ops |
 | `/cards`, `/cards/queue` | Every card and the post queue |
+| `/api/admin/social?check=1` / `&build=1` / `&run=1` / `&launch=1` | Instagram + Facebook: token check, today's captions, one run, save the launch burst (4.1) |
+| GitHub Actions → Render videos → Run workflow | Renders sample Reels by hand as a 7-day run artifact (nothing uploaded or posted) |
 
 Testing production from SQL: `select net.http_get('https://www.purpledinos.ca/...')`, then read `net._http_response`. Job history is in `job_runs`; X costs in `x_posts.cost` and `x_usage`.
 
@@ -292,7 +326,9 @@ Names only; values live in Vercel (never in code, chat or email).
 - Secrets only in Vercel env vars. Never in chat, code, emails or links.
 - Ahmed's personal X gets zero automation and isn't linked from the site.
 - No unsolicited automated replies or mentions on X: the bot replies only to people who mention or reply to us; tag only people who opted in.
-- Hand-posted engagement (amended 2026-12-02): a person may reply to or quote-post public posts from the team, the league, media and large public accounts (10k+), by hand, within the Purple Dinos Desk caps (game day 8 replies + 2 quotes, morning after 3 + 1, off day 3 + 0, max 2 per account a day). No links, no @tags of people not in the conversation, no replies to small personal accounts that haven't engaged with us. The bot never does this.
+- Hand-posted engagement (amended 2026-12-02): a person may reply to or quote-post public posts from the team, the league, media and large public accounts (10k+), by hand, within the Purple Dinos Desk caps (game day 8 replies + 2 quotes, morning after 3 + 2, off day 3 + 2; max 2 per account on game days, 1 otherwise; caps raised Dec 5). No links, no @tags of people not in the conversation, no replies to small personal accounts that haven't engaged with us. The bot never does this.
+- Automated = our own posts from our own data. By hand = any reply to or quote of someone else's post.
+- Never download and re-upload NBA, team, broadcast or creators' clips or player photos. No AI video or voices of real people. Videos are silent.
 - No Reddit promotion (r/torontoraptors bans AI-made sites).
 - Plain, honest voice: no slang, no hype. Facts with numbers must come from our data (number checks drop anything else).
 - Money and affiliates: deferred.
@@ -301,7 +337,14 @@ Names only; values live in Vercel (never in code, chat or email).
 
 ## 14. Changelog
 
-**Dec 5, 2026** (social links)
+**Dec 5, 2026** (Instagram, Facebook, video, desk)
+- **Instagram + Facebook auto-posting** (PRs #13, #15, #16): Meta Business portfolio, app "Purple Dinos Poster", system user `purpledinos-bot`, token and ids in Vercel env. Different content per platform (4.1). `meta_mode` live 11:10 AM Toronto. 72-hour **launch burst** of history posts through Dec 7 (`meta_launch_until`). "At the Magic" wording fix for On This Day posts.
+- **`/privacy`** page (PR #14), linked in the footer; used as the Meta app's privacy and data deletion URLs.
+- **`/cards/engage` retired** (PR #19): replies and quote posts moved to the **Purple Dinos Desk** artifact with X, Instagram and Facebook tabs, refreshed 3 times a day (4.3). Quote post caps raised to 2 every day; presser clips rank first.
+- **Video** (PRs #20-22): Remotion renderer in `video/`, **Render videos** workflow every 10 min, `social_videos` queue, Reels on Instagram, Facebook and X. Final Reel, Raptordle Reel, stat race and Quote Reel, all live (4.2). First stat race Sunday Dec 6, 3 PM.
+- **Voices lane** (PR #20): national takes for the desk's take of the night, kept out of `/feed` and never reposted.
+
+**Dec 5, 2026** (social links, PR #17)
 - **Footer social dock** (`components/SocialDock.tsx`): one strip with X, Instagram and Facebook. Each cell shows that account's latest post and how long ago (green pulse under 3 h), from `/api/social` (our own captions from `x_posts` and `social_posts`, 5 min edge cache). Falls back to a plain line per account when the database can't be read, which is always the case on Vercel previews. PostHog event `social_out` (`to`, `where`).
 - **Menu sheet:** the X button is now a three-icon Follow row.
 - **One list of accounts:** `web/lib/socials.ts` feeds the footer, menu, JSON-LD `sameAs` and `llms.txt`. When the Facebook Page claims a username, change its URL there. (`web/lib/social.ts` is unrelated: X content like polls and trivia.)
