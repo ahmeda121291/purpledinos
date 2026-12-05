@@ -1,0 +1,97 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+// Meta Graph API: post to the Purple Dinos Instagram account and Facebook Page.
+// Needs three Vercel env vars, set by Ahmed (never in code or chat):
+//   META_ACCESS_TOKEN  a never-expiring system-user token with instagram_basic, instagram_content_publish,
+//                      pages_show_list, pages_read_engagement, pages_manage_posts
+//   META_PAGE_ID       the Purple Dinos Facebook Page id
+//   META_IG_USER_ID    the Instagram professional account id linked to that Page
+// Optional: META_GRAPH_VERSION (default v25.0).
+const V = () => process.env.META_GRAPH_VERSION || "v25.0";
+const BASE = () => `https://graph.facebook.com/${V()}`;
+
+export const metaReady = () => Boolean(process.env.META_ACCESS_TOKEN && process.env.META_PAGE_ID && process.env.META_IG_USER_ID);
+
+export class MetaError extends Error {
+  code?: number; sub?: number; auth: boolean;
+  constructor(msg: string, code?: number, sub?: number) {
+    super(msg); this.code = code; this.sub = sub;
+    // 190 = token expired/revoked, 10 / 200-299 = permission missing
+    this.auth = code === 190 || code === 102 || code === 10 || (code != null && code >= 200 && code < 300);
+  }
+}
+
+async function call(method: "GET" | "POST", path: string, params: Record<string, string>, token: string) {
+  const body = new URLSearchParams({ ...params, access_token: token });
+  const url = method === "GET" ? `${BASE()}/${path}?${body}` : `${BASE()}/${path}`;
+  const res = await fetch(url, { method, ...(method === "POST" ? { body, headers: { "Content-Type": "application/x-www-form-urlencoded" } } : {}), cache: "no-store", signal: AbortSignal.timeout(30000) });
+  const j: any = await res.json().catch(() => ({}));
+  if (!res.ok || j?.error) {
+    const e = j?.error ?? {};
+    // Never echo the token back into logs.
+    throw new MetaError(`${e.type ?? "HTTP"} ${e.code ?? res.status}${e.error_subcode ? `/${e.error_subcode}` : ""}: ${String(e.error_user_msg ?? e.message ?? res.statusText).slice(0, 300)}`, e.code, e.error_subcode);
+  }
+  return j;
+}
+
+// A system-user token can post to the Page directly once the Page is assigned to it, but the
+// Page's own token is the documented route, so swap for it (cached per cold start).
+let pageToken: string | null = null;
+async function pageAccess() {
+  if (pageToken) return pageToken;
+  const t = process.env.META_ACCESS_TOKEN!;
+  try {
+    const j = await call("GET", process.env.META_PAGE_ID!, { fields: "access_token" }, t);
+    pageToken = j.access_token || t;
+  } catch { pageToken = t; }
+  return pageToken!;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Wait for an Instagram container to finish fetching and processing the image. */
+async function ready(id: string, token: string) {
+  for (let i = 0; i < 12; i++) {
+    const j = await call("GET", id, { fields: "status_code,status" }, token);
+    if (j.status_code === "FINISHED") return;
+    if (j.status_code === "ERROR" || j.status_code === "EXPIRED") throw new MetaError(`container ${j.status_code}: ${j.status ?? ""}`);
+    await sleep(2500);
+  }
+  throw new MetaError("container not ready after 30s");
+}
+
+/** One image, or a carousel when given 2-10 image URLs (all public JPEGs, same aspect ratio). */
+export async function igPublish(images: string[], caption: string) {
+  const token = process.env.META_ACCESS_TOKEN!, ig = process.env.META_IG_USER_ID!;
+  let creation: string;
+  if (images.length === 1) {
+    creation = (await call("POST", `${ig}/media`, { image_url: images[0], caption }, token)).id;
+  } else {
+    const kids: string[] = [];
+    for (const url of images.slice(0, 10)) kids.push((await call("POST", `${ig}/media`, { image_url: url, is_carousel_item: "true" }, token)).id);
+    for (const k of kids) await ready(k, token);
+    creation = (await call("POST", `${ig}/media`, { media_type: "CAROUSEL", children: kids.join(","), caption }, token)).id;
+  }
+  await ready(creation, token);
+  const pub = await call("POST", `${ig}/media_publish`, { creation_id: creation }, token);
+  const info = await call("GET", pub.id, { fields: "permalink" }, token).catch(() => ({}));
+  return { id: String(pub.id), permalink: (info as any).permalink ?? null };
+}
+
+/** A photo post on the Page. Links in the message are clickable on Facebook. */
+export async function fbPublish(image: string, message: string) {
+  const token = await pageAccess(), page = process.env.META_PAGE_ID!;
+  const j = await call("POST", `${page}/photos`, { url: image, message, published: "true" }, token);
+  const id = String(j.post_id ?? j.id);
+  return { id, permalink: `https://www.facebook.com/${id}` };
+}
+
+/** Cheap health check for the admin route: who the token is, and Instagram's 24h publishing usage. */
+export async function metaHealth() {
+  const token = process.env.META_ACCESS_TOKEN!;
+  const [page, ig, quota] = await Promise.all([
+    call("GET", process.env.META_PAGE_ID!, { fields: "name" }, await pageAccess()).catch((e) => ({ error: e.message })),
+    call("GET", process.env.META_IG_USER_ID!, { fields: "username" }, token).catch((e) => ({ error: e.message })),
+    call("GET", `${process.env.META_IG_USER_ID}/content_publishing_limit`, { fields: "config,quota_usage" }, token).catch((e) => ({ error: e.message })),
+  ]);
+  return { page, ig, quota };
+}
