@@ -264,3 +264,35 @@ tr.cmp-row td{background:rgba(107,63,212,.14)}
 .bx tfoot th,.bx tfoot td{border-bottom:0;padding-top:12px}
 .bx td.gold{color:var(--gold);font-weight:700}
 .bx .gb{border-radius:9px}
+
+/* Social dock (footer) + mini row (menu sheet) */
+.sdock-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.sdock-tag{font-size:20px}
+.sdock-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid rgba(243,238,230,.11);border-radius:24px;overflow:hidden;background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.012))}
+.sdock-cell{--mx:50%;position:relative;isolation:isolate;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"g id a" "l l l";gap:14px 14px;align-items:center;padding:18px 20px 16px;color:var(--ink);text-decoration:none;transition:background .4s}
+.sdock-cell+.sdock-cell{border-left:1px solid rgba(243,238,230,.08)}
+.sdock-cell::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(90% 160% at var(--mx) 115%,rgba(107,63,212,.34),rgba(217,184,120,.06) 45%,transparent 70%);opacity:0;transition:opacity .45s}
+.sdock-cell::after{content:"";position:absolute;left:20px;right:20px;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:0;transform:scaleX(.4);transition:opacity .45s,transform .6s cubic-bezier(.2,.7,.2,1)}
+.sdock-cell:hover,.sdock-cell:focus-visible{color:var(--ink)}
+.sdock-cell:hover::before,.sdock-cell:focus-visible::before{opacity:1}
+.sdock-cell:hover::after,.sdock-cell:focus-visible::after{opacity:.8;transform:scaleX(1)}
+.sdock-glyph{grid-area:g;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:14px;border:1px solid rgba(243,238,230,.16);background:rgba(10,9,12,.5);color:var(--soft);transition:color .35s,border-color .35s,transform .5s cubic-bezier(.2,.7,.2,1)}
+.sdock-glyph svg{width:19px;height:19px}
+.sdock-cell:hover .sdock-glyph{color:var(--gold);border-color:rgba(217,184,120,.5);transform:rotate(-6deg) scale(1.04)}
+.sdock-id{grid-area:id;display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.sdock-name{font-size:10.5px}
+.sdock-handle{font-weight:700;font-size:16px;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sdock-arrow{grid-area:a;align-self:start;color:var(--muted);opacity:.45;transition:opacity .35s,transform .45s cubic-bezier(.2,.7,.2,1),color .35s}
+.sdock-cell:hover .sdock-arrow{opacity:1;color:var(--gold);transform:translate(2px,-2px)}
+.sdock-line{grid-area:l;display:flex;align-items:center;gap:8px;min-width:0;font-size:12px;color:var(--soft);padding-top:12px;border-top:1px dashed rgba(243,238,230,.1)}
+.sdock-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sdock-ago{flex:none;font-size:11px}
+.sdock-live{box-shadow:0 0 0 0 rgba(62,155,92,.6);animation:sdock-pulse 2.4s ease-out infinite}
+@keyframes sdock-pulse{0%{box-shadow:0 0 0 0 rgba(62,155,92,.55)}70%{box-shadow:0 0 0 7px rgba(62,155,92,0)}100%{box-shadow:0 0 0 0 rgba(62,155,92,0)}}
+@media (max-width:760px){.sdock-row{grid-template-columns:1fr}.sdock-cell+.sdock-cell{border-left:0;border-top:1px solid rgba(243,238,230,.08)}.sdock-cell{grid-template-areas:"g id a" "g l l";gap:2px 14px;padding:14px 16px}.sdock-line{padding-top:2px;border-top:0}}
+@media (prefers-reduced-motion:reduce){.sdock-live{animation:none}.sdock-cell::after,.sdock-glyph,.sdock-arrow{transition:none}}
+.smini{display:flex;align-items:center;gap:8px;margin-top:4px}
+.smini .k{margin-right:6px}
+.smini-b{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:14px;border:1px solid rgba(243,238,230,.14);background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02));color:var(--soft);transition:color .3s,border-color .3s,transform .4s cubic-bezier(.2,.7,.2,1)}
+.smini-b svg{width:18px;height:18px}
+.smini-b:hover,.smini-b:focus-visible{color:var(--gold);border-color:rgba(217,184,120,.55);transform:translateY(-2px)}

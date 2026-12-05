@@ -6,6 +6,7 @@ import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/jetbrains-mono/700.css";
 import "./globals.css";
 import Analytics from "@/components/Analytics";
+import { SOCIAL_URLS } from "@/lib/socials";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
 const siteLd = {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "Organization", "@id": "https://www.purpledinos.ca/#org", name: "Purple Dinos", url: "https://www.purpledinos.ca", logo: "https://www.purpledinos.ca/icon.svg", sameAs: ["https://x.com/PurpleDinosTO"], description: "Independent Toronto Raptors fan site: stats, previews, grades and history since 1995." },
+    { "@type": "Organization", "@id": "https://www.purpledinos.ca/#org", name: "Purple Dinos", url: "https://www.purpledinos.ca", logo: "https://www.purpledinos.ca/icon.svg", sameAs: SOCIAL_URLS, description: "Independent Toronto Raptors fan site: stats, previews, grades and history since 1995." },
     { "@type": "WebSite", "@id": "https://www.purpledinos.ca/#site", name: "Purple Dinos", url: "https://www.purpledinos.ca", inLanguage: "en-CA", publisher: { "@id": "https://www.purpledinos.ca/#org" }, about: { "@type": "SportsTeam", name: "Toronto Raptors", sport: "Basketball", memberOf: { "@type": "SportsOrganization", name: "NBA" } } },
   ],
 };
