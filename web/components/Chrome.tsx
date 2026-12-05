@@ -39,6 +39,7 @@ export function Footer({ email = true }: { email?: boolean } = {}) {
           <Link className="nl" href="/wire">Get on the Wire</Link>
           <Link className="nl" href="/pods">Pods</Link>
           <Link className="nl" href="/email">Weekly email</Link>
+          <Link className="nl" href="/privacy">Privacy</Link>
           <a className="nl" href={X_URL} style={{ color: "var(--gold)" }}>@PurpleDinosTO</a>
         </nav>
       </div>
