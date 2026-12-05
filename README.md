@@ -149,6 +149,8 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 - **Failures:** 3 attempts per post. A token or permission error emails the team inbox right away; anything else after the third failure (`notify`, kind `meta`).
 - **Ops:** `/api/admin/social?token=…&check=1` (token reaches the Page and Instagram? posts nothing), `&build=1` (today's captions, saves nothing), `&run=1` (one run, like the cron).
 - Table `social_posts` (migration `supabase/migrations/20261205_social_posts.sql`, server-only).
+- **Setup (done Dec 5):** Meta Business portfolio, app "Purple Dinos Poster" (Live mode), system user `purpledinos-bot`; token and ids in Vercel env (`META_ACCESS_TOKEN`, `META_PAGE_ID`, `META_IG_USER_ID`). The app's privacy policy URL is `/privacy` and its data deletion URL is `/privacy#delete`. `meta_mode` went `live` Dec 5 11:10 Toronto.
+- **Launch burst** (`lib/meta/launch.ts`): extra history posts on top of the regular cadence, 9 AM-10 PM Toronto, while `app_settings.meta_launch_until` is today or later (set to 2026-12-07 for the Dec 5-7 launch). Caps per day: Instagram 7/3/3, Facebook 4/4/3 (plus a daily On This Day), Stories 2. Uses the SQL function `social_leaders`. Clear the setting to stop it early.
 
 ---
 
