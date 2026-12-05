@@ -14,7 +14,7 @@ export async function runClips(db: any) {
   // Every 30 minutes is plenty: pressers land a few times a day.
   if (Date.now() - Number(await setting(db, "clips_last", "0")) < 30 * 60000) return out;
   await setSetting(db, "clips_last", String(Date.now()));
-  const { test: isRaps } = await raptorsMatcher(db);
+  const { strict: isRaps } = await raptorsMatcher(db);
   const since = Date.now() - 3 * 86400000;
   const rows: any[] = [];
 
