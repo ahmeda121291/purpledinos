@@ -146,3 +146,15 @@ export async function fbReelPublish(videoUrl: string, description: string) {
   await call("POST", `${page}/video_reels`, { upload_phase: "finish", video_id: vid, video_state: "PUBLISHED", description }, token);
   return { id: vid, permalink: `https://www.facebook.com/reel/${vid}` };
 }
+
+/** Recent media of another public Instagram professional account (Business Discovery). Read-only. */
+export async function igDiscover(username: string, limit = 20) {
+  const token = process.env.META_ACCESS_TOKEN!, ig = process.env.META_IG_USER_ID!;
+  const u = username.replace(/[^A-Za-z0-9._]/g, "");
+  const want = (f: string) => ({ fields: `business_discovery.username(${u}){media.limit(${limit}){${f}}}` });
+  const full = "id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count,view_count";
+  let j: any;
+  try { j = await call("GET", ig, want(full), token); }
+  catch { j = await call("GET", ig, want("id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count"), token); }
+  return ((j?.business_discovery?.media?.data as any[]) ?? []);
+}
