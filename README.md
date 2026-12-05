@@ -137,6 +137,17 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 
 **Replies:** the bot only replies to people who mention or reply to us (X rules). That covers Fan Diagnosis, Ask the Lab, the Wire, and **reply-to-grade** (reply to a grades post with grades and the Lab replies with your report card; cap `grade_replies_cap`, default 40).
 
+### Instagram and Facebook (built Dec 5, 2026; off until Ahmed says ship)
+- Code: `web/lib/meta/` (`build.ts` what each post says, `render.tsx` the images, `graph.ts` the Meta Graph API, `run.ts` when things post). Runs inside the 15-minute poster cron, after X; a crash there never stops the X run.
+- **Switch:** `app_settings.meta_mode` = `off` (default), `preview` (builds posts into `social_posts` without sending) or `live` (sends, but only when the three Meta env vars are set; otherwise it acts like preview).
+- **Instagram and Facebook never share a post.** Instagram feed (1080x1350 JPEGs, no links in captions, "link in bio"): Raptordle 9:00 (today's teaser + yesterday's answer; solve rate only from 10 players), take of the day 12:00, post-game carousel ~60 min after our X Final (score, top 3 Lab grades with vs-his-normal, what decided it + team stats), Sunday stat of the week 15:00, career-high milestone the day after from 15:00. Instagram Stories (1080x1920, no link stickers through the API): Raptordle 9:00, game-day matchup 2 h before tip, final score ~20 min after the Final, top grade the next morning from 10:00. Facebook (1200x630 photo posts with a tagged link, `utm_source=facebook`): game-day preview + preview link (from max(noon, tip minus 5 h)), recap + game page link ~45 min after the Final, take of the day 17:00, Monday week ahead 10:00, Wednesday Raptordle 12:00. Reposting other accounts on Instagram isn't possible through the API, and isn't done.
+- **Take of the day** (`lib/meta/take.ts`): one opinion a day backed by one number, written once by Claude (`fan_model`) in two versions (IG with a question, FB longer with a link). A sourced trade report from one of our tracked writers (last 36 h, credited by name, never embellished) takes the slot when there is one; otherwise even days are the Vibe Index, odd days a hot stat (last five games vs season). Any number not in the facts sends it to a plain template instead.
+- **Cadence per platform:** feed posts one per run, at most 3 planned posts a Toronto day, 90 minutes apart; post-game posts skip the cap (30 minutes of air). Stories have their own track with no cap.
+- **Images:** `/api/social/img/{post id}/{slide}` renders from the data saved with the post, so picture and caption always match. Samples: `/api/social/sample/{kind}/{slide}`; private gallery `/cards/social`.
+- **Failures:** 3 attempts per post. A token or permission error emails the team inbox right away; anything else after the third failure (`notify`, kind `meta`).
+- **Ops:** `/api/admin/social?token=…&check=1` (token reaches the Page and Instagram? posts nothing), `&build=1` (today's captions, saves nothing), `&run=1` (one run, like the cron).
+- Table `social_posts` (migration `supabase/migrations/20261205_social_posts.sql`, server-only).
+
 ---
 
 ## 5. Feature details
@@ -233,6 +244,7 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 | `posting_mode` | `live` posts to X; anything else = preview only |
 | `ingame_mode` | halftime / end-of-3rd posts (`live` default) |
 | `vibe_mode`, `fan_mode`, `ask_mode`, `wire_mode`, `weekly_mode`, `company_mode` | per-feature kill switches |
+| `meta_mode` | Instagram + Facebook: `off` (default), `preview`, `live` |
 | `x_budget_month` | X posting budget in USD (25) |
 | `fan_budget_month`, `fan_daily_cap` | Fan Diagnosis limits (seeding was removed Dec 2026; `fan_seed_*` keys are unused) |
 | `ask_daily_cap`, `wire_daily_cap`, `grade_replies_cap` | daily caps |
@@ -266,7 +278,7 @@ Testing production from SQL: `select net.http_get('https://www.purpledinos.ca/..
 
 Names only; values live in Vercel (never in code, chat or email).
 
-`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` / `SUPABASE_SECRET_KEY`, `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_TOKEN_SECRET`, `X_CLIENT_ID`, `X_CLIENT_SECRET`, `ANTHROPIC_API_KEY`, `RESEND_API_KEY`, `RESEND_FROM`, `NBA_PROXY_URL`, `CRON_SECRET`, `SITE_ORIGIN`
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` / `SUPABASE_SECRET_KEY`, `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_TOKEN_SECRET`, `X_CLIENT_ID`, `X_CLIENT_SECRET`, `ANTHROPIC_API_KEY`, `RESEND_API_KEY`, `RESEND_FROM`, `NBA_PROXY_URL`, `CRON_SECRET`, `SITE_ORIGIN`, `META_ACCESS_TOKEN`, `META_PAGE_ID`, `META_IG_USER_ID` (Instagram + Facebook; optional `META_GRAPH_VERSION`, default v25.0)
 
 ---
 

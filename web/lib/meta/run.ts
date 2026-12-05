@@ -1,0 +1,155 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+// The Instagram + Facebook poster. Runs from the 15-minute poster cron, after X.
+//
+// Switch: app_settings.meta_mode
+//   off      (default) nothing happens
+//   preview  posts are built and saved to social_posts (see /cards/social) but never sent
+//   live     posts go out, but only when META_ACCESS_TOKEN, META_PAGE_ID and META_IG_USER_ID are set;
+//            without them it behaves like preview
+//
+// Instagram and Facebook never get the same post. Feed posts, per platform: at most one per run,
+// at most 3 planned posts a Toronto day (the post-game post doesn't count), 90 minutes apart.
+// Instagram Stories run on their own track (one per run, no daily cap: they vanish in 24 hours).
+// A failed post retries up to 3 times; the team inbox gets an email on a token/permission
+// problem (right away) or after the third failure.
+import { setting } from "../feed";
+import { notify } from "../notify";
+import { etNow } from "../cadence";
+import { getNextGame } from "../feeds";
+import { metaReady, igPublish, fbPublish, igStoryPublish, MetaError } from "./graph";
+import { buildTake } from "./take";
+import * as B from "./build";
+import type { Kind, Built, Platform } from "./build";
+
+const MAX_ATTEMPTS = 3;
+const DAY_CAP = 3, GAP_MIN = 90;
+const URGENT = new Set<Kind>(["ig_postgame", "fb_recap", "igs_raptordle", "igs_gameday", "igs_final", "igs_grade"]); // skip the cap, only need 30 minutes of air (stories: none)
+
+type Cand = { kind: Kind; key: string; build: () => Promise<Built | null>; skipIfEmpty?: boolean };
+
+const dayStartISO = (date: string) => new Date(`${date}T00:00:00-05:00`).toISOString();
+const addDays = (d: string, n: number) => new Date(Date.parse(d + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+
+export async function runSocial(db: any, origin: string) {
+  const log: string[] = [];
+  const mode = await setting(db, "meta_mode", "off");
+  if (mode !== "live" && mode !== "preview") return { mode: "off", log: ["meta: off"] };
+  const live = mode === "live" && metaReady();
+  if (mode === "live" && !live) log.push("meta: live mode but the Meta env vars are not set, saving previews only");
+
+  const t = etNow();
+  // Latest game and when the Final went out on X (the anchor for post-game timing).
+  const { data: lg } = await db.from("games").select("game_id, game_date, opponent_abbr, is_home").order("game_date", { ascending: false }).limit(1).maybeSingle();
+  let finalAt: number | null = null;
+  if (lg && lg.game_date >= addDays(t.date, -1)) {
+    const { data: fx } = await db.from("x_posts").select("posted_at, created_at").eq("dedupe_key", `final:${lg.game_id}`).maybeSingle();
+    finalAt = fx ? Date.parse(fx.posted_at ?? fx.created_at) : lg.game_date < t.date ? Date.parse(dayStartISO(t.date)) + 8 * 3600000 : null;
+  }
+  const sinceFinal = finalAt ? (Date.now() - finalAt) / 60000 : -1;
+  const next = await getNextGame().catch(() => null);
+  const nextDate = next ? new Date(next.tipISO).toLocaleDateString("en-CA", { timeZone: "America/Toronto" }) : null;
+  const tipMins = next ? (() => { const d = new Date(next.tipISO); return Number(d.toLocaleString("en-CA", { timeZone: "America/Toronto", hour: "2-digit", hourCycle: "h23" })) * 60 + d.getMinutes(); })() : 0;
+
+  const ig: Cand[] = [], fb: Cand[] = [];
+  // ---- Instagram ----
+  if (lg && sinceFinal >= 60 && sinceFinal < 30 * 60) {
+    ig.push({ kind: "ig_postgame", key: `ig:postgame:${lg.game_id}`, build: async () => { const d = await B.postgameData(lg); return d ? B.igPostgame(d) : null; } });
+  }
+  if (t.hour >= 9) ig.push({ kind: "ig_raptordle", key: `ig:raptordle:${t.date}`, build: async () => { const d = await B.raptordleData(db, t.date); return d ? B.igRaptordle(d) : null; } });
+  if (t.hour >= 12 && t.hour < 21) ig.push({ kind: "ig_take", key: `ig:take:${t.date}`, build: async () => { const tk = await todaysTake(db, t.date); return tk ? B.igTake(tk) : null; } });
+  if (lg && lg.game_date === addDays(t.date, -1) && t.hour >= 15) ig.push({ kind: "ig_milestone", key: `ig:milestone:${lg.game_id}`, skipIfEmpty: true, build: async () => { const d = await B.milestoneData(lg.game_id); return d ? B.igMilestone(d) : null; } });
+  if (t.weekday === "Sun" && t.hour >= 15) ig.push({ kind: "ig_statweek", key: `ig:statweek:${t.date}`, skipIfEmpty: true, build: async () => { const d = await B.statWeekData(t.date); return d ? B.igStatWeek(d) : null; } });
+
+  // ---- Facebook ----
+  if (lg && sinceFinal >= 45 && sinceFinal < 30 * 60) {
+    fb.push({ kind: "fb_recap", key: `fb:recap:${lg.game_id}`, build: async () => { const d = await B.postgameData(lg); return d ? B.fbRecap(d) : null; } });
+  }
+  if (next && nextDate === t.date && t.mins >= Math.max(12 * 60, tipMins - 300) && t.mins < tipMins) fb.push({ kind: "fb_gameday", key: `fb:gameday:${t.date}`, build: async () => { const d = await B.gamedayData(); return d ? B.fbGameday(d) : null; } });
+  if (t.weekday === "Mon" && t.hour >= 10) fb.push({ kind: "fb_schedule", key: `fb:schedule:${t.date}`, skipIfEmpty: true, build: async () => { const d = await B.scheduleData(t.date); return d ? B.fbSchedule(d) : null; } });
+  if (t.weekday === "Wed" && t.hour >= 12) fb.push({ kind: "fb_raptordle", key: `fb:raptordle:${t.date}`, build: async () => { const d = await B.fbRaptordleData(db, t.date); return d ? B.fbRaptordle(d) : null; } });
+  if (t.hour >= 17 && t.hour < 22) fb.push({ kind: "fb_take", key: `fb:take:${t.date}`, build: async () => { const tk = await todaysTake(db, t.date); return tk ? B.fbTake(tk) : null; } });
+
+  // ---- Instagram Stories ----
+  const igs: Cand[] = [];
+  if (lg && sinceFinal >= 20 && sinceFinal < 6 * 60) igs.push({ kind: "igs_final", key: `igs:final:${lg.game_id}`, build: async () => { const d = await B.postgameData(lg); return d ? B.storyOf(d) : null; } });
+  if (next && nextDate === t.date && t.mins >= tipMins - 120 && t.mins < tipMins) igs.push({ kind: "igs_gameday", key: `igs:gameday:${t.date}`, build: async () => { const d = await B.gamedayData(); return d ? B.storyOf(d) : null; } });
+  if (t.hour >= 9 && t.hour < 20) igs.push({ kind: "igs_raptordle", key: `igs:raptordle:${t.date}`, build: async () => { const d = await B.raptordleData(db, t.date); return d ? B.storyOf(d) : null; } });
+  if (lg && lg.game_date === addDays(t.date, -1) && t.hour >= 10 && t.hour < 18) igs.push({ kind: "igs_grade", key: `igs:grade:${lg.game_id}`, skipIfEmpty: true, build: async () => { const d = await B.postgameData(lg); return d ? B.storyOf(d) : null; } });
+
+  for (const [platform, cands] of [["ig", ig], ["fb", fb], ["igs", igs]] as [Platform, Cand[]][]) {
+    try { await runPlatform(db, origin, platform, cands, live, t.date, log); }
+    catch (e: any) { log.push(`${platform}: crashed ${e?.message ?? e}`); }
+  }
+  return { mode: live ? "live" : "preview", log };
+}
+
+async function runPlatform(db: any, origin: string, platform: Platform, cands: Cand[], live: boolean, date: string, log: string[]) {
+  // What went out (or would have, in preview) today on this platform.
+  const sent = live ? ["posted"] : ["posted", "preview"];
+  const { data: today } = await db.from("social_posts").select("kind, posted_at, created_at, status").eq("platform", platform).in("status", sent).gte("created_at", dayStartISO(date));
+  const rows = (today as any[]) ?? [];
+  const times = rows.map((r) => Date.parse(r.posted_at ?? r.created_at)).sort((a, b) => b - a);
+  const planned = rows.filter((r) => !URGENT.has(r.kind)).length;
+  const lastAgo = times[0] ? (Date.now() - times[0]) / 60000 : Infinity;
+
+  for (const c of cands) {
+    const urgent = URGENT.has(c.kind);
+    if (urgent ? platform !== "igs" && lastAgo < 30 : lastAgo < GAP_MIN || planned >= DAY_CAP) continue;
+    const { data: had } = await db.from("social_posts").select("*").eq("dedupe_key", c.key).maybeSingle();
+    if (had) {
+      const retry = live && (had.status === "queued" || had.status === "preview" || (had.status === "failed" && Number(had.attempts) < MAX_ATTEMPTS));
+      if (!retry) continue;
+      await publish(db, origin, had, log);
+      return;
+    }
+    const built = await c.build().catch((e: any) => { log.push(`${c.kind}: build failed ${e?.message}`); return null; });
+    if (!built) {
+      if (c.skipIfEmpty) await db.from("social_posts").insert({ platform, kind: c.kind, dedupe_key: c.key, status: "skipped", caption: "", payload: {}, slides: 0 });
+      log.push(`${c.kind}: nothing to post`);
+      continue;
+    }
+    const { data: row, error } = await db.from("social_posts").insert({
+      platform, kind: c.kind, dedupe_key: c.key, caption: built.caption, link: built.link ?? null, payload: built.payload, slides: built.slides,
+      status: live ? "queued" : "preview",
+    }).select("*").single();
+    if (error) { log.push(`${c.kind}: ${error.message}`); continue; }
+    if (live) await publish(db, origin, row, log);
+    else log.push(`${c.kind}: saved as preview`);
+    return; // one post per platform per run
+  }
+}
+
+export const imageUrls = (origin: string, row: any) => Array.from({ length: Math.max(1, Number(row.slides) || 1) }, (_, i) => `${origin}/api/social/img/${row.id}/${i}`);
+
+async function publish(db: any, origin: string, row: any, log: string[]) {
+  const attempts = Number(row.attempts ?? 0) + 1;
+  try {
+    const imgs = imageUrls(origin, row);
+    const r = row.platform === "ig" ? await igPublish(imgs, row.caption) : row.platform === "igs" ? await igStoryPublish(imgs[0]) : await fbPublish(imgs[0], row.caption);
+    await db.from("social_posts").update({ status: "posted", posted_at: new Date().toISOString(), remote_id: r.id, permalink: r.permalink, attempts, error: null }).eq("id", row.id);
+    log.push(`${row.kind}: posted ${r.id}`);
+  } catch (e: any) {
+    const msg = String(e?.message ?? e);
+    await db.from("social_posts").update({ status: "failed", attempts, error: msg.slice(0, 500) }).eq("id", row.id);
+    log.push(`${row.kind}: failed (${attempts}/${MAX_ATTEMPTS}) ${msg}`);
+    const auth = e instanceof MetaError && e.auth;
+    if ((auth && attempts === 1) || attempts >= MAX_ATTEMPTS) {
+      const where = row.platform === "fb" ? "Facebook" : row.platform === "igs" ? "Instagram Story" : "Instagram";
+      await notify(
+        `${where} post failed: ${B.KIND_META[row.kind as Kind]?.name ?? row.kind}`,
+        `The ${where} post "${row.dedupe_key}" failed (attempt ${attempts} of ${MAX_ATTEMPTS}).\n\nError: ${msg}\n\n` +
+          (auth ? "This looks like a token or permission problem. Check the Meta token in Vercel (META_ACCESS_TOKEN) and the system user's access to the Page and Instagram account. Nothing else will post on this platform until it works.\n\n" : "") +
+          `To stop all Instagram and Facebook posting, set app_settings.meta_mode to off.`,
+        "meta",
+      ).catch(() => null);
+    }
+  }
+}
+
+// One take a day, written once: Instagram's noon post and Facebook's 5 PM post use the two
+// versions from the same write-up (so they never repeat each other word for word).
+async function todaysTake(db: any, date: string) {
+  const { data } = await db.from("social_posts").select("payload").in("kind", ["ig_take", "fb_take"]).like("dedupe_key", `%:take:${date}`).limit(1).maybeSingle();
+  if ((data as any)?.payload?.fb) return (data as any).payload;
+  return buildTake(db, date);
+}

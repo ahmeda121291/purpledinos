@@ -1,0 +1,104 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { Metadata } from "next";
+import { Header, Footer } from "@/components/Chrome";
+import { LogoMark } from "@/components/Logo";
+import * as B from "@/lib/meta/build";
+import { KIND_META, type Kind } from "@/lib/meta/build";
+import { SAMPLES } from "@/lib/meta/samples";
+import { admin } from "@/lib/ingest";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Instagram + Facebook preview · Purple Dinos", robots: { index: false, follow: false } };
+
+const CAPTION: Record<Kind, (d: any) => B.Built> = {
+  ig_postgame: B.igPostgame, ig_raptordle: B.igRaptordle, ig_statweek: B.igStatWeek, ig_milestone: B.igMilestone, ig_take: B.igTake,
+  fb_recap: B.fbRecap, fb_gameday: B.fbGameday, fb_raptordle: B.fbRaptordle, fb_schedule: B.fbSchedule, fb_take: B.fbTake,
+  igs_raptordle: B.storyOf, igs_gameday: B.storyOf, igs_final: B.storyOf, igs_grade: B.storyOf,
+};
+
+async function queue() {
+  try {
+    const { data } = await admin().from("social_posts").select("id, platform, kind, status, caption, slides, error, permalink, created_at").neq("status", "skipped").order("created_at", { ascending: false }).limit(20);
+    return (data as any[]) ?? [];
+  } catch { return null; }
+}
+
+function Post({ kind, caption, imgs }: { kind: Kind; caption: string; imgs: string[] }) {
+  const ig = kind.startsWith("ig_");
+  return (
+    <article style={{ background: ig ? "#000" : "#242526", border: `1px solid ${ig ? "#262626" : "#3A3B3C"}`, borderRadius: 12, overflow: "hidden", fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif", color: "#E4E6EB" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: 12 }}>
+        <LogoMark size={32} />
+        <strong style={{ fontSize: 14 }}>{ig ? "purpledinosto" : "Purple Dinos"}</strong>
+        {!ig ? <span style={{ fontSize: 12, color: "#B0B3B8" }}>· now</span> : null}
+      </div>
+      {!ig ? <p style={{ margin: "0 12px 12px", fontSize: 15, lineHeight: 1.35, whiteSpace: "pre-wrap" }}>{caption}</p> : null}
+      <div style={{ display: "flex", gap: 4, overflowX: "auto", scrollSnapType: "x mandatory" }}>
+        {imgs.map((src, i) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={i} src={src} alt={`${KIND_META[kind].name} slide ${i + 1}`} style={{ width: imgs.length > 1 ? "88%" : "100%", flex: "none", height: "auto", scrollSnapAlign: "start", display: "block" }} />
+        ))}
+      </div>
+      {ig ? <p style={{ margin: 12, fontSize: 14, lineHeight: 1.4, whiteSpace: "pre-wrap" }}><strong>purpledinosto</strong> {caption}</p> : null}
+    </article>
+  );
+}
+
+// Private preview of every Instagram and Facebook post design, with fixed sample data.
+export default async function SocialPreview() {
+  const rows = await queue();
+  const kinds = Object.keys(KIND_META) as Kind[];
+  const section = (p: "ig" | "fb" | "igs") => kinds.filter((k) => KIND_META[k].platform === p).map((k) => {
+    const s = SAMPLES[k];
+    const built = CAPTION[k](s.data);
+    const imgs = Array.from({ length: built.slides }, (_, i) => `/api/social/sample/${k}/${i}`);
+    return (
+      <section key={k} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+          <span className="k gold">{KIND_META[k].name}{built.slides > 1 ? ` · ${built.slides} slides` : ""}</span>
+          <span className="k muted">{KIND_META[k].when}</span>
+        </div>
+        {p === "igs"
+          // eslint-disable-next-line @next/next/no-img-element
+          ? <img src={imgs[0]} alt={KIND_META[k].name} style={{ width: "100%", maxWidth: 300, height: "auto", borderRadius: 14, border: "1px solid #262626" }} />
+          : <Post kind={k} caption={built.caption} imgs={imgs} />}
+        {s.note ? <p className="soft" style={{ margin: 0, fontSize: 14 }}>Note: {s.note}</p> : null}
+      </section>
+    );
+  });
+  const grid = { display: "grid", gap: 40, gridTemplateColumns: "repeat(auto-fit, minmax(min(440px, 100%), 1fr))", alignItems: "start" } as const;
+  return (
+    <div style={{ overflow: "hidden" }}>
+      <Header active="none" />
+      <main className="wrap" style={{ paddingTop: 64 }}>
+        <div className="k gold" style={{ marginBottom: 12 }}>Preview · not public</div>
+        <h1 className="h2" style={{ marginBottom: 12 }}>Instagram <span className="se" style={{ fontSize: "1.1em" }}>and</span> Facebook</h1>
+        <p className="soft" style={{ margin: "0 0 48px", maxWidth: "44em" }}>Every post design, with sample numbers from real games. Instagram and Facebook never get the same post: Instagram gets the swipeable cards, Facebook gets link posts that send people to the site. Nothing posts until the Meta token is in Vercel and posting is switched on.</p>
+        <h2 className="h3" style={{ margin: "0 0 24px" }}>Instagram</h2>
+        <div style={grid}>{section("ig")}</div>
+        <h2 className="h3" style={{ margin: "64px 0 24px" }}>Instagram Stories</h2>
+        <div style={{ ...grid, gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))" }}>{section("igs")}</div>
+        <h2 className="h3" style={{ margin: "64px 0 24px" }}>Facebook</h2>
+        <div style={grid}>{section("fb")}</div>
+        <h2 className="h3" style={{ margin: "64px 0 12px" }}>Queue</h2>
+        {rows === null ? <p className="soft">The queue shows on the live site only.</p> : rows.length === 0 ? <p className="soft">Nothing built yet.</p> : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {rows.map((r) => (
+              <div key={r.id} className="glass" style={{ padding: 14, display: "flex", gap: 14, alignItems: "flex-start" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/api/social/img/${r.id}/0`} alt="" width={90} style={{ borderRadius: 8, height: "auto" }} />
+                <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+                  <span className="k gold">{r.platform === "ig" ? "Instagram" : r.platform === "igs" ? "Instagram Story" : "Facebook"} · {KIND_META[r.kind as Kind]?.name ?? r.kind} · {r.status}</span>
+                  <span className="soft" style={{ fontSize: 13 }}>{new Date(r.created_at).toLocaleString("en-CA", { timeZone: "America/Toronto" })}{r.permalink ? <> · <a href={r.permalink}>view</a></> : null}</span>
+                  {r.error ? <span style={{ color: "#F08A8A", fontSize: 13 }}>{r.error}</span> : null}
+                  <span style={{ fontSize: 14, whiteSpace: "pre-wrap" }}>{String(r.caption).slice(0, 220)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </main>
+      <Footer />
+    </div>
+  );
+}
