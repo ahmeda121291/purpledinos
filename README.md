@@ -1,6 +1,6 @@
 # Purple Dinos
 
-**Raptors basketball, by the numbers.** A fully automated Toronto Raptors fan brand: the site at **[purpledinos.ca](https://www.purpledinos.ca)** and **[@PurpleDinosTO](https://x.com/PurpleDinosTO)** on X. Almost everything (stats, grades, posts, emails, the daily game) runs without a human.
+**Raptors basketball, by the numbers.** A fully automated Toronto Raptors fan brand: the site at **[purpledinos.ca](https://www.purpledinos.ca)** plus **[@PurpleDinosTO](https://x.com/PurpleDinosTO)** on X, **[@purpledinosto](https://www.instagram.com/purpledinosto/)** on Instagram and the **[Purple Dinos](https://www.facebook.com/profile.php?id=61597246920131)** Facebook Page. Almost everything (stats, grades, posts, emails, the daily game) runs without a human.
 
 Owner: Ahmed Awad (ahmed@purpledinos.ca). Last updated: Nov 30, 2026.
 
@@ -34,6 +34,8 @@ Owner: Ahmed Awad (ahmed@purpledinos.ca). Last updated: Nov 30, 2026.
 | Domain | `www.purpledinos.ca` is canonical. `purpledinos.ca` 308-redirects to www. Registrar: Namecheap |
 | Database + scheduler | Supabase project `mhphrklhfkvlecaeyaox` (Postgres, pg_cron, pg_net) |
 | X account | @PurpleDinosTO (X API, pay-per-use) |
+| Instagram | @purpledinosto (`instagram.com/purpledinosto`), posted through the Meta Graph API |
+| Facebook | Page "Purple Dinos" (`facebook.com/profile.php?id=61597246920131`; no username yet). Graph API Page id is different and lives in `META_PAGE_ID` |
 | Email | Resend, domain `purpledinos.ca`, sender `Purple Dinos <lab@purpledinos.ca>` |
 | Analytics | PostHog (project 642204) + Vercel Analytics |
 | Search | Google Search Console + Bing Webmaster Tools (sitemap submitted; IndexNow key hosted) |
@@ -137,7 +139,7 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 
 **Replies:** the bot only replies to people who mention or reply to us (X rules). That covers Fan Diagnosis, Ask the Lab, the Wire, and **reply-to-grade** (reply to a grades post with grades and the Lab replies with your report card; cap `grade_replies_cap`, default 40).
 
-### Instagram and Facebook (built Dec 5, 2026; off until Ahmed says ship)
+### Instagram and Facebook (built Dec 5, 2026; live since Dec 5)
 - Code: `web/lib/meta/` (`build.ts` what each post says, `render.tsx` the images, `graph.ts` the Meta Graph API, `run.ts` when things post). Runs inside the 15-minute poster cron, after X; a crash there never stops the X run.
 - **Switch:** `app_settings.meta_mode` = `off` (default), `preview` (builds posts into `social_posts` without sending) or `live` (sends, but only when the three Meta env vars are set; otherwise it acts like preview).
 - **Instagram and Facebook never share a post.** Instagram feed (1080x1350 JPEGs, no links in captions, "link in bio"): Raptordle 9:00 (today's teaser + yesterday's answer; solve rate only from 10 players), take of the day 12:00, post-game carousel ~60 min after our X Final (score, top 3 Lab grades with vs-his-normal, what decided it + team stats), Sunday stat of the week 15:00, career-high milestone the day after from 15:00. Instagram Stories (1080x1920, no link stickers through the API): Raptordle 9:00, game-day matchup 2 h before tip, final score ~20 min after the Final, top grade the next morning from 10:00. Facebook (1200x630 photo posts with a tagged link, `utm_source=facebook`): game-day preview + preview link (from max(noon, tip minus 5 h)), recap + game page link ~45 min after the Final, take of the day 17:00, Monday week ahead 10:00, Wednesday Raptordle 12:00. Reposting other accounts on Instagram isn't possible through the API, and isn't done.
@@ -230,7 +232,7 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 - **Canonical host is www** everywhere (metadata base, sitemap, robots, share links). `robots.txt` allows `/api/grades/card/` so X can fetch report card images.
 - **Sitemap** `/sitemap.xml` (~435 URLs: pages, players, previews, game grades). Submitted to Google and Bing.
 - **IndexNow:** key file `/8229ac5ff936419daa8a4790a5227101.txt`; `lib/indexnow.ts` pings new game pages after each final.
-- Structured data (JSON-LD), `llms.txt`, per-page titles like "Raptors 118-105 vs Nuggets · Jurassic Park Grades".
+- Structured data (JSON-LD), `llms.txt`, Organization `sameAs` listing X, Instagram and Facebook (from `web/lib/socials.ts`), per-page titles like "Raptors 118-105 vs Nuggets · Jurassic Park Grades".
 - **PostHog** (loaded after paint, production only, proxied at `/ingest`). Events include `raptordle_*`, hero events, and menu events `nav_chip`, `nav_search_open`, `nav_search_go`, `nav_sheet_open`, `nav_sheet_go`, `tabbar`.
 - **UTM conventions:** our X link replies `utm_source=x&utm_medium=social&utm_campaign=<post type>`; fan share buttons `utm_source=x|native&utm_medium=share&utm_campaign=<card>`; emails `utm_source=email`.
 - Baseline (Nov 27-30): ~90 visitors, mostly direct; X posts reach 2-72 views each. Reach, not links, is the bottleneck.
@@ -296,6 +298,11 @@ Names only; values live in Vercel (never in code, chat or email).
 ---
 
 ## 14. Changelog
+
+**Dec 5, 2026** (social links)
+- **Footer social dock** (`components/SocialDock.tsx`): one strip with X, Instagram and Facebook. Each cell shows that account's latest post and how long ago (green pulse under 3 h), from `/api/social` (our own captions from `x_posts` and `social_posts`, 5 min edge cache). Falls back to a plain line per account when the database can't be read, which is always the case on Vercel previews. PostHog event `social_out` (`to`, `where`).
+- **Menu sheet:** the X button is now a three-icon Follow row.
+- **One list of accounts:** `web/lib/socials.ts` feeds the footer, menu, JSON-LD `sameAs` and `llms.txt`. When the Facebook Page claims a username, change its URL there. (`web/lib/social.ts` is unrelated: X content like polls and trivia.)
 
 **Dec 1, 2026** (growth pass)
 - **Fan Diagnosis:** removed seeding. The 19 seeded diagnoses of people who never asked are hidden, `seedDrip` is gone, and admin reruns only work for people who asked. Diagnoses are cool by default; "roast me" gets the roast. New detail (superpower, signature move, game night, posting stats) and share cards in wide, square and story sizes.
