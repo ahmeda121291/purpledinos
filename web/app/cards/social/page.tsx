@@ -15,6 +15,7 @@ const CAPTION: Record<Kind, (d: any) => B.Built> = {
   fb_recap: B.fbRecap, fb_gameday: B.fbGameday, fb_raptordle: B.fbRaptordle, fb_schedule: B.fbSchedule, fb_take: B.fbTake,
   igs_raptordle: B.storyOf, igs_gameday: B.storyOf, igs_final: B.storyOf, igs_grade: B.storyOf,
   ig_launch: B.igLaunch, fb_launch: B.fbLaunch, igs_launch: B.storyOf,
+  ig_reel: (d) => ({ caption: d?.caption ?? "", payload: d, slides: 1 }), fb_reel: (d) => ({ caption: d?.caption ?? "", payload: d, slides: 1 }),
 };
 
 // Launch weekend: every saved launch post, in the order it will go out.
@@ -25,9 +26,16 @@ async function launchRows() {
   } catch { return null; }
 }
 
+async function videos() {
+  try {
+    const { data } = await admin().from("social_videos").select("key, file, status, caption, created_at").order("created_at", { ascending: false }).limit(8);
+    return (data as any[]) ?? [];
+  } catch { return null; }
+}
+
 async function queue() {
   try {
-    const { data } = await admin().from("social_posts").select("id, platform, kind, status, caption, slides, error, permalink, created_at").neq("status", "skipped").order("created_at", { ascending: false }).limit(20);
+    const { data } = await admin().from("social_posts").select("id, platform, kind, status, caption, slides, error, permalink, created_at, payload").neq("status", "skipped").order("created_at", { ascending: false }).limit(20);
     return (data as any[]) ?? [];
   } catch { return null; }
 }
@@ -55,7 +63,7 @@ function Post({ kind, caption, imgs }: { kind: Kind; caption: string; imgs: stri
 
 // Private preview of every Instagram and Facebook post design, with fixed sample data.
 export default async function SocialPreview() {
-  const [rows, launch] = await Promise.all([queue(), launchRows()]);
+  const [rows, launch, vids] = await Promise.all([queue(), launchRows(), videos()]);
   const launchList = (p: string) => (launch ?? []).filter((r) => r.platform === p).map((r, i) => (
     <section key={r.id} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <span className="k gold">{`#${i + 1} · ${r.status}${r.posted_at ? ` · ${new Date(r.posted_at).toLocaleString("en-CA", { timeZone: "America/Toronto" })}` : ""}`}</span>
@@ -66,8 +74,8 @@ export default async function SocialPreview() {
     </section>
   ));
   const kinds = Object.keys(KIND_META) as Kind[];
-  const section = (p: "ig" | "fb" | "igs") => kinds.filter((k) => KIND_META[k].platform === p).map((k) => {
-    const s = SAMPLES[k];
+  const section = (p: "ig" | "fb" | "igs") => kinds.filter((k) => KIND_META[k].platform === p && k in SAMPLES).map((k) => {
+    const s = (SAMPLES as any)[k] as { data: any; note?: string };
     const built = CAPTION[k](s.data);
     const imgs = Array.from({ length: built.slides }, (_, i) => `/api/social/sample/${k}/${i}`);
     return (
@@ -110,13 +118,30 @@ export default async function SocialPreview() {
             <div style={grid}>{launchList("fb")}</div>
           </>
         ) : null}
+        {vids?.length ? (
+          <>
+            <h2 className="h3" style={{ margin: "64px 0 12px" }}>Reels</h2>
+            <p className="soft" style={{ margin: "0 0 24px", maxWidth: "44em" }}>The latest rendered videos. They post on the schedule only when video posting is switched to live.</p>
+            <div style={{ ...grid, gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))" }}>
+              {vids.map((v) => (
+                <section key={v.key} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <span className="k gold">{v.key} · {v.status}</span>
+                  {v.status === "rendered" ? <video src={`/api/social/video/${v.file}`} controls muted playsInline style={{ width: "100%", maxWidth: 300, borderRadius: 14 }} /> : null}
+                  {v.caption ? <span className="soft" style={{ fontSize: 13, whiteSpace: "pre-wrap" }}>{v.caption}</span> : null}
+                </section>
+              ))}
+            </div>
+          </>
+        ) : null}
         <h2 className="h3" style={{ margin: "64px 0 12px" }}>Queue</h2>
         {rows === null ? <p className="soft">The queue shows on the live site only.</p> : rows.length === 0 ? <p className="soft">Nothing built yet.</p> : (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {rows.map((r) => (
               <div key={r.id} className="glass" style={{ padding: 14, display: "flex", gap: 14, alignItems: "flex-start" }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/api/social/img/${r.id}/0`} alt="" width={90} style={{ borderRadius: 8, height: "auto" }} />
+                {r.payload?.video
+                  ? <video src={`/api/social/video/${r.payload.video}`} width={90} muted playsInline controls style={{ borderRadius: 8 }} />
+                  // eslint-disable-next-line @next/next/no-img-element
+                  : <img src={`/api/social/img/${r.id}/0`} alt="" width={90} style={{ borderRadius: 8, height: "auto" }} />}
                 <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
                   <span className="k gold">{r.platform === "ig" ? "Instagram" : r.platform === "igs" ? "Instagram Story" : "Facebook"} · {KIND_META[r.kind as Kind]?.name ?? r.kind} · {r.status}</span>
                   <span className="soft" style={{ fontSize: 13 }}>{new Date(r.created_at).toLocaleString("en-CA", { timeZone: "America/Toronto" })}{r.permalink ? <> · <a href={r.permalink}>view</a></> : null}</span>

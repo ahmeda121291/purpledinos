@@ -2,7 +2,8 @@
 import { CardType, getCard } from "./cards";
 import { getNextGame, getRecentFinal } from "./feeds";
 import { fastSync } from "./sync";
-import { xPost, xUploadImage } from "./x";
+import { xPost, xUploadImage, xUploadVideo } from "./x";
+import { rendered, videoMode, raceWeek } from "./video/jobs";
 import { playerHref, utm } from "./slug";
 import { overUnder, careerHighs } from "./social";
 import { monthSpendAll, setting } from "./feed";
@@ -68,7 +69,15 @@ export async function publish(db: any, row: any, log: string[], opts: { allowLin
   let cost = 0;
   try {
     let mediaIds: string[] | undefined;
-    if (row.image_url) {
+    // A rendered Reel replaces the card image; if the video upload fails, the card goes instead.
+    if (p.video) {
+      try {
+        const v = await fetch(p.video, { cache: "no-store", redirect: "follow" });
+        if (!v.ok) throw new Error(`video file ${v.status}`);
+        mediaIds = [await xUploadVideo(await v.arrayBuffer())];
+      } catch (e: any) { log.push(`${row.post_type}: video failed, posting the card (${String(e?.message ?? e).slice(0, 120)})`); }
+    }
+    if (!mediaIds && row.image_url) {
       const img = await fetch(row.image_url, { cache: "no-store", redirect: "follow" });
       if (!img.ok) throw new Error(`card image ${img.status}`);
       mediaIds = [await xUploadImage(await img.arrayBuffer())];
@@ -249,6 +258,13 @@ export async function runPoster(db: any, origin: string) {
 
     // One tag on game-night posts so they show up in the live #WeTheNorth feed.
     if (["gameday", "final", "gradesopen"].includes(c.type) && !/#WeTheNorth/i.test(caption) && caption.length <= 266) caption += " #WeTheNorth";
+    // Video slots (app_settings.video_mode = live): Raptordle at 9, Grades the day after a game (the
+    // Final Reel), and the Thursday evening slot (the stat race, with its own caption).
+    if (["raptordle", "grades", "growth", "tracker"].includes(c.type) && (await videoMode(db)) === "live") {
+      const vkey = c.type === "raptordle" ? `raptordle:${t.date}` : c.type === "grades" ? `final:${key.slice(7)}` : `race:${raceWeek(t.date)}`;
+      const v = await rendered(db, vkey).catch(() => null);
+      if (v) { payload.video = v.url; if (vkey.startsWith("race:") && v.caption) caption = v.caption; }
+    }
     const image_url = c.type === "trivia" ? null : card.image ?? `${origin}/api/card/${c.type}?v=${Date.now()}`;
     const { data: row, error } = await db.from("x_posts").insert({
       post_type: c.type, payload, caption, image_url,

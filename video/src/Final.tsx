@@ -6,7 +6,7 @@ import { Box, fadeUp, Frame, GOLD, gradeColor, INK, K, LILAC, MONO, MUTED, RED, 
 export type FinalData = {
   dateLong: string; opp: string; home: boolean; won: boolean; us: number; them: number; record: string; streak: number; venue?: string | null;
   top: { name: string; lab: string; pts: number; reb: number; ast: number; fgm: number; fga: number; min: number; normal?: string }[];
-  deciders: [string, string, string][];
+  deciders: (string | number)[][]; // [label, Toronto, opponent, optional 1 = Toronto better / -1 = opponent better]
 };
 
 // Fades a scene out over its last 12 frames.
@@ -72,7 +72,8 @@ function Grades({ d, len }: { d: FinalData; len: number }) {
   );
 }
 
-const pct = (v: string) => { const m = v.match(/^(\d+) of (\d+)$/); return m ? (100 * +m[1]) / +m[2] : parseFloat(v); };
+// "21 of 31" and "8/21" compare by makes; "45.5%" and plain counts by value. Bars are scaled to the larger side.
+const val = (v: string) => { const m = String(v).match(/^(\d+)(?: of |\/)(\d+)$/); return m ? +m[1] : parseFloat(String(v)) || 0; };
 
 function Decided({ d }: { d: FinalData }) {
   const f = useCurrentFrame();
@@ -83,14 +84,14 @@ function Decided({ d }: { d: FinalData }) {
         <K size={26}>What decided it</K>
         <div style={{ fontWeight: 800, fontSize: 80, letterSpacing: -2, lineHeight: 1.05, marginTop: 10 }}>{d.won ? "How they won it" : "Where it got away"}</div>
       </div>
-      {d.deciders.map(([label, tor, opp], i) => {
+      {d.deciders.map(([label, tor, opp, flag], i) => {
         const p = useIn(12 + i * 16);
         const grow = interpolate(f, [18 + i * 16, 48 + i * 16], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-        const a = pct(tor), b = pct(opp), better = a >= b;
+        const a = val(String(tor)), b = val(String(opp)), max = Math.max(a, b, 1), better = flag != null ? Number(flag) >= 0 : a >= b;
         return (
-          <Box key={label} style={{ gap: 18, ...fadeUp(p, 60) }}>
+          <Box key={String(label)} style={{ gap: 18, ...fadeUp(p, 60) }}>
             <span style={{ fontWeight: 600, fontSize: 40 }}>{label}</span>
-            {[["Toronto", tor, a, better], [d.opp, opp, b, !better]].map(([n, v, x, w]: any) => (
+            {[["Toronto", tor, (92 * a) / max, better], [d.opp, opp, (92 * b) / max, !better]].map(([n, v, x, w]: any) => (
               <div key={n} style={{ display: "grid", gridTemplateColumns: "210px 1fr 230px", alignItems: "center", gap: 20 }}>
                 <span style={{ fontSize: 32, color: SOFT }}>{n}</span>
                 <div style={{ height: 26, borderRadius: 13, background: "rgba(243,238,230,.08)" }}>

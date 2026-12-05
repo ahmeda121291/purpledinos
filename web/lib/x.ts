@@ -63,6 +63,41 @@ export async function xUploadImage(png: ArrayBuffer): Promise<string> {
   throw new Error(`Media upload failed: ${lastErr}`);
 }
 
+// Video (MP4) by chunked upload, for the Reels. Waits for X to finish processing (up to ~60 s).
+export async function xUploadVideo(mp4: ArrayBuffer): Promise<string> {
+  const json = async (res: Response, what: string) => {
+    const b: any = await res.json().catch(() => ({}));
+    if (!res.ok || (b?.errors?.length && !b?.data)) throw new Error(`Video ${what} ${res.status}: ${JSON.stringify(b).slice(0, 200)}`);
+    return b;
+  };
+  const initUrl = `${API}/2/media/upload/initialize`;
+  const init = await json(await fetch(initUrl, {
+    method: "POST", headers: { Authorization: oauthHeader("POST", initUrl), "Content-Type": "application/json" },
+    body: JSON.stringify({ media_type: "video/mp4", total_bytes: mp4.byteLength, media_category: "tweet_video" }),
+  }), "init");
+  const id = String(init?.data?.id ?? "");
+  if (!id) throw new Error("Video init: no media id");
+  const CHUNK = 4 * 1024 * 1024;
+  for (let i = 0, seg = 0; i < mp4.byteLength; i += CHUNK, seg++) {
+    const url = `${API}/2/media/upload/${id}/append`;
+    const form = new FormData();
+    form.append("segment_index", String(seg));
+    form.append("media", new Blob([mp4.slice(i, i + CHUNK)], { type: "application/octet-stream" }), "chunk");
+    const res = await fetch(url, { method: "POST", headers: { Authorization: oauthHeader("POST", url) }, body: form });
+    if (!res.ok) throw new Error(`Video append ${res.status}: ${(await res.text().catch(() => "")).slice(0, 200)}`);
+  }
+  const finUrl = `${API}/2/media/upload/${id}/finalize`;
+  let info = (await json(await fetch(finUrl, { method: "POST", headers: { Authorization: oauthHeader("POST", finUrl) } }), "finalize"))?.data?.processing_info;
+  for (let i = 0; info && info.state !== "succeeded" && i < 12; i++) {
+    if (info.state === "failed") throw new Error(`Video processing failed: ${JSON.stringify(info.error ?? {}).slice(0, 200)}`);
+    await new Promise((r) => setTimeout(r, Math.min(10, Number(info.check_after_secs) || 3) * 1000));
+    const stUrl = `${API}/2/media/upload`, q = { command: "STATUS", media_id: id };
+    info = (await json(await fetch(`${stUrl}?${new URLSearchParams(q)}`, { headers: { Authorization: oauthHeader("GET", stUrl, q) }, cache: "no-store" }), "status"))?.data?.processing_info;
+  }
+  if (info && info.state !== "succeeded") throw new Error("Video still processing after 60s");
+  return id;
+}
+
 export async function xPost(text: string, mediaIds?: string[], replyTo?: string, poll?: { options: string[]; minutes: number }, quoteId?: string) {
   const url = `${API}/2/tweets`;
   const payload: any = { text };

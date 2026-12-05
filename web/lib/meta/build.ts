@@ -17,6 +17,7 @@ export type Kind =
   | "ig_postgame" | "ig_raptordle" | "ig_statweek" | "ig_milestone" | "ig_take"
   | "fb_recap" | "fb_gameday" | "fb_raptordle" | "fb_schedule" | "fb_take"
   | "igs_raptordle" | "igs_gameday" | "igs_final" | "igs_grade"
+  | "ig_reel" | "fb_reel" // video Reels (lib/video/jobs.ts renders them)
   | "ig_launch" | "fb_launch" | "igs_launch"; // launch burst, Dec 5-7 2026 (lib/meta/launch.ts)
 export type Built = { caption: string; payload: any; slides: number; link?: string | null };
 
@@ -35,6 +36,8 @@ export const KIND_META: Record<Kind, { platform: Platform; name: string; when: s
   igs_gameday: { platform: "igs", name: "Story: game-day matchup", when: "Game days, 2 hours before tip" },
   igs_final: { platform: "igs", name: "Story: final score", when: "About 20 minutes after the final" },
   igs_grade: { platform: "igs", name: "Story: top grade", when: "Morning after a game, 10 AM" },
+  ig_reel: { platform: "ig", name: "Reel", when: "Raptordle 9 AM, Final Reel after games, stat race Sundays 3 PM" },
+  fb_reel: { platform: "fb", name: "Reel", when: "Final Reel after games, stat race Sundays" },
   ig_launch: { platform: "ig", name: "Launch: Raptors history card", when: "Launch weekend only" },
   fb_launch: { platform: "fb", name: "Launch: history + link", when: "Launch weekend only" },
   igs_launch: { platform: "igs", name: "Story: launch card", when: "Launch weekend only" },

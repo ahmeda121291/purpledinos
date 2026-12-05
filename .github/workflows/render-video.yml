@@ -1,24 +1,58 @@
-# Renders the Reels (video/) to MP4 and keeps them as a downloadable run artifact.
-# Preview only: nothing here posts anywhere, and it needs no secrets.
+# Renders the Reels (video/). Two ways in:
+#  - every 10 minutes: renders whatever the site queued (/api/social/videos/queue) and uploads the MP4s
+#    to the "videos" release, where the site picks them up. Exits in seconds when nothing is queued.
+#  - by hand: renders the sample videos as a downloadable run artifact (nothing is uploaded).
+# Needs no secrets: it reads a public endpoint and writes to this repo's own release.
 name: Render videos
 on:
+  schedule:
+    - cron: "*/10 * * * *"
   workflow_dispatch:
     inputs:
       ids:
-        description: "Which videos (final raptordle race), blank for all"
+        description: "Samples to render by hand (final raptordle race), blank for all"
         required: false
         default: ""
+permissions:
+  contents: write
+concurrency: { group: render-videos, cancel-in-progress: false }
 jobs:
   render:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults: { run: { working-directory: video } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Anything queued?
+        id: q
+        if: github.event_name == 'schedule'
+        run: |
+          n=$(curl -fsS https://www.purpledinos.ca/api/social/videos/queue | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["jobs"]))' || echo 0)
+          echo "n=$n" >> "$GITHUB_OUTPUT"
+        working-directory: .
+      - if: github.event_name != 'schedule' || steps.q.outputs.n != '0'
+        uses: actions/checkout@v4
+      - if: github.event_name != 'schedule' || steps.q.outputs.n != '0'
+        uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: video/package-lock.json }
-      - run: npm ci
-      - run: npx remotion browser ensure
-      - run: node render.mjs ${{ inputs.ids }}
-      - uses: actions/upload-artifact@v4
+      - if: github.event_name != 'schedule' || steps.q.outputs.n != '0'
+        run: npm ci && npx remotion browser ensure
+      # Scheduled: render the queue and upload to the release.
+      - if: github.event_name == 'schedule' && steps.q.outputs.n != '0'
+        run: node jobs.mjs
+      - if: github.event_name == 'schedule' && steps.q.outputs.n != '0'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view videos >/dev/null 2>&1 || gh release create videos --title "Rendered Reels" --notes "Made by the Render videos workflow. Files older than 14 days are removed." --prerelease
+          files=$(sed 's#^#out/#' out/done.txt | tr '\n' ' ')
+          if [ -n "$files" ]; then gh release upload videos $files --clobber; fi
+          # Keep two weeks.
+          cutoff=$(date -u -d '14 days ago' +%s)
+          gh api "repos/${{ github.repository }}/releases/tags/videos" --jq '.assets[] | "\(.id) \(.created_at)"' | while read id at; do
+            [ "$(date -u -d "$at" +%s)" -lt "$cutoff" ] && gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$id" || true
+          done
+      # By hand: render the samples as an artifact.
+      - if: github.event_name == 'workflow_dispatch'
+        run: node render.mjs ${{ inputs.ids }}
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
         with: { name: videos, path: video/out/*.mp4, retention-days: 7 }
