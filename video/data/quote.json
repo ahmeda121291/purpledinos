@@ -1,0 +1,7 @@
+{
+  "speaker": "Darko Rajakovic", "role": "Raptors head coach",
+  "quote": "It’s very hard to play a game 5 versus 8. When Scottie takes 32 shots and gets 3 FTs and we got 14 free throws vs their 39… I don’t know what we’re talking about here.",
+  "context": "After Tuesday's 119-114 loss at the Rockets", "credit": "Esfandiar Baraheni", "opp": "Rockets",
+  "rows": [["Free-throw attempts", "14", "39", -1]],
+  "player": { "name": "Scottie Barnes", "line": [[39, "PTS"], ["17/32", "FG"], ["3/3", "FT"], [4, "REB"], [9, "AST"]] }
+}

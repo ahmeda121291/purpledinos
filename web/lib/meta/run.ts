@@ -86,6 +86,9 @@ export async function runSocial(db: any, origin: string) {
   const rdVideo = videoLive && t.hour >= 9 ? await rendered(db, `raptordle:${t.date}`) : null;
   const finalVideo = videoLive && lg ? await rendered(db, `final:${lg.game_id}`) : null;
   const raceVideo = videoLive && t.weekday === "Sun" ? await rendered(db, `race:${raceWeekOf(t.date)}`) : null;
+  // Quote Reel: 11 AM to 6 PM the day after a game, only when app_settings.quote_reel = live. Counts toward the cap.
+  const quoteVideo = videoLive && lg && lg.game_date === addDays(t.date, -1) && t.hour >= 11 && t.hour < 18 && (await setting(db, "quote_reel", "preview")) === "live"
+    ? await rendered(db, `quote:${lg.game_id}`) : null;
   // ---- Instagram ----
   if (lg && sinceFinal >= 60 && sinceFinal < 30 * 60) {
     ig.push({ kind: "ig_postgame", key: `ig:postgame:${lg.game_id}`, build: async () => { const d = await B.postgameData(lg); return d ? B.igPostgame(d) : null; } });
@@ -93,6 +96,7 @@ export async function runSocial(db: any, origin: string) {
   if (lg && finalVideo && sinceFinal >= 90 && sinceFinal < 30 * 60) ig.push({ kind: "ig_reel", key: `ig:reel:final:${lg.game_id}`, build: async () => reel(finalVideo, `${finalVideo.caption}\nEvery grade and the full box score: link in bio.\n\n#Raptors #WeTheNorth #NBA`) });
   if (rdVideo) ig.push({ kind: "ig_reel", key: `ig:raptordle:${t.date}`, build: async () => { const d = await B.raptordleData(db, t.date); return d ? reel(rdVideo, B.igRaptordle(d).caption) : null; } });
   else if (t.hour >= 9 && (!videoLive || t.hour >= 10)) ig.push({ kind: "ig_raptordle", key: `ig:raptordle:${t.date}`, build: async () => { const d = await B.raptordleData(db, t.date); return d ? B.igRaptordle(d) : null; } });
+  if (lg && quoteVideo) ig.push({ kind: "ig_reel", key: `ig:reel:quote:${lg.game_id}`, build: async () => reel(quoteVideo, `${quoteVideo.caption}\nBox score and grades: link in bio.\n\n#Raptors #WeTheNorth #NBA`) });
   if (t.hour >= 12 && t.hour < 21) ig.push({ kind: "ig_take", key: `ig:take:${t.date}`, build: async () => { const tk = await todaysTake(db, t.date); return tk ? B.igTake(tk) : null; } });
   if (lg && lg.game_date === addDays(t.date, -1) && t.hour >= 15) ig.push({ kind: "ig_milestone", key: `ig:milestone:${lg.game_id}`, skipIfEmpty: true, build: async () => { const d = await B.milestoneData(lg.game_id); return d ? B.igMilestone(d) : null; } });
   if (raceVideo && t.hour >= 15) ig.push({ kind: "ig_reel", key: `ig:statweek:${t.date}`, build: async () => reel(raceVideo, `${raceVideo.caption}\n\nEvery Raptor's numbers, any stat: link in bio.\n\n#Raptors #WeTheNorth #NBA`) });
@@ -104,6 +108,7 @@ export async function runSocial(db: any, origin: string) {
   }
   if (lg && finalVideo && sinceFinal >= 75 && sinceFinal < 30 * 60) fb.push({ kind: "fb_reel", key: `fb:reel:final:${lg.game_id}`, build: async () => reel(finalVideo, `${finalVideo.caption}\nEvery grade and the full box score: ${B.fbLink(gameHref(lg), "finalreel")}`) });
   if (raceVideo && t.hour >= 13) fb.push({ kind: "fb_reel", key: `fb:reel:race:${t.date}`, build: async () => reel(raceVideo, `${raceVideo.caption}\n\nChart any Raptor, any stat: ${B.fbLink("/stats-lab", "statrace")}`) });
+  if (lg && quoteVideo) fb.push({ kind: "fb_reel", key: `fb:reel:quote:${lg.game_id}`, build: async () => reel(quoteVideo, `${quoteVideo.caption}\n\nBox score and grades: ${B.fbLink(gameHref(lg), "quotereel")}`) });
   if (next && nextDate === t.date && t.mins >= Math.max(12 * 60, tipMins - 300) && t.mins < tipMins) fb.push({ kind: "fb_gameday", key: `fb:gameday:${t.date}`, build: async () => { const d = await B.gamedayData(); return d ? B.fbGameday(d) : null; } });
   if (t.weekday === "Mon" && t.hour >= 10) fb.push({ kind: "fb_schedule", key: `fb:schedule:${t.date}`, skipIfEmpty: true, build: async () => { const d = await B.scheduleData(t.date); return d ? B.fbSchedule(d) : null; } });
   if (t.weekday === "Wed" && t.hour >= 12) fb.push({ kind: "fb_raptordle", key: `fb:raptordle:${t.date}`, build: async () => { const d = await B.fbRaptordleData(db, t.date); return d ? B.fbRaptordle(d) : null; } });

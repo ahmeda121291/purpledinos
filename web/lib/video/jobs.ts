@@ -12,6 +12,7 @@ import { setting } from "../feed";
 import { etNow } from "../cadence";
 import { currentSeason } from "../nba";
 import * as B from "../meta/build";
+import { quoteJob } from "./quote";
 
 export const RELEASE = "https://github.com/ahmeda121291/purpledinos/releases/download/videos";
 export const releaseUrl = (file: string) => `${RELEASE}/${file}`;
@@ -45,6 +46,9 @@ export async function runVideos(db: any) {
   // Final Reel as soon as the game page has grades.
   const { data: lg } = await db.from("games").select("game_id, game_date, opponent_abbr, is_home").order("game_date", { ascending: false }).limit(1).maybeSingle();
   if (lg && lg.game_date >= addDays(t.date, -1)) tries.push([`final:${lg.game_id}`, () => finalJob(db, lg)]);
+  // Quote Reel: the morning after, 8:30 to 10:30, from what the beat writers posted overnight (app_settings.quote_reel).
+  if (lg && lg.game_date === addDays(t.date, -1) && t.mins >= 8 * 60 + 30 && t.mins < 10 * 60 + 30 && (await setting(db, "quote_reel", "preview")) !== "off")
+    tries.push([`quote:${lg.game_id}`, () => quoteJob(db, lg, (k, c, p, cap) => queue(db, k, c, p, cap))]);
   // Stat race: rendered the day before it's used (Thursday on X, Sunday on Instagram and Facebook).
   if (t.weekday === "Wed" || t.weekday === "Thu" || t.weekday === "Sat" || t.weekday === "Sun") tries.push([`race:${raceWeek(t.date)}`, () => raceJob(db, t.date)]);
 
