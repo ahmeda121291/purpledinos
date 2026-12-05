@@ -104,3 +104,45 @@ export async function metaHealth() {
   ]);
   return { page, ig, quota };
 }
+
+/* ---------- Reels (video) ---------- */
+// Instagram processes a Reel for anywhere from 20 seconds to a few minutes, so publishing is two
+// steps: igReelStart() makes the container (saved with the post), igReelFinish() publishes it once
+// Instagram says it's FINISHED (the next poster run if it isn't yet).
+export async function igReelStart(videoUrl: string, caption: string, trial: boolean) {
+  const token = process.env.META_ACCESS_TOKEN!, ig = process.env.META_IG_USER_ID!;
+  const p: Record<string, string> = { media_type: "REELS", video_url: videoUrl, caption, share_to_feed: "true", thumb_offset: "1500" };
+  // Trial Reels go to non-followers first; Instagram shares them with followers if they do well.
+  if (trial) p.trial_params = JSON.stringify({ graduation_strategy: "SS_PERFORMANCE" });
+  return String((await call("POST", `${ig}/media`, p, token)).id);
+}
+
+/** null = still processing; throws on ERROR / EXPIRED. Waits up to ~40 s in this run. */
+export async function igReelFinish(container: string) {
+  const token = process.env.META_ACCESS_TOKEN!, ig = process.env.META_IG_USER_ID!;
+  for (let i = 0; i < 5; i++) {
+    const j = await call("GET", container, { fields: "status_code,status" }, token);
+    if (j.status_code === "FINISHED") {
+      const pub = await call("POST", `${ig}/media_publish`, { creation_id: container }, token);
+      const info = await call("GET", pub.id, { fields: "permalink" }, token).catch(() => ({}));
+      return { id: String(pub.id), permalink: (info as any).permalink ?? null };
+    }
+    if (j.status_code === "ERROR" || j.status_code === "EXPIRED") throw new MetaError(`reel container ${j.status_code}: ${j.status ?? ""}`);
+    await sleep(8000);
+  }
+  return null;
+}
+
+/** A Facebook Page Reel: start an upload session, have Facebook fetch the file, then publish. */
+export async function fbReelPublish(videoUrl: string, description: string) {
+  const token = await pageAccess(), page = process.env.META_PAGE_ID!;
+  const start = await call("POST", `${page}/video_reels`, { upload_phase: "start" }, token);
+  const vid = String(start.video_id);
+  const res = await fetch(`https://rupload.facebook.com/video-upload/${V()}/${vid}`, {
+    method: "POST", headers: { Authorization: `OAuth ${token}`, file_url: videoUrl }, cache: "no-store", signal: AbortSignal.timeout(60000),
+  });
+  const up: any = await res.json().catch(() => ({}));
+  if (!res.ok || up?.success === false || up?.error) throw new MetaError(`reel upload ${res.status}: ${String(up?.error?.message ?? up?.debug_info?.message ?? "").slice(0, 200)}`, up?.error?.code);
+  await call("POST", `${page}/video_reels`, { upload_phase: "finish", video_id: vid, video_state: "PUBLISHED", description }, token);
+  return { id: vid, permalink: `https://www.facebook.com/reel/${vid}` };
+}

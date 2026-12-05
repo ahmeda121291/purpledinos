@@ -2,6 +2,7 @@
 import { admin, tokenOk } from "@/lib/ingest";
 import { runPoster } from "@/lib/poster";
 import { runSocial } from "@/lib/meta/run";
+import { runVideos } from "@/lib/video/jobs";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -12,7 +13,10 @@ export async function GET(req: Request) {
   if (!(await tokenOk(db, req))) return new Response("Unauthorized", { status: 401 });
   const { data: run } = await db.from("job_runs").insert({ job: "poster" }).select("id").single();
   try {
+    // Reels: queue the next renders and pick up finished ones first, so this run can post them.
+    const vids = await runVideos(db).catch((e: any) => [`video crashed: ${e?.message ?? e}`]);
     const res = await runPoster(db, "https://www.purpledinos.ca");
+    res.log.push(...vids.filter((l) => l !== "video: off"));
     // Instagram + Facebook (off unless app_settings.meta_mode says otherwise). Never breaks the X run.
     const social = await runSocial(db, "https://www.purpledinos.ca").catch((e: any) => ({ mode: "error", log: [`meta crashed: ${e?.message ?? e}`] }));
     res.log.push(...social.log.filter((l) => l !== "meta: off"));

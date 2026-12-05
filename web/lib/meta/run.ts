@@ -16,7 +16,9 @@ import { setting } from "../feed";
 import { notify } from "../notify";
 import { etNow } from "../cadence";
 import { getNextGame } from "../feeds";
-import { metaReady, igPublish, fbPublish, igStoryPublish, MetaError } from "./graph";
+import { metaReady, igPublish, fbPublish, igStoryPublish, igReelStart, igReelFinish, fbReelPublish, MetaError } from "./graph";
+import { rendered, videoMode } from "../video/jobs";
+import { gameHref } from "../gameHref";
 import { buildTake } from "./take";
 import * as B from "./build";
 import * as L from "./launch";
@@ -25,6 +27,8 @@ import type { Kind, Built, Platform } from "./build";
 const MAX_ATTEMPTS = 3;
 const DAY_CAP = 3, GAP_MIN = 90;
 const URGENT = new Set<Kind>(["ig_postgame", "fb_recap", "igs_raptordle", "igs_gameday", "igs_final", "igs_grade"]); // skip the cap, only need 30 minutes of air (stories: none)
+// The post-game Final Reel is the approved extra post on game nights (Dec 5): it skips the cap too.
+const isUrgent = (kind: string, key: string) => URGENT.has(kind as Kind) || key.includes(":reel:final:");
 
 type Cand = { kind: Kind; key: string; build: () => Promise<Built | null>; skipIfEmpty?: boolean };
 
@@ -49,6 +53,7 @@ export function launchCands(db: any, platform: Platform, date: string): Cand[] {
   ];
 }
 
+const raceWeekOf = (date: string) => { const d = new Date(date + "T12:00:00Z"); return new Date(Date.parse(date + "T12:00:00Z") - ((d.getUTCDay() + 6) % 7) * 86400000).toISOString().slice(0, 10); };
 const dayStartISO = (date: string) => new Date(`${date}T00:00:00-05:00`).toISOString();
 const addDays = (d: string, n: number) => new Date(Date.parse(d + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
 
@@ -73,19 +78,32 @@ export async function runSocial(db: any, origin: string) {
   const tipMins = next ? (() => { const d = new Date(next.tipISO); return Number(d.toLocaleString("en-CA", { timeZone: "America/Toronto", hour: "2-digit", hourCycle: "h23" })) * 60 + d.getMinutes(); })() : 0;
 
   const ig: Cand[] = [], fb: Cand[] = [];
+  // Video Reels (app_settings.video_mode = live): a rendered video takes the place of the image post,
+  // and the Final Reel is an extra post on game nights. Nothing waits on a video for long: Raptordle
+  // falls back to the image at 10 AM, the Sunday stat card at 4 PM.
+  const videoLive = (await videoMode(db)) === "live";
+  const reel = (video: { file: string } | null, caption: string): Built | null => (video ? { caption, payload: { video: video.file, caption }, slides: 1 } : null);
+  const rdVideo = videoLive && t.hour >= 9 ? await rendered(db, `raptordle:${t.date}`) : null;
+  const finalVideo = videoLive && lg ? await rendered(db, `final:${lg.game_id}`) : null;
+  const raceVideo = videoLive && t.weekday === "Sun" ? await rendered(db, `race:${raceWeekOf(t.date)}`) : null;
   // ---- Instagram ----
   if (lg && sinceFinal >= 60 && sinceFinal < 30 * 60) {
     ig.push({ kind: "ig_postgame", key: `ig:postgame:${lg.game_id}`, build: async () => { const d = await B.postgameData(lg); return d ? B.igPostgame(d) : null; } });
   }
-  if (t.hour >= 9) ig.push({ kind: "ig_raptordle", key: `ig:raptordle:${t.date}`, build: async () => { const d = await B.raptordleData(db, t.date); return d ? B.igRaptordle(d) : null; } });
+  if (lg && finalVideo && sinceFinal >= 90 && sinceFinal < 30 * 60) ig.push({ kind: "ig_reel", key: `ig:reel:final:${lg.game_id}`, build: async () => reel(finalVideo, `${finalVideo.caption}\nEvery grade and the full box score: link in bio.\n\n#Raptors #WeTheNorth #NBA`) });
+  if (rdVideo) ig.push({ kind: "ig_reel", key: `ig:raptordle:${t.date}`, build: async () => { const d = await B.raptordleData(db, t.date); return d ? reel(rdVideo, B.igRaptordle(d).caption) : null; } });
+  else if (t.hour >= 9 && (!videoLive || t.hour >= 10)) ig.push({ kind: "ig_raptordle", key: `ig:raptordle:${t.date}`, build: async () => { const d = await B.raptordleData(db, t.date); return d ? B.igRaptordle(d) : null; } });
   if (t.hour >= 12 && t.hour < 21) ig.push({ kind: "ig_take", key: `ig:take:${t.date}`, build: async () => { const tk = await todaysTake(db, t.date); return tk ? B.igTake(tk) : null; } });
   if (lg && lg.game_date === addDays(t.date, -1) && t.hour >= 15) ig.push({ kind: "ig_milestone", key: `ig:milestone:${lg.game_id}`, skipIfEmpty: true, build: async () => { const d = await B.milestoneData(lg.game_id); return d ? B.igMilestone(d) : null; } });
-  if (t.weekday === "Sun" && t.hour >= 15) ig.push({ kind: "ig_statweek", key: `ig:statweek:${t.date}`, skipIfEmpty: true, build: async () => { const d = await B.statWeekData(t.date); return d ? B.igStatWeek(d) : null; } });
+  if (raceVideo && t.hour >= 15) ig.push({ kind: "ig_reel", key: `ig:statweek:${t.date}`, build: async () => reel(raceVideo, `${raceVideo.caption}\n\nEvery Raptor's numbers, any stat: link in bio.\n\n#Raptors #WeTheNorth #NBA`) });
+  else if (t.weekday === "Sun" && t.hour >= (videoLive ? 16 : 15)) ig.push({ kind: "ig_statweek", key: `ig:statweek:${t.date}`, skipIfEmpty: true, build: async () => { const d = await B.statWeekData(t.date); return d ? B.igStatWeek(d) : null; } });
 
   // ---- Facebook ----
   if (lg && sinceFinal >= 45 && sinceFinal < 30 * 60) {
     fb.push({ kind: "fb_recap", key: `fb:recap:${lg.game_id}`, build: async () => { const d = await B.postgameData(lg); return d ? B.fbRecap(d) : null; } });
   }
+  if (lg && finalVideo && sinceFinal >= 75 && sinceFinal < 30 * 60) fb.push({ kind: "fb_reel", key: `fb:reel:final:${lg.game_id}`, build: async () => reel(finalVideo, `${finalVideo.caption}\nEvery grade and the full box score: ${B.fbLink(gameHref(lg), "finalreel")}`) });
+  if (raceVideo && t.hour >= 13) fb.push({ kind: "fb_reel", key: `fb:reel:race:${t.date}`, build: async () => reel(raceVideo, `${raceVideo.caption}\n\nChart any Raptor, any stat: ${B.fbLink("/stats-lab", "statrace")}`) });
   if (next && nextDate === t.date && t.mins >= Math.max(12 * 60, tipMins - 300) && t.mins < tipMins) fb.push({ kind: "fb_gameday", key: `fb:gameday:${t.date}`, build: async () => { const d = await B.gamedayData(); return d ? B.fbGameday(d) : null; } });
   if (t.weekday === "Mon" && t.hour >= 10) fb.push({ kind: "fb_schedule", key: `fb:schedule:${t.date}`, skipIfEmpty: true, build: async () => { const d = await B.scheduleData(t.date); return d ? B.fbSchedule(d) : null; } });
   if (t.weekday === "Wed" && t.hour >= 12) fb.push({ kind: "fb_raptordle", key: `fb:raptordle:${t.date}`, build: async () => { const d = await B.fbRaptordleData(db, t.date); return d ? B.fbRaptordle(d) : null; } });
@@ -113,16 +131,16 @@ export async function runSocial(db: any, origin: string) {
 async function runPlatform(db: any, origin: string, platform: Platform, cands: Cand[], live: boolean, date: string, log: string[], rule: Rule): Promise<boolean> {
   // What went out (or would have, in preview) today on this platform.
   const sent = live ? ["posted"] : ["posted", "preview"];
-  const { data: today } = await db.from("social_posts").select("kind, posted_at, created_at, status").eq("platform", platform).in("status", sent).gte(live ? "posted_at" : "created_at", dayStartISO(date));
+  const { data: today } = await db.from("social_posts").select("kind, dedupe_key, posted_at, created_at, status").eq("platform", platform).in("status", sent).gte(live ? "posted_at" : "created_at", dayStartISO(date));
   const rows = (today as any[]) ?? [];
   const times = rows.map((r) => Date.parse(r.posted_at ?? r.created_at)).sort((a, b) => b - a);
   const isLaunch = (k: string) => k.endsWith("_launch");
   // Regular and launch posts have separate daily caps; the gap counts every post on the platform.
-  const planned = rows.filter((r) => !URGENT.has(r.kind) && isLaunch(r.kind) === !!rule.launch).length;
+  const planned = rows.filter((r) => !isUrgent(r.kind, r.dedupe_key ?? "") && isLaunch(r.kind) === !!rule.launch).length;
   const lastAgo = times[0] ? (Date.now() - times[0]) / 60000 : Infinity;
 
   for (const c of cands) {
-    const urgent = URGENT.has(c.kind);
+    const urgent = isUrgent(c.kind, c.key);
     if (urgent ? platform !== "igs" && lastAgo < 30 : lastAgo < rule.gap || planned >= rule.cap) continue;
     const { data: had } = await db.from("social_posts").select("*").eq("dedupe_key", c.key).maybeSingle();
     if (had) {
@@ -154,6 +172,13 @@ export const imageUrls = (origin: string, row: any) => Array.from({ length: Math
 async function publish(db: any, origin: string, row: any, log: string[]) {
   const attempts = Number(row.attempts ?? 0) + 1;
   try {
+    if (row.payload?.video) {
+      const r = await publishReel(db, origin, row, log);
+      if (!r) return; // Instagram is still processing it: the next run publishes it
+      await db.from("social_posts").update({ status: "posted", posted_at: new Date().toISOString(), remote_id: r.id, permalink: r.permalink, attempts, error: null }).eq("id", row.id);
+      log.push(`${row.kind}: posted reel ${r.id}`);
+      return;
+    }
     const imgs = imageUrls(origin, row);
     const r = row.platform === "ig" ? await igPublish(imgs, row.caption) : row.platform === "igs" ? await igStoryPublish(imgs[0]) : await fbPublish(imgs[0], row.caption);
     await db.from("social_posts").update({ status: "posted", posted_at: new Date().toISOString(), remote_id: r.id, permalink: r.permalink, attempts, error: null }).eq("id", row.id);
@@ -182,4 +207,23 @@ async function todaysTake(db: any, date: string) {
   const { data } = await db.from("social_posts").select("payload").in("kind", ["ig_take", "fb_take"]).like("dedupe_key", `%:take:${date}`).limit(1).maybeSingle();
   if ((data as any)?.payload?.fb) return (data as any).payload;
   return buildTake(db, date);
+}
+
+// Reels: Facebook in one go; Instagram in two runs if it needs time to process the video.
+async function publishReel(db: any, origin: string, row: any, log: string[]) {
+  const url = `${origin}/api/social/video/${row.payload.video}`;
+  if (row.platform === "fb") return fbReelPublish(url, row.caption);
+  let container = row.payload.container as string | undefined;
+  if (!container) {
+    const trial = (await setting(db, "ig_trial_reels", "on")) === "on";
+    container = await igReelStart(url, row.caption, trial);
+    await db.from("social_posts").update({ status: "queued", payload: { ...row.payload, container } }).eq("id", row.id);
+  }
+  const r = await igReelFinish(container).catch(async (e) => {
+    // A container that errored can't be reused: the retry starts a fresh one.
+    await db.from("social_posts").update({ payload: { ...row.payload, container: null } }).eq("id", row.id);
+    throw e;
+  });
+  if (!r) log.push(`${row.kind}: Instagram still processing the video`);
+  return r;
 }

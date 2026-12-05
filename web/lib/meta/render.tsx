@@ -540,6 +540,7 @@ export function slideFor(kind: Kind, d: any, slide: number) {
     case "ig_launch": return igLaunch(d);
     case "fb_launch": return fbLaunch(d);
     case "igs_launch": return storyLaunch(d);
+    default: throw new Error(`${kind} is a video post, not a card`);
   }
 }
 
