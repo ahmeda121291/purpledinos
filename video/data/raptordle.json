@@ -1,0 +1,10 @@
+{
+  "no": 4, "today": 5,
+  "answer": { "name": "Terence Davis", "debut": 2019, "seasons": 2, "gp": 106, "ppg": 7.3, "rpg": 2.9, "apg": 1.4 },
+  "guesses": [
+    { "name": "Fred VanVleet", "debut": 2016, "seasons": 7, "gp": 417, "ppg": 14.6, "rpg": 3.3, "apg": 5.3 },
+    { "name": "Malachi Flynn", "debut": 2020, "seasons": 4, "gp": 175, "ppg": 5.4, "rpg": 1.8, "apg": 2.0 },
+    { "name": "Patrick McCaw", "debut": 2018, "seasons": 3, "gp": 68, "ppg": 3.6, "rpg": 2.0, "apg": 1.6 },
+    { "name": "Terence Davis", "debut": 2019, "seasons": 2, "gp": 106, "ppg": 7.3, "rpg": 2.9, "apg": 1.4 }
+  ]
+}

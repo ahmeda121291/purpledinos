@@ -2,6 +2,7 @@
 import { admin, tokenOk } from "@/lib/ingest";
 import { runFeed, feedMode } from "@/lib/feed";
 import { runHighlights } from "@/lib/highlights";
+import { runVoices } from "@/lib/voices";
 import { fastSync } from "@/lib/sync";
 import { setting, setSetting } from "@/lib/feed";
 import { getSchedule } from "@/lib/schedule";
@@ -35,7 +36,7 @@ export async function GET(req: Request) {
     // Files a just-finished game within minutes (see lib/sync): scores, record, box score, pages.
     const sync = await fastSync(db).catch((e: any) => [`sync failed: ${String(e?.message).slice(0, 100)}`]);
     const hero = await heroCheck(db).catch((e: any) => `hero failed: ${String(e?.message).slice(0, 80)}`);
-    const log = [...sync, hero, ...(await runFeed(db, mode)), ...(await runHighlights(db, mode))];
+    const log = [...sync, hero, ...(await runFeed(db, mode)), ...(await runHighlights(db, mode)), ...(await runVoices(db, mode))];
     if (run?.id) await db.from("job_runs").update({ status: "ok", finished_at: new Date().toISOString(), detail: log.join(" | ").slice(0, 900) }).eq("id", run.id);
     return Response.json({ ok: true, log });
   } catch (e: any) {
