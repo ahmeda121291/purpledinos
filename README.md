@@ -157,6 +157,7 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 - **Ops:** `/api/admin/social?token=…&check=1` (token reaches the Page and Instagram? posts nothing), `&build=1` (today's captions, saves nothing), `&run=1` (one run, like the cron).
 - Table `social_posts` (migration `supabase/migrations/20261205_social_posts.sql`, server-only).
 - **Setup (done Dec 5):** Meta Business portfolio, app "Purple Dinos Poster" (Live mode), system user `purpledinos-bot`; token and ids in Vercel env (`META_ACCESS_TOKEN`, `META_PAGE_ID`, `META_IG_USER_ID`). The app's privacy policy URL is `/privacy` and its data deletion URL is `/privacy#delete`. `meta_mode` went `live` Dec 5 11:10 Toronto.
+- **Engagement posts** (`lib/meta/engage.ts`, built Dec 6, switch `engage_mode` = `off` (default) / `live`): Instagram polls through the Graph API caption add-on (`poll_attachment`, feed posts only, 2-4 options, open 3 days; if Instagram rejects the poll the post goes out without it) on the take of the day (Agree / Disagree) and the post-game carousel (player of the game, top 3 grades), plus two new Instagram posts: a game-day poll 3 h before tip (who leads in scoring, top 4 scorers of the last 5 games) and an off-day "Better Raptor?" poll Mon-Sat 18:00 (14 fixed pairs, career numbers read from the database). Facebook Pages can't post polls through the API, so the preview, recap and take get a real question above the link (the take's question is written with the take, number-checked, no "comment/like/share" bait), plus a weekly fan question with no link, Friday 19:00 (Saturday if Friday is a game day). Instagram hashtags go from `#Raptors #WeTheNorth #NBA` to `#Raptors #WeTheNorth` plus the player's tag on single-player posts; Facebook stays without hashtags. All inside the existing 3-a-day cap. `/cards/social` shows the engagement versions (marked New / Changed).
 - **Launch burst** (`lib/meta/launch.ts`): extra history posts on top of the regular cadence, 9 AM-10 PM Toronto, while `app_settings.meta_launch_until` is today or later (set to 2026-12-07 for the Dec 5-7 launch). Caps per day: Instagram 7/3/3, Facebook 4/4/3 (plus a daily On This Day), Stories 2. Uses the SQL function `social_leaders`. Clear the setting to stop it early.
 
 ### 4.2 Video Reels (built Dec 5, 2026; live since Dec 5)
@@ -278,6 +279,7 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 | `vibe_mode`, `fan_mode`, `ask_mode`, `wire_mode`, `weekly_mode`, `company_mode` | per-feature kill switches |
 | `meta_mode` | Instagram + Facebook: `off` (default), `preview`, `live` |
 | `video_mode` | Reels: `off`, `preview` (queue + render only), `live` (also post) |
+| `engage_mode` | Engagement posts (IG polls, FB questions, hashtag trim): `off` (default), `live` |
 | `quote_reel` | Quote Reel: `off`, `preview` (render only, shows in `/cards/social`), `live` (posts 11 AM IG + FB; needs `video_mode = live`) |
 | `ig_trial_reels` | Instagram Reels go out as trial reels (`on` default) |
 | `voices_reads` | Voices lane X reads per day (20) |

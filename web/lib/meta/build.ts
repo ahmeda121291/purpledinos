@@ -18,7 +18,8 @@ export type Kind =
   | "fb_recap" | "fb_gameday" | "fb_raptordle" | "fb_schedule" | "fb_take"
   | "igs_raptordle" | "igs_gameday" | "igs_final" | "igs_grade"
   | "ig_reel" | "fb_reel" // video Reels (lib/video/jobs.ts renders them)
-  | "ig_launch" | "fb_launch" | "igs_launch"; // launch burst, Dec 5-7 2026 (lib/meta/launch.ts)
+  | "ig_launch" | "fb_launch" | "igs_launch" // launch burst, Dec 5-7 2026 (lib/meta/launch.ts)
+  | "ig_predict" | "ig_thisorthat" | "fb_question"; // engagement posts (lib/meta/engage.ts, engage_mode = live)
 export type Built = { caption: string; payload: any; slides: number; link?: string | null };
 
 export const KIND_META: Record<Kind, { platform: Platform; name: string; when: string }> = {
@@ -41,6 +42,9 @@ export const KIND_META: Record<Kind, { platform: Platform; name: string; when: s
   ig_launch: { platform: "ig", name: "Launch: Raptors history card", when: "Launch weekend only" },
   fb_launch: { platform: "fb", name: "Launch: history + link", when: "Launch weekend only" },
   igs_launch: { platform: "igs", name: "Story: launch card", when: "Launch weekend only" },
+  ig_predict: { platform: "ig", name: "Poll: who leads in scoring tonight", when: "Game days, 3 hours before tip" },
+  ig_thisorthat: { platform: "ig", name: "Poll: better Raptor, this or that", when: "Off days Mon-Sat, 6 PM" },
+  fb_question: { platform: "fb", name: "Fan question (no link)", when: "Fridays 7 PM (Saturday if Friday is a game day)" },
 };
 
 const IG_TAGS = "#Raptors #WeTheNorth #NBA";

@@ -59,17 +59,33 @@ async function ready(id: string, token: string) {
   throw new MetaError("container not ready after 30s");
 }
 
-/** One image, or a carousel when given 2-10 image URLs (all public JPEGs, same aspect ratio). */
-export async function igPublish(images: string[], caption: string) {
+// Instagram poll (caption add-on, Sept 2026): 2-4 options of 1-25 characters, on feed posts, carousels
+// and Reels (not Stories). The caption is the question. Same shape as the Threads API's poll_attachment.
+export const pollParam = (poll?: string[] | null): Record<string, string> => {
+  const opts = (poll ?? []).map((o) => String(o).trim().slice(0, 25)).filter(Boolean).slice(0, 4);
+  if (opts.length < 2) return {};
+  return { poll_attachment: JSON.stringify(Object.fromEntries(opts.map((o, i) => [`option_${"abcd"[i]}`, o]))) };
+};
+// If Instagram rejects the poll itself (a parameter error), post without it rather than lose the post.
+const pollRejected = (e: any) => e instanceof MetaError && (e.code === 100 || /poll/i.test(e.message));
+
+/** One image, or a carousel when given 2-10 image URLs (all public JPEGs, same aspect ratio). Optional poll. */
+export async function igPublish(images: string[], caption: string, poll?: string[] | null) {
   const token = process.env.META_ACCESS_TOKEN!, ig = process.env.META_IG_USER_ID!;
+  const withPoll = async (p: Record<string, string>) => {
+    const extra = pollParam(poll);
+    if (!Object.keys(extra).length) return (await call("POST", `${ig}/media`, p, token)).id;
+    try { return (await call("POST", `${ig}/media`, { ...p, ...extra }, token)).id; }
+    catch (e) { if (!pollRejected(e)) throw e; console.warn(`instagram poll rejected, posting without it: ${(e as Error).message}`); return (await call("POST", `${ig}/media`, p, token)).id; }
+  };
   let creation: string;
   if (images.length === 1) {
-    creation = (await call("POST", `${ig}/media`, { image_url: images[0], caption }, token)).id;
+    creation = await withPoll({ image_url: images[0], caption });
   } else {
     const kids: string[] = [];
     for (const url of images.slice(0, 10)) kids.push((await call("POST", `${ig}/media`, { image_url: url, is_carousel_item: "true" }, token)).id);
     for (const k of kids) await ready(k, token);
-    creation = (await call("POST", `${ig}/media`, { media_type: "CAROUSEL", children: kids.join(","), caption }, token)).id;
+    creation = await withPoll({ media_type: "CAROUSEL", children: kids.join(","), caption });
   }
   await ready(creation, token);
   const pub = await call("POST", `${ig}/media_publish`, { creation_id: creation }, token);

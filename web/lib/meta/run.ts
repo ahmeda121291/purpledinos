@@ -14,7 +14,7 @@
 // problem (right away) or after the third failure.
 import { setting } from "../feed";
 import { notify } from "../notify";
-import { etNow } from "../cadence";
+import { etNow, isGameDay } from "../cadence";
 import { getNextGame } from "../feeds";
 import { metaReady, igPublish, fbPublish, igStoryPublish, igReelStart, igReelFinish, fbReelPublish, MetaError } from "./graph";
 import { rendered, videoMode } from "../video/jobs";
@@ -22,6 +22,7 @@ import { gameHref } from "../gameHref";
 import { buildTake } from "./take";
 import * as B from "./build";
 import * as L from "./launch";
+import * as E from "./engage";
 import type { Kind, Built, Platform } from "./build";
 
 const MAX_ATTEMPTS = 3;
@@ -114,6 +115,19 @@ export async function runSocial(db: any, origin: string) {
   if (t.weekday === "Wed" && t.hour >= 12) fb.push({ kind: "fb_raptordle", key: `fb:raptordle:${t.date}`, build: async () => { const d = await B.fbRaptordleData(db, t.date); return d ? B.fbRaptordle(d) : null; } });
   if (t.hour >= 17 && t.hour < 22) fb.push({ kind: "fb_take", key: `fb:take:${t.date}`, build: async () => { const tk = await todaysTake(db, t.date); return tk ? B.fbTake(tk) : null; } });
 
+  // ---- Engagement posts (app_settings.engage_mode = live; see lib/meta/engage.ts) ----
+  if ((await setting(db, "engage_mode", "off")) === "live") {
+    const deco = (list: Cand[]) => list.forEach((c) => { const b = c.build; c.build = async () => E.decorate(c.kind, await b()); });
+    deco(ig); deco(fb);
+    const gameToday = await isGameDay(db, t.date).catch(() => true); // unsure = treat as a game day (no off-day posts)
+    if (next && nextDate === t.date && t.mins >= tipMins - 180 && t.mins < tipMins - 30)
+      ig.unshift({ kind: "ig_predict", key: `ig:predict:${t.date}`, skipIfEmpty: true, build: async () => { const d = await E.predictData(); return d ? E.igPredict(d) : null; } });
+    if (!gameToday && t.weekday !== "Sun" && t.hour >= 18 && t.hour < 22)
+      ig.push({ kind: "ig_thisorthat", key: `ig:thisorthat:${t.date}`, skipIfEmpty: true, build: async () => { const d = await E.thisOrThatData(t.date); return d ? E.igThisOrThat(d) : null; } });
+    if (!gameToday && (t.weekday === "Fri" || t.weekday === "Sat") && t.hour >= 19 && t.hour < 22)
+      fb.push({ kind: "fb_question", key: `fb:question:${raceWeekOf(t.date)}`, build: async () => E.fbQuestion(E.questionData(t.date)) });
+  }
+
   // ---- Instagram Stories ----
   const igs: Cand[] = [];
   if (lg && sinceFinal >= 20 && sinceFinal < 6 * 60) igs.push({ kind: "igs_final", key: `igs:final:${lg.game_id}`, build: async () => { const d = await B.postgameData(lg); return d ? B.storyOf(d) : null; } });
@@ -185,7 +199,7 @@ async function publish(db: any, origin: string, row: any, log: string[]) {
       return;
     }
     const imgs = imageUrls(origin, row);
-    const r = row.platform === "ig" ? await igPublish(imgs, row.caption) : row.platform === "igs" ? await igStoryPublish(imgs[0]) : await fbPublish(imgs[0], row.caption);
+    const r = row.platform === "ig" ? await igPublish(imgs, row.caption, row.payload?.poll) : row.platform === "igs" ? await igStoryPublish(imgs[0]) : await fbPublish(imgs[0], row.caption);
     await db.from("social_posts").update({ status: "posted", posted_at: new Date().toISOString(), remote_id: r.id, permalink: r.permalink, attempts, error: null }).eq("id", row.id);
     log.push(`${row.kind}: posted ${r.id}`);
   } catch (e: any) {
