@@ -72,13 +72,28 @@ export async function postgameData(game?: any) {
     normal: r.normal?.line ?? "",
   }));
   const quarters = (p.espn?.quarters ?? []).map((q: any) => ({ tor: q.tor, opp: q.opp }));
+  // The rough night: the lowest grade among players who played real minutes (not one of the top three).
+  const lowRow = graded.filter((r: any) => Number(r.minutes) >= 15).slice(-1)[0];
+  const low = lowRow && graded.indexOf(lowRow) >= 3 ? { name: lowRow.full_name, lab: lowRow.lab, pts: lowRow.pts, fgm: lowRow.fgm, fga: lowRow.fga, min: Math.round(lowRow.minutes) } : null;
   return {
     gameId: p.game.game_id, date: p.game.game_date, dateLong: longDay(p.game.game_date), opp: p.oppName, oppAbbr: p.game.opponent_abbr,
     home: p.game.is_home, won: p.won, us: p.game.team_pts, them: p.game.opp_pts, record: `${p.ctx.w}-${p.ctx.l}`,
     streak: p.ctx.streak, venue: p.espn?.venue ?? null, quarters, top,
     deciders: p.dec.map((d: any) => d.line), oppTop: p.oppTop ? { name: p.oppTop.name, pts: p.oppTop.pts } : null,
     missing: p.gctx.missing.slice(0, 3), href: gameHref(p.game), team: teamTable(p.tor, p.opp),
+    low, verdict: verdictOf(p.won, p.dec.map((d: any) => d.line)[0]),
   };
+}
+
+// The one-line verdict on the post-game cards, from the stat that decided the game. Plain, no hype.
+export function verdictOf(won: boolean, decider?: string) {
+  const k = String(decider ?? "").split(":")[0].toLowerCase();
+  if (/free throw/.test(k)) return won ? "Won it at the line" : "Lost it at the line";
+  if (/three/.test(k)) return won ? "Won it from three" : "Lost it from three";
+  if (/field goal|shooting/.test(k)) return won ? "Outshot and outscored them" : "Outshot and outscored";
+  if (/rebound/.test(k)) return won ? "Owned the glass" : "Beaten on the glass";
+  if (/turnover/.test(k)) return won ? "Won the turnover battle" : "Gave it away";
+  return won ? "Got it done" : "Came up short";
 }
 
 // [label, Toronto, opponent, 1 if Toronto was better / -1 if the opponent was / 0]
@@ -233,7 +248,7 @@ export async function gamedayData() {
   const { data: pv } = await db.from("v_previews").select("content, picks").eq("game_date", date).maybeSingle();
   const c = (pv as any)?.content;
   return {
-    date, opp: next.opponent, home: next.isHome, tip: fmtTime(next.tipISO), day: fmtDay(next.tipISO), venue: next.venue ?? null,
+    date, opp: next.opponent, oppAbbr: next.opponentAbbr || null, home: next.isHome, tip: fmtTime(next.tipISO), day: fmtDay(next.tipISO), venue: next.venue ?? null,
     headline: c?.headline ?? null, one: c?.one_number ? { big: c.one_number.big, label: c.one_number.label } : null,
     hasPreview: Boolean(c),
   };
@@ -274,10 +289,12 @@ export function fbSchedule(d: any): Built {
 
 // ---------- Take of the day (IG noon, FB 5 PM, different wording on each) ----------
 export function igTake(t: Take): Built {
-  const lines = [`Take of the day: ${t.ig.take}`];
+  const vibe = t.kind === "vibe" && (t.facts as any)?.themes?.length;
+  const lines = [vibe ? `Vibe check: Raptors fans are at ${t.facts.score} out of 100 today. ${t.ig.take}` : `Take of the day: ${t.ig.take}`];
   if (t.credit) lines.push(`${t.credit}.`);
+  if (vibe) lines.push("Swipe for the three storylines and who's getting the love and the heat.");
   lines.push("More numbers like this every day: link in bio.", "", IG_TAGS);
-  return { caption: lines.join("\n"), payload: { ...t, side: "ig" }, slides: 1 };
+  return { caption: lines.join("\n"), payload: { ...t, side: "ig" }, slides: vibe ? 3 : 1 };
 }
 
 export function fbTake(t: Take): Built {

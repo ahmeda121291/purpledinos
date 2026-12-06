@@ -6,9 +6,18 @@ import type { Kind } from "./build";
 
 const TAKE = {
   kind: "vibe", date: "2026-12-05", credit: null, path: "/",
-  facts: { score: 62, label: "Encouraged, getting restless", date: "2026-12-04", record: "8-13", earlier: { score: 66, date: "2026-12-03" } },
-  ig: { headline: "Patience is running out at 8-13", big: "62", bigLabel: "Vibe Index, out of 100", take: "Fans are still sold on Graves and Shead, but the mood has slipped from 66 to 62 in two days, and the talk has moved from moral victories to trade targets. A team this young needs another month before anyone hits the panic button. Too patient?", caption: "" },
-  fb: { question: "Is 62 too generous for an 8-13 team?", headline: "Raptors fans are done with moral victories", big: "62", bigLabel: "Vibe Index today, down from 66", take: "The Vibe Index, our daily read of Raptors fans online, slipped to 62 out of 100. Fans still like what Allen Graves and Jamal Shead are showing, but at 8-13 the conversation has turned to trades. That is the wrong reflex this early: the young core needs minutes, not a shake-up.", caption: "" },
+  facts: {
+    score: 58, label: "Impatient, awaiting reinforcements", emoji: "⏳", date: "2026-12-06", record: "8-13", earlier: { score: 62, date: "2026-12-04" },
+    themes: [
+      { title: "The Sabonis debate", take: "Some call him a clear upgrade on Poeltl; others balk at the defence and the price in picks." },
+      { title: "Waiting on the injured", take: "Reinforcements are reportedly close, but no word on Kawhi and Barrett is still a few steps away." },
+      { title: "Barnes appreciation", take: "Praise for Scottie Barnes is near unanimous, with a side argument over who doubted him first." },
+    ],
+    hot: { name: "Scottie Barnes", why: "Praise keeps piling up, including from former doubters." },
+    cold: { name: "Jakob Poeltl", why: "Fans are openly shopping for an upgrade at centre." },
+  },
+  ig: { headline: "Patience is running out at 8-13", big: "58", bigLabel: "Vibe Index, out of 100", take: "The mood has slipped from 62 to 58 and the talk has moved from moral victories to trade targets. A team this young needs another month before anyone hits the panic button.", caption: "" },
+  fb: { question: "Is 58 too generous for an 8-13 team?", headline: "Raptors fans are done with moral victories", big: "58", bigLabel: "Vibe Index today, down from 62", take: "The Vibe Index, our daily read of Raptors fans online, slipped to 62 out of 100. Fans still like what Allen Graves and Jamal Shead are showing, but at 8-13 the conversation has turned to trades. That is the wrong reflex this early: the young core needs minutes, not a shake-up.", caption: "" },
 };
 
 type Sample = { data: any; note?: string };
@@ -26,8 +35,9 @@ export const SAMPLES = {
       deciders: ["Field goal shooting: Toronto 45.5%, Spurs 54.7%.", "Free throws made: Toronto 21 of 31, Spurs 30 of 34."],
       team: [["Field goals", "45.5%", "54.7%", -1], ["Threes", "8/21", "8/28", 0], ["Free throws", "21/31", "30/34", -1], ["Rebounds", "41", "39", 1], ["Turnovers", "12", "13", 1]],
       oppTop: null, missing: [], href: "/games/2026-12-02-raptors-at-spurs",
+      low: { name: "Alijah Martin", lab: "C-", pts: 12, fgm: 4, fga: 13, min: 24 }, verdict: "Outshot and outscored",
     },
-    note: "Quarter scores are made up for the sample; the real post uses ESPN's line score.",
+    note: "Quarter scores and the rough-night line are made up for the sample; the real post uses ESPN's line score and the lowest Lab grade among players with 15+ minutes.",
   },
   ig_raptordle: {
     data: { no: 5, date: "2026-12-05", y: { no: 4, answer: "Terence Davis", played: 64, solved: 23, pct: 36, dist: [0, 1, 2, 5, 6, 4, 3, 2], showRate: true } },
@@ -47,7 +57,7 @@ export const SAMPLES = {
   igs_grade: { data: null as any },
   fb_recap: { data: null as any },
   fb_gameday: {
-    data: { date: "2026-12-02", opp: "Spurs", home: false, tip: "8:00 PM", day: "Wed, Dec 2", venue: "Frost Bank Center", headline: "Spurs are 17-5. We are, well, us.", one: { big: "27.4", label: "Free throws we hand out" }, hasPreview: true },
+    data: { date: "2026-12-02", opp: "Spurs", oppAbbr: "SA", home: false, tip: "8:00 PM", day: "Wed, Dec 2", venue: "Frost Bank Center", headline: "Spurs are 17-5. We are, well, us.", one: { big: "27.4", label: "Free throws we hand out" }, hasPreview: true },
   },
   fb_raptordle: {
     data: { no: 5, board: null },
@@ -94,4 +104,4 @@ SAMPLES.ig_thisorthat = {
   },
   note: "New. Real career numbers from our database. 14 pairs rotate (Carter/Bosh, Siakam/DeRozan, Barnes/Siakam...).",
 };
-SAMPLES.fb_question = { data: { q: "Your all-time Raptors starting five?", sub: "Five names, any era. Bench is optional.", label: "Fan question" }, note: "New. 12 questions rotate weekly. No link on purpose: this one is for comments." };
+SAMPLES.fb_question = { data: { q: "Your all-time Raptors starting five?", sub: "Five names, any era. Bench is optional.", slots: ["PG", "SG", "SF", "PF", "C"], label: "Fan question" }, note: "New. 12 questions rotate weekly. No link on purpose: this one is for comments." };
