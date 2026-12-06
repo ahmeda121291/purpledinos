@@ -18,6 +18,7 @@ import { etNow, isGameDay } from "../cadence";
 import { getNextGame } from "../feeds";
 import { metaReady, igPublish, fbPublish, igStoryPublish, igReelStart, igReelFinish, fbReelPublish, MetaError } from "./graph";
 import { rendered, videoMode } from "../video/jobs";
+import { chartKey } from "../video/charts";
 import { gameHref } from "../gameHref";
 import { buildTake } from "./take";
 import * as B from "./build";
@@ -87,7 +88,14 @@ export async function runSocial(db: any, origin: string) {
   // A Reel that failed all its tries gives its slot back to the image post (same key, see runPlatform).
   const rdVideo = videoLive && t.hour >= 9 && !(await reelDead(db, `ig:raptordle:${t.date}`)) ? await rendered(db, `raptordle:${t.date}`) : null;
   const finalVideo = videoLive && lg ? await rendered(db, `final:${lg.game_id}`) : null;
-  const raceVideo = videoLive && t.weekday === "Sun" && !(await reelDead(db, `ig:statweek:${t.date}`)) ? await rendered(db, `race:${raceWeekOf(t.date)}`) : null;
+  // Chart Reel of the day (lib/video/charts.ts): Instagram 3 PM, Facebook 1 PM. Sunday's is the weekly stat race,
+  // which keeps its old keys (ig:statweek, fb:reel:race) and its image fallback on Instagram at 4 PM.
+  const sunday = t.weekday === "Sun";
+  const igChartKey = sunday ? `ig:statweek:${t.date}` : `ig:chart:${t.date}`;
+  const chartVideo = videoLive && !(await reelDead(db, igChartKey)) ? await rendered(db, chartKey(t.date)) : null;
+  const fbChartVideo = videoLive ? await rendered(db, chartKey(t.date)) : null;
+  const gameToday = await isGameDay(db, t.date).catch(() => true); // unsure = treat as a game day
+  const dayAfter = Boolean(lg && lg.game_date === addDays(t.date, -1));
   // Quote Reel: 11 AM to 6 PM the day after a game, only when app_settings.quote_reel = live. Counts toward the cap.
   const quoteVideo = videoLive && lg && lg.game_date === addDays(t.date, -1) && t.hour >= 11 && t.hour < 18 && (await setting(db, "quote_reel", "preview")) === "live"
     ? await rendered(db, `quote:${lg.game_id}`) : null;
@@ -99,32 +107,31 @@ export async function runSocial(db: any, origin: string) {
   if (rdVideo) ig.push({ kind: "ig_reel", key: `ig:raptordle:${t.date}`, build: async () => { const d = await B.raptordleData(db, t.date); return d ? reel(rdVideo, B.igRaptordle(d).caption) : null; } });
   else if (t.hour >= 9 && (!videoLive || t.hour >= 10)) ig.push({ kind: "ig_raptordle", key: `ig:raptordle:${t.date}`, build: async () => { const d = await B.raptordleData(db, t.date); return d ? B.igRaptordle(d) : null; } });
   if (lg && quoteVideo) ig.push({ kind: "ig_reel", key: `ig:reel:quote:${lg.game_id}`, build: async () => reel(quoteVideo, `${quoteVideo.caption}\nBox score and grades: link in bio.\n\n#Raptors #WeTheNorth #NBA`) });
-  if (t.hour >= 12 && t.hour < 21) ig.push({ kind: "ig_take", key: `ig:take:${t.date}`, build: async () => { const tk = await todaysTake(db, t.date); return tk ? B.igTake(tk) : null; } });
+  // Dec 6: the daily Take of the day image is gone from Instagram (the chart Reel took its slot).
+  if (chartVideo && t.hour >= 15) ig.push({ kind: "ig_reel", key: igChartKey, build: async () => reel(chartVideo, `${chartVideo.caption}\n\nEvery Raptor's numbers, any stat: link in bio.\n\n#Raptors #WeTheNorth #NBA`) });
+  else if (sunday && t.hour >= (videoLive ? 16 : 15)) ig.push({ kind: "ig_statweek", key: igChartKey, skipIfEmpty: true, build: async () => { const d = await B.statWeekData(t.date); return d ? B.igStatWeek(d) : null; } });
   if (lg && lg.game_date === addDays(t.date, -1) && t.hour >= 15) ig.push({ kind: "ig_milestone", key: `ig:milestone:${lg.game_id}`, skipIfEmpty: true, build: async () => { const d = await B.milestoneData(lg.game_id); return d ? B.igMilestone(d) : null; } });
-  if (raceVideo && t.hour >= 15) ig.push({ kind: "ig_reel", key: `ig:statweek:${t.date}`, build: async () => reel(raceVideo, `${raceVideo.caption}\n\nEvery Raptor's numbers, any stat: link in bio.\n\n#Raptors #WeTheNorth #NBA`) });
-  else if (t.weekday === "Sun" && t.hour >= (videoLive ? 16 : 15)) ig.push({ kind: "ig_statweek", key: `ig:statweek:${t.date}`, skipIfEmpty: true, build: async () => { const d = await B.statWeekData(t.date); return d ? B.igStatWeek(d) : null; } });
 
   // ---- Facebook ----
   if (lg && sinceFinal >= 45 && sinceFinal < 30 * 60) {
     fb.push({ kind: "fb_recap", key: `fb:recap:${lg.game_id}`, build: async () => { const d = await B.postgameData(lg); return d ? B.fbRecap(d) : null; } });
   }
   if (lg && finalVideo && sinceFinal >= 75 && sinceFinal < 30 * 60) fb.push({ kind: "fb_reel", key: `fb:reel:final:${lg.game_id}`, build: async () => reel(finalVideo, `${finalVideo.caption}\nEvery grade and the full box score: ${B.fbLink(gameHref(lg), "finalreel")}`) });
-  if (raceVideo && t.hour >= 13) fb.push({ kind: "fb_reel", key: `fb:reel:race:${t.date}`, build: async () => reel(raceVideo, `${raceVideo.caption}\n\nChart any Raptor, any stat: ${B.fbLink("/stats-lab", "statrace")}`) });
+  if (fbChartVideo && t.hour >= 13) fb.push({ kind: "fb_reel", key: sunday ? `fb:reel:race:${t.date}` : `fb:chart:${t.date}`, build: async () => reel(fbChartVideo, `${fbChartVideo.caption}\n\nChart any Raptor, any stat: ${B.fbLink("/stats-lab", sunday ? "statrace" : "chartreel")}`) });
   if (lg && quoteVideo) fb.push({ kind: "fb_reel", key: `fb:reel:quote:${lg.game_id}`, build: async () => reel(quoteVideo, `${quoteVideo.caption}\n\nBox score and grades: ${B.fbLink(gameHref(lg), "quotereel")}`) });
   if (next && nextDate === t.date && t.mins >= Math.max(12 * 60, tipMins - 300) && t.mins < tipMins) fb.push({ kind: "fb_gameday", key: `fb:gameday:${t.date}`, build: async () => { const d = await B.gamedayData(); return d ? B.fbGameday(d) : null; } });
   if (t.weekday === "Mon" && t.hour >= 10) fb.push({ kind: "fb_schedule", key: `fb:schedule:${t.date}`, skipIfEmpty: true, build: async () => { const d = await B.scheduleData(t.date); return d ? B.fbSchedule(d) : null; } });
   if (t.weekday === "Wed" && t.hour >= 12) fb.push({ kind: "fb_raptordle", key: `fb:raptordle:${t.date}`, build: async () => { const d = await B.fbRaptordleData(db, t.date); return d ? B.fbRaptordle(d) : null; } });
-  if (t.hour >= 17 && t.hour < 22) fb.push({ kind: "fb_take", key: `fb:take:${t.date}`, build: async () => { const tk = await todaysTake(db, t.date); return tk ? B.fbTake(tk) : null; } });
+  // Take of the day: off days only (not a game day, not the day after one).
+  if (!gameToday && !dayAfter && t.hour >= 17 && t.hour < 22) fb.push({ kind: "fb_take", key: `fb:take:${t.date}`, build: async () => { const tk = await todaysTake(db, t.date); return tk ? B.fbTake(tk) : null; } });
 
   // ---- Engagement posts (app_settings.engage_mode = live; see lib/meta/engage.ts) ----
   if ((await setting(db, "engage_mode", "off")) === "live") {
     const deco = (list: Cand[]) => list.forEach((c) => { const b = c.build; c.build = async () => E.decorate(c.kind, await b()); });
     deco(ig); deco(fb);
-    const gameToday = await isGameDay(db, t.date).catch(() => true); // unsure = treat as a game day (no off-day posts)
     if (next && nextDate === t.date && t.mins >= tipMins - 180 && t.mins < tipMins - 30)
       ig.unshift({ kind: "ig_predict", key: `ig:predict:${t.date}`, skipIfEmpty: true, build: async () => { const d = await E.predictData(); return d ? E.igPredict(d) : null; } });
-    if (!gameToday && t.weekday !== "Sun" && t.hour >= 18 && t.hour < 22)
-      ig.push({ kind: "ig_thisorthat", key: `ig:thisorthat:${t.date}`, skipIfEmpty: true, build: async () => { const d = await E.thisOrThatData(t.date); return d ? E.igThisOrThat(d) : null; } });
+    // Dec 6: the static This or That poll is gone; Wednesday's Duel chart Reel replaces it.
     if (!gameToday && (t.weekday === "Fri" || t.weekday === "Sat") && t.hour >= 19 && t.hour < 22)
       fb.push({ kind: "fb_question", key: `fb:question:${raceWeekOf(t.date)}`, build: async () => E.fbQuestion(E.questionData(t.date)) });
   }
@@ -167,7 +174,7 @@ async function runPlatform(db: any, origin: string, platform: Platform, cands: C
       // The Reel for this slot failed for good: the image version takes its place in the same row.
       const built = await c.build().catch(() => null);
       if (!built) continue;
-      const { data: row } = await db.from("social_posts").update({ kind: c.kind, caption: built.caption, link: built.link ?? null, payload: built.payload, slides: built.slides, status: "queued", attempts: 0, error: null }).eq("id", had.id).select("*").single();
+      const { data: row } = await db.from("social_posts").update({ kind: c.kind, caption: built.caption, link: built.link ?? null, payload: built.payload, slides: built.slides, status: "queued", attempts: 0, error: `Reel failed ${had.attempts}x, image posted instead. Last error: ${String(had.error ?? "").slice(0, 400)}` }).eq("id", had.id).select("*").single();
       if (!row) continue;
       log.push(`${c.kind}: Reel failed, posting the image instead`);
       await publish(db, origin, row, log);
@@ -216,7 +223,8 @@ async function publish(db: any, origin: string, row: any, log: string[]) {
     }
     const imgs = imageUrls(origin, row);
     const r = row.platform === "ig" ? await igPublish(imgs, row.caption, row.payload?.poll) : row.platform === "igs" ? await igStoryPublish(imgs[0]) : await fbPublish(imgs[0], row.caption);
-    await db.from("social_posts").update({ status: "posted", posted_at: new Date().toISOString(), remote_id: r.id, permalink: r.permalink, attempts, error: null }).eq("id", row.id);
+    // Keep a note when this image replaced a failed Reel, so the Reel error can still be read.
+    await db.from("social_posts").update({ status: "posted", posted_at: new Date().toISOString(), remote_id: r.id, permalink: r.permalink, attempts, error: /^Reel failed/.test(String(row.error ?? "")) ? row.error : null }).eq("id", row.id);
     log.push(`${row.kind}: posted ${r.id}`);
   } catch (e: any) {
     const msg = String(e?.message ?? e);

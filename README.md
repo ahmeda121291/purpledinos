@@ -48,7 +48,7 @@ web/        Next.js 15 app (pages, API routes, cron endpoints, image cards)
   app/        routes (pages + /api)
   components/ UI
   lib/        all logic (posting, grading, data, email, auth, game)
-video/      Remotion project: the Reels (Final, Raptordle, stat race, Quote), rendered by GitHub Actions
+video/      Remotion project: the Reels (Final, Raptordle, Quote, stat race and the daily chart Reels), rendered by GitHub Actions
 pipeline/   Python jobs for the one-time 1995-to-today history backfill (nba_api)
 supabase/   schema migration (core tables); later changes were applied live
 ```
@@ -149,7 +149,7 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 ### 4.1 Instagram and Facebook (built Dec 5, 2026; live since Dec 5)
 - Code: `web/lib/meta/` (`build.ts` what each post says, `render.tsx` the images, `graph.ts` the Meta Graph API, `run.ts` when things post). Runs inside the 15-minute poster cron, after X; a crash there never stops the X run.
 - **Switch:** `app_settings.meta_mode` = `off` (default), `preview` (builds posts into `social_posts` without sending) or `live` (sends, but only when the three Meta env vars are set; otherwise it acts like preview).
-- **Instagram and Facebook never share a post.** Instagram feed (1080x1350 JPEGs, no links in captions, "link in bio"): Raptordle 9:00 (today's teaser + yesterday's answer; solve rate only from 10 players), take of the day 12:00, post-game carousel ~60 min after our X Final (score, top 3 Lab grades with vs-his-normal, what decided it + team stats), Sunday stat of the week 15:00, career-high milestone the day after from 15:00. Instagram Stories (1080x1920, no link stickers through the API): Raptordle 9:00, game-day matchup 2 h before tip, final score ~20 min after the Final, top grade the next morning from 10:00. Facebook (1200x630 photo posts with a tagged link, `utm_source=facebook`): game-day preview + preview link (from max(noon, tip minus 5 h)), recap + game page link ~45 min after the Final, take of the day 17:00, Monday week ahead 10:00, Wednesday Raptordle 12:00. Reposting other accounts on Instagram isn't possible through the API, and isn't done.
+- **Instagram and Facebook can share a video** (Dec 6: the daily chart Reel goes to both, different captions and times); image posts are still different per platform. Instagram feed (1080x1350 JPEGs, no links in captions, "link in bio"): Raptordle 9:00 (today's teaser + yesterday's answer; solve rate only from 10 players), chart Reel 15:00 daily (4.2), post-game carousel ~60 min after our X Final (score, top 3 Lab grades with vs-his-normal, what decided it + team stats), Sunday stat of the week 15:00, career-high milestone the day after from 15:00. Instagram Stories (1080x1920, no link stickers through the API): Raptordle 9:00, game-day matchup 2 h before tip, final score ~20 min after the Final, top grade the next morning from 10:00. Facebook (1200x630 photo posts with a tagged link, `utm_source=facebook`): game-day preview + preview link (from max(noon, tip minus 5 h)), recap + game page link ~45 min after the Final, chart Reel 13:00 daily (4.2), take of the day 17:00 on off days only (no game today or yesterday), Monday week ahead 10:00, Wednesday Raptordle 12:00. Reposting other accounts on Instagram isn't possible through the API, and isn't done.
 - **Take of the day** (`lib/meta/take.ts`): one opinion a day backed by one number, written once by Claude (`fan_model`) in two versions (IG with a question, FB longer with a link). A sourced trade report from one of our tracked writers (last 36 h, credited by name, never embellished) takes the slot when there is one; otherwise even days are the Vibe Index, odd days a hot stat (last five games vs season). Any number not in the facts sends it to a plain template instead.
 - **Cadence per platform:** feed posts one per run, at most 3 planned posts a Toronto day, 90 minutes apart; post-game posts skip the cap (30 minutes of air). Stories have their own track with no cap.
 - **Images:** `/api/social/img/{post id}/{slide}` renders from the data saved with the post, so picture and caption always match. Samples: `/api/social/sample/{kind}/{slide}`; private gallery `/cards/social`.
@@ -170,6 +170,26 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 - **Where they post:** Instagram Reels (two-step; trial reels off by default, `ig_trial_reels`, and a refused trial reel goes out as a normal Reel), Facebook Page Reels, X video. Video replaces the 9:00 Raptordle image on X and Instagram (falls back to the image at 10:00), X's noon Grades post carries the Final Reel, X's Thursday evening slot gets the stat race, Instagram's Sunday 15:00 stat card becomes the race (image fallback at 16:00). Final Reel is the extra game-night post on Instagram and Facebook (~30 min after the carousel). Quote Reel posts at 11:00 the morning after, Instagram and Facebook only, counting toward the daily cap.
 - **Switches:** `video_mode` (`off` / `preview` = render only / `live` = render and post; live since Dec 5 ~2 PM Toronto) and `quote_reel` (`off` / `preview` / `live`; posting also needs `video_mode = live`). Both are `live`.
 - **Rule:** never put NBA, team or broadcast footage, player photos, or AI video or voices of real people in a Reel.
+
+### 4.2.1 Chart Reels (built Dec 6, 2026)
+- **Why:** the first stat race on Instagram (Sunday Dec 6) drew ~120 views in its first 90 minutes while static posts sat at 2-9. So every day now gets one animated chart.
+- **The week** (`web/lib/video/charts.ts`, compositions in `video/src/Charts.tsx` and `Race.tsx`):
+
+| Day | Format | What it shows |
+|---|---|---|
+| Mon | Leader race (`race`) | Franchise leaders season by season, a different stat from Sunday's |
+| Tue | Record Watch (`pace`) | A current Raptor's running total game by game vs the man right above him, with "through N games" pace |
+| Wed | Duel (`duel`) | Two Raptors' careers, 7 per-game numbers, the better one lit gold (14 fixed pairs from `engage.ts`) |
+| Thu | Countdown (`countdown`) | Top 5 for one stat, #5 to #1, one entry per player (best seasons, best games, TS%, PER, stocks, assist rate, 30-pt games, threes, TS vs league) |
+| Fri | Trend (`trend`) | The 7-man rotation, season vs last 10 games (TS%, Game Score, usage, +/-, 3PA rate); skipped to the next stat if nobody moved |
+| Sat | Count-up (`countup`) | One franchise number ticking up, then the top 5 (30-pt games, double-doubles, wins, 20-10s, FTs, 10-assist games, offensive boards, +/-, 40-pt games) |
+| Sun | Weekly stat race (`race`) | Unchanged |
+
+- **Rotations** move weekly (week number since 1970), so a format doesn't show the same stat two weeks running. Data: SQL functions `video_totals`, `video_series`, `video_career`, `video_countdown`, `video_countup`, `video_trend` (migration `20261206_chart_reels.sql`).
+- **Queue:** `chart:<date>` from 00:30 Mon-Sat; Sunday uses `race:<week>` (queued from Saturday). One render serves all three platforms.
+- **Posting:** Instagram 15:00 daily (key `ig:chart:<date>`, Sunday keeps `ig:statweek:<date>` and its 16:00 image fallback), Facebook 13:00 daily (`fb:chart:<date>`, Sunday `fb:reel:race:<date>`), X Tuesday, Thursday and Sunday from 19:00 on non-game days (`chart:x:<date>`, post type `chart`, one link reply to the Stats Lab when the daily link is free). On X the chart goes first in the evening, so on quiet days it takes the slot from the weekly series and On This Day. The Sunday trivia reveal (a reply) only needs 45 minutes of air and never counts against the cap.
+- **Retired Dec 6:** Instagram's daily take of the day and the static "Better Raptor?" poll (the Duel replaces it). X's Thursday race slot moved into the chart slot. Facebook's take of the day runs on off days only.
+- **Failed Reels:** when a Reel fails 3 times and the image goes instead, the row keeps the Reel's last error (`Reel failed 3x, image posted instead...`). Dec 6's Instagram Raptordle Reel failed this way; the error wasn't kept then.
 
 ### 4.3 Hand-posted replies and quote posts: the Purple Dinos Desk
 - **Automated vs by hand.** Automated = our own posts built from our own data (everything in 4, 4.1 and 4.2, including all four Reels). By hand = anything that replies to or quotes someone else's post. The bot never replies to or quotes accounts that didn't mention us.
@@ -338,6 +358,10 @@ Names only; values live in Vercel (never in code, chat or email).
 ---
 
 ## 14. Changelog
+
+**Dec 6, 2026** (chart Reels)
+- **Daily chart Reel** on Instagram (15:00) and Facebook (13:00), and on X Tue/Thu/Sun evenings: Mon leader race, Tue Record Watch, Wed Duel, Thu Countdown, Fri Trend, Sat Count-up, Sun stat race (4.2.1). Five new compositions, six new SQL functions.
+- Cut: Instagram take of the day, Instagram static This or That poll; Facebook take of the day to off days only. Instagram and Facebook may now share a video.
 
 **Dec 5, 2026** (Instagram, Facebook, video, desk)
 - **Instagram + Facebook auto-posting** (PRs #13, #15, #16): Meta Business portfolio, app "Purple Dinos Poster", system user `purpledinos-bot`, token and ids in Vercel env. Different content per platform (4.1). `meta_mode` live 11:10 AM Toronto. 72-hour **launch burst** of history posts through Dec 7 (`meta_launch_until`). "At the Magic" wording fix for On This Day posts.

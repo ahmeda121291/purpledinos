@@ -3,7 +3,8 @@ import { CardType, getCard } from "./cards";
 import { getNextGame, getRecentFinal } from "./feeds";
 import { fastSync } from "./sync";
 import { xPost, xUploadImage, xUploadVideo } from "./x";
-import { rendered, videoMode, raceWeek } from "./video/jobs";
+import { rendered, videoMode } from "./video/jobs";
+import { chartKey, chartName } from "./video/charts";
 import { playerHref, utm } from "./slug";
 import { overUnder, careerHighs } from "./social";
 import { monthSpendAll, setting } from "./feed";
@@ -23,13 +24,16 @@ function torontoNow() {
 // How close a Record Watch chase must be before it's worth a post.
 const RECORD_THRESHOLD: Record<string, number> = { points: 30, rebounds: 12, assists: 12, steals: 4, blocks: 4, threes: 5, games: 3 };
 
-type Candidate = { type: CardType; key: string; check?: (card: any) => string | null };
+// "chart" is the Chart Reel of the day (lib/video/charts.ts): a video post with no card behind it.
+type PostType = CardType | "chart";
+type Candidate = { type: PostType; key: string; check?: (card: any) => string | null };
 
 // X charges $0.20 for a post with a link (vs $0.015), so only one link reply a day,
 // on the post most likely to get clicks. Every card already shows purpledinos.ca.
-const LINK_PRIORITY: Partial<Record<CardType, number>> = { raptordle: 1, gameday: 1, gradesopen: 1, grades: 1, growth: 2, tracker: 2, record: 3, reveal: 4 };
-function linkReply(type: CardType, card: any): string | null {
+const LINK_PRIORITY: Partial<Record<PostType, number>> = { chart: 2, raptordle: 1, gameday: 1, gradesopen: 1, grades: 1, growth: 2, tracker: 2, record: 3, reveal: 4 };
+function linkReply(type: PostType, card: any): string | null {
   switch (type) {
+    case "chart": return `Chart any Raptor, any stat 👇\n${utm("/stats-lab", "chart")}`;
     case "gameday": return card.data?.preview ? `The full preview: the one number, the Lab's three calls, and 30 years of history 👇\n${utm(`/preview/${card.data.preview.date}`, "preview")}` : null;
     case "gradesopen": return `Grade every Raptor here. Results drop tomorrow at noon 👇\n${utm("/grades", "gradesopen")}`;
     case "raptordle": return `Play today's Raptordle 👇\n${utm("/raptordle", "raptordle")}`;
@@ -43,6 +47,13 @@ function linkReply(type: CardType, card: any): string | null {
   }
 }
 const COST = { post: 0.015, link: 0.2 };
+/** Whole sentences only, up to X's 280 characters. */
+const fit280 = (text: string) => {
+  if (text.length <= 280) return text;
+  let out = "";
+  for (const s of text.match(/[^.!?]+[.!?]+\s*/g) ?? [text]) { if ((out + s).trim().length > 280) break; out += s; }
+  return (out.trim() || text.slice(0, 279)).trim();
+};
 
 const monthSpend = (db: any) => monthSpendAll(db);
 async function budget(db: any) {
@@ -75,7 +86,11 @@ export async function publish(db: any, row: any, log: string[], opts: { allowLin
         const v = await fetch(p.video, { cache: "no-store", redirect: "follow" });
         if (!v.ok) throw new Error(`video file ${v.status}`);
         mediaIds = [await xUploadVideo(await v.arrayBuffer())];
-      } catch (e: any) { log.push(`${row.post_type}: video failed, posting the card (${String(e?.message ?? e).slice(0, 120)})`); }
+      } catch (e: any) {
+        // A Chart Reel has no card to fall back on: fail, so the next run retries the video.
+        if (!row.image_url) throw e;
+        log.push(`${row.post_type}: video failed, posting the card (${String(e?.message ?? e).slice(0, 120)})`);
+      }
     }
     if (!mediaIds && row.image_url) {
       const img = await fetch(row.image_url, { cache: "no-store", redirect: "follow" });
@@ -167,6 +182,11 @@ export async function runPoster(db: any, origin: string) {
   // Vibe Check: as soon as today's reading exists (10:30): the morning post, on quiet days only.
   if (quietDay && now.mins >= 630) cands.push({ type: "vibes", key: `vibes:${t.date}` });
 
+  // Chart Reel (Dec 6): Tuesday, Thursday and Sunday evenings from 19:00, any day that isn't a game day.
+  // It goes first, so on quiet days it takes the evening slot from the weekly series and the filler below.
+  if (!gameToday && t.hour >= 19 && ["Tue", "Thu", "Sun"].includes(t.weekday) && (await videoMode(db)) === "live")
+    cands.push({ type: "chart", key: `chart:x:${t.date}` });
+
   // One evening slot from 19:00 on quiet days: that day's weekly series, else Record Watch, else On This Day.
   const evening = quietDay && t.hour >= 19;
   // Weekly series (one evergreen post a day).
@@ -196,19 +216,20 @@ export async function runPoster(db: any, origin: string) {
   // On This Day fills the evening slot when nothing else did (the daily cap stops a second evening post).
   if (evening) cands.push({ type: "onthisday", key: `onthisday:${t.date}` });
 
-  const CORE = new Set<CardType>(["gameday", "final", "gradesopen", "grades"]);
+  const CORE = new Set<PostType>(["gameday", "final", "gradesopen", "grades"]);
   const linkFree = !tight && !(await linkUsedToday(db, t.date));
   // On game days the one link is saved for Grades Are Open; other days the first eligible post gets it.
   const gameWindow = gameToday || Boolean(fin) || cands.some((c) => c.type === "gradesopen");
   // Game Day and the daily Raptordle post each get their own link; everything else shares one a day.
-  const allowLink = (type: CardType) => type === "gameday" || type === "raptordle" ? !tight : linkFree && Boolean(LINK_PRIORITY[type]) && (type === "gradesopen" || type === "grades" || !gameWindow);
+  const allowLink = (type: PostType) => type === "gameday" || type === "raptordle" ? !tight : linkFree && Boolean(LINK_PRIORITY[type]) && (type === "gradesopen" || type === "grades" || !gameWindow);
 
   // Spacing (lib/cadence): 90+ minutes between our posts and a daily cap. The Final is news and
   // skips the line; Grades Are Open only needs 45 minutes of air after whatever went before.
   const gate = await canPost(db, { gameDay: gameToday });
   const lastAt = await lastOriginalAt(db);
   const clear45 = !lastAt || Date.now() - lastAt >= 45 * 60000;
-  const allowedNow = (type: CardType) => type === "final" ? true : type === "gradesopen" ? clear45 : gate.ok;
+  // The Sunday trivia reveal is a reply to Saturday's post: it only needs 45 minutes of air, never the daily cap.
+  const allowedNow = (type: PostType) => type === "final" ? true : type === "gradesopen" || type === "reveal" ? clear45 : gate.ok;
   if (!gate.ok) log.push(`spacing: ${gate.reason}`);
 
   // One post per run, in priority order, so the feed never gets dumped all at once.
@@ -219,6 +240,18 @@ export async function runPoster(db: any, origin: string) {
       const row = await existing(db, c.key);
       if (done(row, mode)) continue;
       if (row) { await publish(db, row, log, { allowLink: allowLink(c.type) }); break; } // retry a failed live post
+    }
+    if (c.type === "chart") {
+      const v = await rendered(db, chartKey(t.date)).catch(() => null);
+      if (!v) { log.push("chart: video not rendered yet"); continue; }
+      const { data: row, error } = await db.from("x_posts").insert({
+        post_type: "chart", payload: { video: v.url, chart: chartName(t.date) }, caption: fit280(v.caption), image_url: null,
+        status: mode === "live" ? "queued" : "preview", dedupe_key: c.key, scheduled_for: new Date().toISOString(),
+      }).select("id, caption, image_url, post_type, payload, attempts").single();
+      if (error) { log.push(`chart: ${error.message}`); continue; }
+      if (mode === "live") await publish(db, row, log, { allowLink: allowLink("chart") });
+      else log.push("chart: added to preview");
+      break;
     }
     const card = await getCard(c.type).catch(() => null);
     if (!card) { log.push(`${c.type}: no data`); continue; }
@@ -258,12 +291,12 @@ export async function runPoster(db: any, origin: string) {
 
     // One tag on game-night posts so they show up in the live #WeTheNorth feed.
     if (["gameday", "final", "gradesopen"].includes(c.type) && !/#WeTheNorth/i.test(caption) && caption.length <= 266) caption += " #WeTheNorth";
-    // Video slots (app_settings.video_mode = live): Raptordle at 9, Grades the day after a game (the
-    // Final Reel), and the Thursday evening slot (the stat race, with its own caption).
-    if (["raptordle", "grades", "growth", "tracker"].includes(c.type) && (await videoMode(db)) === "live") {
-      const vkey = c.type === "raptordle" ? `raptordle:${t.date}` : c.type === "grades" ? `final:${key.slice(7)}` : `race:${raceWeek(t.date)}`;
+    // Video slots (app_settings.video_mode = live): Raptordle at 9 and Grades the day after a game (the
+    // Final Reel). The stat race moved to the Chart Reel slot above (Dec 6).
+    if (["raptordle", "grades"].includes(c.type) && (await videoMode(db)) === "live") {
+      const vkey = c.type === "raptordle" ? `raptordle:${t.date}` : `final:${key.slice(7)}`;
       const v = await rendered(db, vkey).catch(() => null);
-      if (v) { payload.video = v.url; if (vkey.startsWith("race:") && v.caption) caption = v.caption; }
+      if (v) payload.video = v.url;
     }
     const image_url = c.type === "trivia" ? null : card.image ?? `${origin}/api/card/${c.type}?v=${Date.now()}`;
     const { data: row, error } = await db.from("x_posts").insert({
