@@ -84,9 +84,10 @@ export async function runSocial(db: any, origin: string) {
   // falls back to the image at 10 AM, the Sunday stat card at 4 PM.
   const videoLive = (await videoMode(db)) === "live";
   const reel = (video: { file: string } | null, caption: string): Built | null => (video ? { caption, payload: { video: video.file, caption }, slides: 1 } : null);
-  const rdVideo = videoLive && t.hour >= 9 ? await rendered(db, `raptordle:${t.date}`) : null;
+  // A Reel that failed all its tries gives its slot back to the image post (same key, see runPlatform).
+  const rdVideo = videoLive && t.hour >= 9 && !(await reelDead(db, `ig:raptordle:${t.date}`)) ? await rendered(db, `raptordle:${t.date}`) : null;
   const finalVideo = videoLive && lg ? await rendered(db, `final:${lg.game_id}`) : null;
-  const raceVideo = videoLive && t.weekday === "Sun" ? await rendered(db, `race:${raceWeekOf(t.date)}`) : null;
+  const raceVideo = videoLive && t.weekday === "Sun" && !(await reelDead(db, `ig:statweek:${t.date}`)) ? await rendered(db, `race:${raceWeekOf(t.date)}`) : null;
   // Quote Reel: 11 AM to 6 PM the day after a game, only when app_settings.quote_reel = live. Counts toward the cap.
   const quoteVideo = videoLive && lg && lg.game_date === addDays(t.date, -1) && t.hour >= 11 && t.hour < 18 && (await setting(db, "quote_reel", "preview")) === "live"
     ? await rendered(db, `quote:${lg.game_id}`) : null;
@@ -162,6 +163,16 @@ async function runPlatform(db: any, origin: string, platform: Platform, cands: C
     const urgent = isUrgent(c.kind, c.key);
     if (urgent ? platform !== "igs" && lastAgo < 30 : lastAgo < rule.gap || planned >= rule.cap) continue;
     const { data: had } = await db.from("social_posts").select("*").eq("dedupe_key", c.key).maybeSingle();
+    if (had && live && had.kind === "ig_reel" && c.kind !== "ig_reel" && had.status === "failed" && Number(had.attempts) >= MAX_ATTEMPTS) {
+      // The Reel for this slot failed for good: the image version takes its place in the same row.
+      const built = await c.build().catch(() => null);
+      if (!built) continue;
+      const { data: row } = await db.from("social_posts").update({ kind: c.kind, caption: built.caption, link: built.link ?? null, payload: built.payload, slides: built.slides, status: "queued", attempts: 0, error: null }).eq("id", had.id).select("*").single();
+      if (!row) continue;
+      log.push(`${c.kind}: Reel failed, posting the image instead`);
+      await publish(db, origin, row, log);
+      return true;
+    }
     if (had) {
       const retry = live && (had.status === "queued" || had.status === "preview" || (had.status === "failed" && Number(had.attempts) < MAX_ATTEMPTS));
       if (!retry) continue;
@@ -184,6 +195,11 @@ async function runPlatform(db: any, origin: string, platform: Platform, cands: C
     return true; // one post per platform per run
   }
   return false;
+}
+
+async function reelDead(db: any, key: string) {
+  const { data } = await db.from("social_posts").select("kind, status, attempts").eq("dedupe_key", key).maybeSingle();
+  return (data as any)?.kind === "ig_reel" && (data as any).status === "failed" && Number((data as any).attempts) >= MAX_ATTEMPTS;
 }
 
 export const imageUrls = (origin: string, row: any) => Array.from({ length: Math.max(1, Number(row.slides) || 1) }, (_, i) => `${origin}/api/social/img/${row.id}/${i}`);
@@ -234,7 +250,7 @@ async function publishReel(db: any, origin: string, row: any, log: string[]) {
   if (row.platform === "fb") return fbReelPublish(url, row.caption);
   let container = row.payload.container as string | undefined;
   if (!container) {
-    const trial = (await setting(db, "ig_trial_reels", "on")) === "on";
+    const trial = (await setting(db, "ig_trial_reels", "off")) === "on";
     container = await igReelStart(url, row.caption, trial);
     await db.from("social_posts").update({ status: "queued", payload: { ...row.payload, container } }).eq("id", row.id);
   }
