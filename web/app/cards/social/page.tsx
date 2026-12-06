@@ -5,6 +5,7 @@ import { LogoMark } from "@/components/Logo";
 import * as B from "@/lib/meta/build";
 import { KIND_META, type Kind } from "@/lib/meta/build";
 import { SAMPLES } from "@/lib/meta/samples";
+import * as E from "@/lib/meta/engage";
 import { admin } from "@/lib/ingest";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ const CAPTION: Record<Kind, (d: any) => B.Built> = {
   fb_recap: B.fbRecap, fb_gameday: B.fbGameday, fb_raptordle: B.fbRaptordle, fb_schedule: B.fbSchedule, fb_take: B.fbTake,
   igs_raptordle: B.storyOf, igs_gameday: B.storyOf, igs_final: B.storyOf, igs_grade: B.storyOf,
   ig_launch: B.igLaunch, fb_launch: B.fbLaunch, igs_launch: B.storyOf,
+  ig_predict: E.igPredict, ig_thisorthat: E.igThisOrThat, fb_question: E.fbQuestion,
   ig_reel: (d) => ({ caption: d?.caption ?? "", payload: d, slides: 1 }), fb_reel: (d) => ({ caption: d?.caption ?? "", payload: d, slides: 1 }),
 };
 
@@ -40,7 +42,17 @@ async function queue() {
   } catch { return null; }
 }
 
-function Post({ kind, caption, imgs }: { kind: Kind; caption: string; imgs: string[] }) {
+function Poll({ options }: { options?: string[] }) {
+  if (!options?.length) return null;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 6, margin: "0 12px 12px" }}>
+      {options.map((o) => <div key={o} style={{ padding: "9px 14px", borderRadius: 10, border: "1px solid #363636", fontSize: 14, fontWeight: 600 }}>{o}</div>)}
+      <span style={{ fontSize: 12, color: "#A8A8A8" }}>Instagram poll · open 3 days</span>
+    </div>
+  );
+}
+
+function Post({ kind, caption, imgs, poll }: { kind: Kind; caption: string; imgs: string[]; poll?: string[] }) {
   const ig = kind.startsWith("ig_");
   return (
     <article style={{ background: ig ? "#000" : "#242526", border: `1px solid ${ig ? "#262626" : "#3A3B3C"}`, borderRadius: 12, overflow: "hidden", fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif", color: "#E4E6EB" }}>
@@ -56,6 +68,7 @@ function Post({ kind, caption, imgs }: { kind: Kind; caption: string; imgs: stri
           <img key={i} src={src} alt={`${KIND_META[kind].name} slide ${i + 1}`} style={{ width: imgs.length > 1 ? "88%" : "100%", flex: "none", height: "auto", scrollSnapAlign: "start", display: "block" }} />
         ))}
       </div>
+      {ig ? <Poll options={poll} /> : null}
       {ig ? <p style={{ margin: 12, fontSize: 14, lineHeight: 1.4, whiteSpace: "pre-wrap" }}><strong>purpledinosto</strong> {caption}</p> : null}
     </article>
   );
@@ -76,18 +89,21 @@ export default async function SocialPreview() {
   const kinds = Object.keys(KIND_META) as Kind[];
   const section = (p: "ig" | "fb" | "igs") => kinds.filter((k) => KIND_META[k].platform === p && k in SAMPLES).map((k) => {
     const s = (SAMPLES as any)[k] as { data: any; note?: string };
-    const built = CAPTION[k](s.data);
+    const base = CAPTION[k](s.data);
+    const built = E.decorate(k, base) ?? base; // shows the engagement version (engage_mode = live)
+    const isNew = (E.ENGAGE_KINDS as readonly string[]).includes(k);
+    const changed = !isNew && (built.caption !== base.caption || built.payload?.poll);
     const imgs = Array.from({ length: built.slides }, (_, i) => `/api/social/sample/${k}/${i}`);
     return (
       <section key={k} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-          <span className="k gold">{KIND_META[k].name}{built.slides > 1 ? ` · ${built.slides} slides` : ""}</span>
+          <span className="k gold">{isNew ? "New · " : changed ? "Changed · " : ""}{KIND_META[k].name}{built.slides > 1 ? ` · ${built.slides} slides` : ""}</span>
           <span className="k muted">{KIND_META[k].when}</span>
         </div>
         {p === "igs"
           // eslint-disable-next-line @next/next/no-img-element
           ? <img src={imgs[0]} alt={KIND_META[k].name} style={{ width: "100%", maxWidth: 300, height: "auto", borderRadius: 14, border: "1px solid #262626" }} />
-          : <Post kind={k} caption={built.caption} imgs={imgs} />}
+          : <Post kind={k} caption={built.caption} imgs={imgs} poll={built.payload?.poll} />}
         {s.note ? <p className="soft" style={{ margin: 0, fontSize: 14 }}>Note: {s.note}</p> : null}
       </section>
     );
@@ -100,6 +116,10 @@ export default async function SocialPreview() {
         <div className="k gold" style={{ marginBottom: 12 }}>Preview · not public</div>
         <h1 className="h2" style={{ marginBottom: 12 }}>Instagram <span className="se" style={{ fontSize: "1.1em" }}>and</span> Facebook</h1>
         <p className="soft" style={{ margin: "0 0 48px", maxWidth: "44em" }}>Every post design, with sample numbers from real games. Instagram and Facebook never get the same post: Instagram gets the swipeable cards, Facebook gets link posts that send people to the site. Nothing posts until the Meta token is in Vercel and posting is switched on.</p>
+        <div className="glass" style={{ padding: 18, margin: "0 0 40px", maxWidth: "44em" }}>
+          <span className="k gold">Engagement posts</span>
+          <p className="soft" style={{ margin: "8px 0 0", fontSize: 15 }}>Posts marked New or Changed show the engagement version: Instagram polls, a question at the end of Facebook posts, two or three hashtags instead of three with #NBA. They only post when <code>app_settings.engage_mode</code> is <code>live</code>; until then every post goes out as it did before.</p>
+        </div>
         <h2 className="h3" style={{ margin: "0 0 24px" }}>Instagram</h2>
         <div style={grid}>{section("ig")}</div>
         <h2 className="h3" style={{ margin: "64px 0 24px" }}>Instagram Stories</h2>

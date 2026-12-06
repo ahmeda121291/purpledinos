@@ -521,6 +521,59 @@ function storyLaunch(f: any) {
   );
 }
 
+// ---------------- Engagement posts (lib/meta/engage.ts) ----------------
+const PollHint = ({ size = 22 }: { size?: number }) => <K size={size} color={MUTED}>Vote in the poll below</K>;
+function igPredict(d: any) {
+  const { w, h } = SIZE.ig;
+  return (
+    <SFrame w={w} h={h} label="Game day poll">
+      <div style={{ display: "flex", flexDirection: "column", gap: 34 }}>
+        <K size={24}>{`Raptors ${d.home ? "vs" : "at"} the ${d.opp} · ${d.tip} ET`}</K>
+        <div style={{ display: "flex", fontWeight: 800, fontSize: 84, letterSpacing: -3, lineHeight: 1 }}>Who leads the Raptors in scoring tonight?</div>
+        <Box style={{ padding: "10px 30px" }}>
+          <Rows rows={d.top.map((t: any) => [t.name, Number(t.ppg).toFixed(1)] as [string, string])} size={38} />
+        </Box>
+        <div style={{ display: "flex", justifyContent: "space-between" }}><K size={20} color={MUTED}>{`Points per game, last ${d.span} games`}</K><PollHint size={20} /></div>
+      </div>
+    </SFrame>
+  );
+}
+function igThisOrThat(d: any) {
+  const { w, h } = SIZE.ig;
+  const col = (c: any, gold: boolean) => (
+    <Box gold={gold} style={{ flex: 1, gap: 18 }}>
+      <div style={{ display: "flex", fontWeight: 800, fontSize: 46, letterSpacing: -1.5, lineHeight: 1.02, height: 100, alignItems: "flex-end" }}>{c.name}</div>
+      <K size={20} color={MUTED}>{`${c.from}-${String(c.to).slice(2)} · ${c.gp} games`}</K>
+      {[["PTS", c.ppg], ["REB", c.rpg], ["AST", c.apg]].map(([k, v]) => (
+        <div key={k} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", borderTop: "1.5px solid rgba(243,238,230,.10)", paddingTop: 12 }}>
+          <K size={22}>{k}</K>
+          <span style={{ fontFamily: MONO, fontSize: 64, lineHeight: 1, color: gold ? GOLD : INK }}>{v}</span>
+        </div>
+      ))}
+    </Box>
+  );
+  return (
+    <SFrame w={w} h={h} label="This or that">
+      <div style={{ display: "flex", flexDirection: "column", gap: 34 }}>
+        <div style={{ display: "flex", fontWeight: 800, fontSize: 92, letterSpacing: -3, lineHeight: 1 }}>Better Raptor?</div>
+        <div style={{ display: "flex", gap: 24 }}>{col(d.a, true)}{col(d.b, false)}</div>
+        <div style={{ display: "flex", justifyContent: "space-between" }}><K size={20} color={MUTED}>Per game, regular season, as a Raptor</K><PollHint size={20} /></div>
+      </div>
+    </SFrame>
+  );
+}
+function fbQuestion(d: any) {
+  const { w, h } = SIZE.fb;
+  return (
+    <SFrame w={w} h={h} label={d.label ?? "Fan question"}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+        <div style={{ display: "flex", fontWeight: 800, fontSize: d.q.length > 44 ? 58 : 68, letterSpacing: -2, lineHeight: 1.02 }}>{d.q}</div>
+        <div style={{ display: "flex", fontSize: 28, lineHeight: 1.3, color: SOFT }}>{d.sub}</div>
+      </div>
+    </SFrame>
+  );
+}
+
 export function slideFor(kind: Kind, d: any, slide: number) {
   switch (kind) {
     case "ig_postgame": return igPostgame(d, slide);
@@ -540,6 +593,9 @@ export function slideFor(kind: Kind, d: any, slide: number) {
     case "ig_launch": return igLaunch(d);
     case "fb_launch": return fbLaunch(d);
     case "igs_launch": return storyLaunch(d);
+    case "ig_predict": return igPredict(d);
+    case "ig_thisorthat": return igThisOrThat(d);
+    case "fb_question": return fbQuestion(d);
     default: throw new Error(`${kind} is a video post, not a card`);
   }
 }
