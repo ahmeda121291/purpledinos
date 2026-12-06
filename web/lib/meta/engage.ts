@@ -61,7 +61,7 @@ export function decorate(kind: Kind, b: Built | null): Built | null {
       return { ...b, caption: withTags(lines.join("\n")), payload: { ...p, poll: pollOptions(names.slice(0, 3)) } };
     }
     case "ig_milestone":
-      return { ...b, caption: withTags(b.caption, p.name).replace(/\n\n#/, "\nNew normal or one-off? Vote in the poll.\n\n#"), payload: { ...p, poll: ["New normal", "One-off"] } };
+      { const lines = withTags(b.caption, p.name).split("\n"); lines.splice(1, 0, "New normal or one-off? Vote in the poll."); return { ...b, caption: lines.join("\n"), payload: { ...p, poll: ["New normal", "One-off"] } }; }
     case "ig_statweek":
       return { ...b, caption: withTags(b.caption, p.name) };
     case "ig_reel": case "ig_raptordle": case "ig_launch":

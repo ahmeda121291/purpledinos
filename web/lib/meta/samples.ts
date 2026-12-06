@@ -17,7 +17,7 @@ const TAKE = {
     cold: { name: "Jakob Poeltl", why: "Fans are openly shopping for an upgrade at centre." },
   },
   ig: { headline: "Patience is running out at 8-13", big: "58", bigLabel: "Vibe Index, out of 100", take: "The mood has slipped from 62 to 58 and the talk has moved from moral victories to trade targets. A team this young needs another month before anyone hits the panic button.", caption: "" },
-  fb: { question: "Is 58 too generous for an 8-13 team?", headline: "Raptors fans are done with moral victories", big: "58", bigLabel: "Vibe Index today, down from 62", take: "The Vibe Index, our daily read of Raptors fans online, slipped to 62 out of 100. Fans still like what Allen Graves and Jamal Shead are showing, but at 8-13 the conversation has turned to trades. That is the wrong reflex this early: the young core needs minutes, not a shake-up.", caption: "" },
+  fb: { question: "Is 58 too generous for an 8-13 team?", headline: "Raptors fans are done with moral victories", big: "58", bigLabel: "Vibe Index today, down from 62", take: "The Vibe Index, our daily read of Raptors fans online, slipped to 58 out of 100. Fans still like what Allen Graves and Jamal Shead are showing, but at 8-13 the conversation has turned to trades. That is the wrong reflex this early: the young core needs minutes, not a shake-up.", caption: "" },
 };
 
 type Sample = { data: any; note?: string };
