@@ -17,7 +17,7 @@ export type TakeKind = "vibe" | "stat" | "rumor";
 export type Take = {
   kind: TakeKind; date: string; facts: any;
   ig: { headline: string; big: string; bigLabel: string; take: string; caption: string };
-  fb: { headline: string; big: string; bigLabel: string; take: string; caption: string };
+  fb: { headline: string; big: string; bigLabel: string; take: string; caption: string; question?: string | null };
   credit?: string | null; path: string;
 };
 
@@ -61,7 +61,8 @@ Voice: a sharp, plain-spoken Toronto sports columnist. Confident and specific. N
 Rules:
 - Use ONLY numbers that appear in FACTS. Never invent a stat, a record, a quote or a source.
 - The take is an opinion a reasonable fan could disagree with, not a summary.
-- Write two different versions: one for Instagram (punchy, ends with a question fans can answer in the comments) and one for Facebook (slightly longer, one more sentence of reasoning, no question needed). They must not share sentences.
+- Write two different versions: one for Instagram (punchy, ends with a question fans can answer in the comments) and one for Facebook (slightly longer, one more sentence of reasoning). They must not share sentences.
+- fb_question: one specific question for Facebook readers about this take, at most 15 words, that a fan can answer in a sentence (e.g. "Is this his real level or a hot week?"). Never ask people to comment, like, share or tag anyone.
 - For a RUMOR: first decide if the post is a sourced report (the writer says they or a named outlet heard or reported it). Opinions, wishes and trade-machine ideas are NOT reports: set is_report false. If it is a report, say plainly who reported it ("Reported by WRITER"), never add details they didn't give, and make the take about whether it makes sense for Toronto.
 - headline: at most 8 words. big: one number from FACTS, as written there or rounded. big_label: at most 6 words saying what the number is.`;
 
@@ -72,6 +73,7 @@ const TOOL = {
     rumor_post_id: { type: "string", description: "RUMOR only: the post_id you used" },
     ig_headline: { type: "string" }, ig_big: { type: "string" }, ig_big_label: { type: "string" }, ig_take: { type: "string" },
     fb_headline: { type: "string" }, fb_big: { type: "string" }, fb_big_label: { type: "string" }, fb_take: { type: "string" },
+    fb_question: { type: "string", description: "One question for Facebook readers, at most 15 words" },
   }, required: ["ig_headline", "ig_big", "ig_big_label", "ig_take", "fb_headline", "fb_big", "fb_big_label", "fb_take"] },
 };
 
@@ -91,6 +93,9 @@ const nums = (x: string) => (String(x).match(/\d+(?:\.\d+)?/g) ?? []).map((n) =>
 const allowed = (facts: any) => { const s = new Set(nums(JSON.stringify(facts))); for (const n of [...s]) { s.add(String(Math.round(Number(n)))); s.add(String(Math.round(Number(n) * 10) / 10)); } return s; };
 const clean = (s: any, max = 400) => String(s ?? "").replace(/@\w+/g, "").replace(/#\w+/g, "").replace(/!/g, ".").replace(/\s+/g, " ").trim().slice(0, max);
 const ok = (s: string, set: Set<string>) => nums(s).every((n) => set.has(n));
+// The Facebook question (engage_mode): a real question, short, no comment/like/share bait, numbers from the facts only.
+const BAIT = /\b(comment|like|share|tag|drop|type|let us know|sound off)\b/i;
+const question = (q: any, set: Set<string>) => { const s = clean(q, 140); return s.endsWith("?") && s.split(" ").length <= 18 && !BAIT.test(s) && ok(s, set) ? s : null; };
 
 // ---------- Plain templates (no model, or the model broke a rule) ----------
 function template(kind: TakeKind, f: any) {
@@ -98,12 +103,12 @@ function template(kind: TakeKind, f: any) {
     const dir = f.earlier ? (f.score > f.earlier.score ? "up" : f.score < f.earlier.score ? "down" : "flat") : null;
     const ig = `The fanbase reads ${f.score} out of 100 today: ${String(f.label).toLowerCase()}. ${dir && dir !== "flat" ? `That's ${dir} from ${f.earlier.score}. ` : ""}Is that too high or too low?`;
     const fb = `The Vibe Index, our daily read of Raptors fans online, sits at ${f.score} out of 100. ${f.summary}`;
-    return { igH: "Where the fanbase is today", fbH: "The Vibe Index today", big: String(f.score), bigLabel: "out of 100", ig, fb };
+    return { igH: "Where the fanbase is today", fbH: "The Vibe Index today", big: String(f.score), bigLabel: "out of 100", ig, fb, fbQ: "Does that match how you feel about this team right now?" };
   }
   const up = Number(f.ts_change) >= 0;
   const ig = `${f.player} is shooting ${f.ts_last5}% true shooting over his last five, against ${f.ts_season}% for the season. ${up ? "Real or a hot week?" : "Slump or a trend?"}`;
   const fb = `${f.player}'s true shooting over the last five games is ${f.ts_last5}%, ${up ? "up" : "down"} from ${f.ts_season}% on the season, on ${f.usage_last5}% usage.`;
-  return { igH: `${f.player.split(" ").slice(-1)[0]}'s last five`, fbH: `${f.player}, last five games`, big: `${f.ts_last5}%`, bigLabel: "true shooting, last 5 games", ig, fb };
+  return { igH: `${f.player.split(" ").slice(-1)[0]}'s last five`, fbH: `${f.player}, last five games`, big: `${f.ts_last5}%`, bigLabel: "true shooting, last 5 games", ig, fb, fbQ: up ? "Is this his real level or a hot week?" : "Slump or a sign of something bigger?" };
 }
 
 export async function buildTake(adminDb: any, date: string): Promise<Take | null> {
@@ -122,6 +127,7 @@ export async function buildTake(adminDb: any, date: string): Promise<Take | null
         return finish("rumor", date, facts, {
           igH: clean(out.ig_headline, 80), fbH: clean(out.fb_headline, 80), big: clean(out.ig_big, 12), bigLabel: clean(out.ig_big_label, 50),
           fbBig: clean(out.fb_big, 12), fbBigLabel: clean(out.fb_big_label, 50), ig: clean(out.ig_take), fb: clean(out.fb_take, 500),
+          fbQ: question(out.fb_question, set) ?? "Does that make sense for Toronto?",
         }, credit);
       }
     }
@@ -139,6 +145,7 @@ export async function buildTake(adminDb: any, date: string): Promise<Take | null
     return finish(kind, date, facts, good ? {
       igH: clean(out.ig_headline, 80), fbH: clean(out.fb_headline, 80), big: clean(out.ig_big, 12), bigLabel: clean(out.ig_big_label, 50),
       fbBig: clean(out.fb_big, 12), fbBigLabel: clean(out.fb_big_label, 50), ig: clean(out.ig_take), fb: clean(out.fb_take, 500),
+      fbQ: question(out.fb_question, set) ?? t.fbQ,
     } : { ...t, fbBig: t.big, fbBigLabel: t.bigLabel }, null);
   }
   return null;
@@ -149,6 +156,6 @@ function finish(kind: TakeKind, date: string, facts: any, w: any, credit: string
   return {
     kind, date, facts, credit, path: PATH[kind],
     ig: { headline: w.igH, big: w.big, bigLabel: w.bigLabel, take: w.ig, caption: "" },
-    fb: { headline: w.fbH, big: w.fbBig ?? w.big, bigLabel: w.fbBigLabel ?? w.bigLabel, take: w.fb, caption: "" },
+    fb: { headline: w.fbH, big: w.fbBig ?? w.big, bigLabel: w.fbBigLabel ?? w.bigLabel, take: w.fb, caption: "", question: w.fbQ ?? null },
   };
 }

@@ -8,7 +8,7 @@ const TAKE = {
   kind: "vibe", date: "2026-12-05", credit: null, path: "/",
   facts: { score: 62, label: "Encouraged, getting restless", date: "2026-12-04", record: "8-13", earlier: { score: 66, date: "2026-12-03" } },
   ig: { headline: "Patience is running out at 8-13", big: "62", bigLabel: "Vibe Index, out of 100", take: "Fans are still sold on Graves and Shead, but the mood has slipped from 66 to 62 in two days, and the talk has moved from moral victories to trade targets. A team this young needs another month before anyone hits the panic button. Too patient?", caption: "" },
-  fb: { headline: "Raptors fans are done with moral victories", big: "62", bigLabel: "Vibe Index today, down from 66", take: "The Vibe Index, our daily read of Raptors fans online, slipped to 62 out of 100. Fans still like what Allen Graves and Jamal Shead are showing, but at 8-13 the conversation has turned to trades. That is the wrong reflex this early: the young core needs minutes, not a shake-up.", caption: "" },
+  fb: { question: "Is 62 too generous for an 8-13 team?", headline: "Raptors fans are done with moral victories", big: "62", bigLabel: "Vibe Index today, down from 66", take: "The Vibe Index, our daily read of Raptors fans online, slipped to 62 out of 100. Fans still like what Allen Graves and Jamal Shead are showing, but at 8-13 the conversation has turned to trades. That is the wrong reflex this early: the young core needs minutes, not a shake-up.", caption: "" },
 };
 
 type Sample = { data: any; note?: string };
@@ -78,3 +78,20 @@ SAMPLES.fb_recap.data = SAMPLES.ig_postgame.data;
 SAMPLES.igs_final.data = SAMPLES.ig_postgame.data;
 SAMPLES.igs_grade.data = SAMPLES.ig_postgame.data;
 SAMPLES.igs_gameday.data = SAMPLES.fb_gameday.data;
+
+// Engagement posts (engage_mode). Scoring numbers are real (last 5 games before Dec 6); the opponent and tip are made up.
+SAMPLES.ig_predict = {
+  data: { opp: "Celtics", home: true, tip: "7:30 PM", day: "Mon, Dec 7", span: 5, top: [
+    { name: "Scottie Barnes", ppg: 36.3, high: 41, games: 4 }, { name: "Immanuel Quickley", ppg: 17.5, high: 0, games: 4 },
+    { name: "Jakob Poeltl", ppg: 13, high: 0, games: 5 }, { name: "Collin Murray-Boyles", ppg: 12.3, high: 0, games: 4 },
+  ] },
+  note: "New. Instagram poll with the four top scorers over the last five games. Opponent and tip time are made up for the sample.",
+};
+SAMPLES.ig_thisorthat = {
+  data: {
+    a: { name: "DeMar DeRozan", gp: 675, ppg: "19.7", rpg: "4.1", apg: "3.1", from: 2009, to: 2018 },
+    b: { name: "Kyle Lowry", gp: 601, ppg: "17.5", rpg: "4.9", apg: "7.1", from: 2012, to: 2021 },
+  },
+  note: "New. Real career numbers from our database. 14 pairs rotate (Carter/Bosh, Siakam/DeRozan, Barnes/Siakam...).",
+};
+SAMPLES.fb_question = { data: { q: "Your all-time Raptors starting five?", sub: "Five names, any era. Bench is optional.", label: "Fan question" }, note: "New. 12 questions rotate weekly. No link on purpose: this one is for comments." };
