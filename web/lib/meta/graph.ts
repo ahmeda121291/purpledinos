@@ -11,12 +11,16 @@ const BASE = () => `https://graph.facebook.com/${V()}`;
 
 export const metaReady = () => Boolean(process.env.META_ACCESS_TOKEN && process.env.META_PAGE_ID && process.env.META_IG_USER_ID);
 
+/** Instagram refuses trial reels until the account has enough followers. */
+export const TRIAL_REEL_SUB = 2207081;
+
 export class MetaError extends Error {
   code?: number; sub?: number; auth: boolean;
   constructor(msg: string, code?: number, sub?: number) {
     super(msg); this.code = code; this.sub = sub;
     // 190 = token expired/revoked, 10 / 200-299 = permission missing
-    this.auth = code === 190 || code === 102 || code === 10 || (code != null && code >= 200 && code < 300);
+    // 2207081 (trial reels need more followers) comes back as code 10 but is not a permission problem.
+    this.auth = sub !== TRIAL_REEL_SUB && (code === 190 || code === 102 || code === 10 || (code != null && code >= 200 && code < 300));
   }
 }
 
@@ -129,7 +133,14 @@ export async function igReelStart(videoUrl: string, caption: string, trial: bool
   const token = process.env.META_ACCESS_TOKEN!, ig = process.env.META_IG_USER_ID!;
   const p: Record<string, string> = { media_type: "REELS", video_url: videoUrl, caption, share_to_feed: "true", thumb_offset: "1500" };
   // Trial Reels go to non-followers first; Instagram shares them with followers if they do well.
-  if (trial) p.trial_params = JSON.stringify({ graduation_strategy: "SS_PERFORMANCE" });
+  // They need a minimum follower count, so if Instagram refuses, the Reel goes out as a normal one.
+  if (trial) {
+    try {
+      return String((await call("POST", `${ig}/media`, { ...p, trial_params: JSON.stringify({ graduation_strategy: "SS_PERFORMANCE" }) }, token)).id);
+    } catch (e) {
+      if (!(e instanceof MetaError && e.sub === TRIAL_REEL_SUB)) throw e;
+    }
+  }
   return String((await call("POST", `${ig}/media`, p, token)).id);
 }
 

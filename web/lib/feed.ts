@@ -81,7 +81,10 @@ export async function raptorsMatcher(db: any) {
     // Last names alone: must be capitalised, and common words need a full-name or team hit (handled above).
     return last.some((l) => !COMMON.has(l) && new RegExp(`\\b${l}\\b`).test(t));
   };
-  return { test, clause };
+  // Strict: team words or a full player name. For multi-sport accounts (TSN, Sportsnet) where a shared
+  // last name (Anderson, Barnes) on a hockey clip would otherwise count.
+  const strict = (t: string) => loose.test(t) || full.some((n) => t.toLowerCase().includes(n));
+  return { test, clause, strict };
 }
 
 /* ---------- game rhythm ---------- */
