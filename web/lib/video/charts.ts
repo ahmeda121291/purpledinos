@@ -89,7 +89,7 @@ async function paceJob(db: any, date: string, queue: Queue) {
     if (sa.length < 82 || sb.length < 2) continue;
     const thenAt = sb[Math.min(sa.length, sb.length) - 1];
     const ahead = sa.length <= sb.length ? me.total - thenAt : null; // vs the other man through the same number of games
-    const gap = them.total - me.total;
+    const gap = them.total - me.total + 1; // to pass him, not tie him
     const rank = (best as any).i + 1;
     const end = [
       `${gap.toLocaleString("en-US")} ${s.unit} to pass ${them.name} for ${ordinal(rank - 1)}.`,
@@ -119,17 +119,19 @@ async function duelJob(db: any, date: string, queue: Queue) {
     const a = by.get(x), b = by.get(y);
     if (!a || !b || Number(a.gp) < 82 || Number(b.gp) < 82) continue;
     const row = (label: string, key: string, dp = 1, suffix = "") => {
+      if (a[key] == null || b[key] == null) return null; // a missing stat is left out, never counted as 0
       const va = Number(a[key]), vb = Number(b[key]);
       const f = (v: number) => `${key === "pm" && v > 0 ? "+" : ""}${v.toFixed(dp)}${suffix}`;
       return { label, a: va, b: vb, fa: f(va), fb: f(vb), win: va === vb ? 0 : va > vb ? 1 : -1 };
     };
     const rows = [row("Points", "ppg"), row("Rebounds", "rpg"), row("Assists", "apg"), row("True shooting", "ts", 1, "%"),
-      row("Game Score", "gmsc"), row("Plus-minus", "pm"), row("Win %", "wpct", 1, "%")];
+      row("Game Score", "gmsc"), row("Plus-minus", "pm"), row("Win %", "wpct", 1, "%")].filter((r): r is NonNullable<typeof r> => r !== null);
+    if (rows.length < 5) continue;
     const side = (r: any) => ({ name: r.full_name, span: span(r.first_season, r.last_season), gp: Number(r.gp) });
     const winsA = rows.filter((r) => r.win > 0).length, winsB = rows.filter((r) => r.win < 0).length;
     const props = { title: "Better Raptor?", sub: "Per game, regular season, as a Raptor", a: side(a), b: side(b), rows, winsA, winsB };
     const lead = winsA === winsB ? `They split it ${winsA}-${winsB}.` : `${winsA > winsB ? x : y} takes ${Math.max(winsA, winsB)} of ${rows.length}.`;
-    const caption = `Better Raptor: ${x} or ${y}? Seven numbers, per game, as a Raptor. ${lead}`;
+    const caption = `Better Raptor: ${x} or ${y}? ${rows.length} numbers, per game, as a Raptor. ${lead}`;
     return queue(`chart:${date}`, "duel", props, caption);
   }
   return null;
@@ -180,6 +182,7 @@ async function trendJob(db: any, date: string, queue: Queue) {
   for (let k = 0; k < TRENDS.length; k++) {
     const m = pick(TRENDS, date, k);
     const rows = all
+      .filter((r) => r[`${m.key}_season`] != null && r[`${m.key}_last`] != null) // missing is missing, not 0
       .map((r) => ({ name: r.full_name, season: Number(r[`${m.key}_season`]), last: Number(r[`${m.key}_last`]) }))
       .filter((r) => Number.isFinite(r.season) && Number.isFinite(r.last) && !(m.key === "r3" && r.season === 0))
       .map((r) => ({ ...r, delta: Math.round((r.last - r.season) * 10) / 10 }))
@@ -188,7 +191,8 @@ async function trendJob(db: any, date: string, queue: Queue) {
     if (rows.length < 5 || Math.max(...rows.map((r) => Math.abs(r.delta))) < (m.key === "gmsc" || m.key === "pm" ? 1.5 : 2)) continue;
     const f = (v: number) => `${m.sign && v > 0 ? "+" : ""}${v.toFixed(m.dp)}${m.pct ? "%" : ""}`;
     const up = rows[0], down = rows[rows.length - 1];
-    const end = [`Biggest jump: ${up.name}, ${f(up.season)} to ${f(up.last)}.`];
+    const end: string[] = [];
+    if (up.delta > 0) end.push(`Biggest jump: ${up.name}, ${f(up.season)} to ${f(up.last)}.`);
     if (down.delta < 0) end.push(`Biggest drop: ${down.name}, ${f(down.season)} to ${f(down.last)}.`);
     const props = { title: m.title, sub: m.sub, unit: m.unit, pct: m.pct, sign: Boolean(m.sign), dp: m.dp,
       rows: rows.map((r) => ({ ...r, fs: f(r.season), fl: f(r.last), fd: `${r.delta > 0 ? "+" : ""}${r.delta.toFixed(m.dp)}` })), end };

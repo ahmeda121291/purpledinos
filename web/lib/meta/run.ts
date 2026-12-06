@@ -228,7 +228,9 @@ async function publish(db: any, origin: string, row: any, log: string[]) {
     log.push(`${row.kind}: posted ${r.id}`);
   } catch (e: any) {
     const msg = String(e?.message ?? e);
-    await db.from("social_posts").update({ status: "failed", attempts, error: msg.slice(0, 500) }).eq("id", row.id);
+    // An image standing in for a failed Reel keeps the Reel's note in front of its own error.
+    const note = /^Reel failed/.test(String(row.error ?? "")) ? String(row.error).split(" | image: ")[0] + " | image: " : "";
+    await db.from("social_posts").update({ status: "failed", attempts, error: (note + msg).slice(0, 900) }).eq("id", row.id);
     log.push(`${row.kind}: failed (${attempts}/${MAX_ATTEMPTS}) ${msg}`);
     const auth = e instanceof MetaError && e.auth;
     if ((auth && attempts === 1) || attempts >= MAX_ATTEMPTS) {

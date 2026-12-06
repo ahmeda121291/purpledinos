@@ -229,7 +229,14 @@ export async function runPoster(db: any, origin: string) {
   const lastAt = await lastOriginalAt(db);
   const clear45 = !lastAt || Date.now() - lastAt >= 45 * 60000;
   // The Sunday trivia reveal is a reply to Saturday's post: it only needs 45 minutes of air, never the daily cap.
-  const allowedNow = (type: PostType) => type === "final" ? true : type === "gradesopen" || type === "reveal" ? clear45 : gate.ok;
+  // Only when Saturday's trivia actually went out; otherwise it would be a standalone post and takes the normal gate.
+  let revealThreaded = false;
+  if (cands.some((c) => c.type === "reveal")) {
+    const sat = new Date(Date.parse(t.date) - 86400000).toISOString().slice(0, 10);
+    const { data: tv } = await db.from("x_posts").select("x_post_id").eq("dedupe_key", `trivia:${sat}`).maybeSingle();
+    revealThreaded = Boolean((tv as any)?.x_post_id);
+  }
+  const allowedNow = (type: PostType) => type === "final" ? true : type === "gradesopen" || (type === "reveal" && revealThreaded) ? clear45 : gate.ok;
   if (!gate.ok) log.push(`spacing: ${gate.reason}`);
 
   // One post per run, in priority order, so the feed never gets dumped all at once.
