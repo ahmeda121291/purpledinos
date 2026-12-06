@@ -26,13 +26,13 @@ export const takeLabel = (k: TakeKind) => LABEL[k];
 
 // ---------- Facts ----------
 async function vibeFacts() {
-  const { data } = await anon.from("v_vibes").select("check_date, reading, score, label, summary").order("check_date", { ascending: false }).limit(4);
+  const { data } = await anon.from("v_vibes").select("check_date, reading, score, label, summary, emoji, themes, hot, cold").order("check_date", { ascending: false }).limit(4);
   const rows = ((data as any[]) ?? []).filter((r) => r.score != null);
   if (!rows.length) return null;
   const [now, ...prev] = rows;
   const week = prev.find((r) => r.check_date <= new Date(Date.parse(now.check_date) - 2 * 86400000).toISOString().slice(0, 10)) ?? prev[0] ?? null;
   const { data: season } = await anon.from("seasons").select("wins, losses").order("season_id", { ascending: false }).limit(1).maybeSingle();
-  return { score: now.score, label: now.label, summary: now.summary, date: now.check_date, record: season ? `${(season as any).wins}-${(season as any).losses}` : null, earlier: week ? { score: week.score, date: week.check_date } : null };
+  return { score: now.score, label: now.label, emoji: now.emoji ?? null, themes: (now.themes ?? []).slice(0, 3), hot: now.hot ?? null, cold: now.cold ?? null, summary: now.summary, date: now.check_date, record: season ? `${(season as any).wins}-${(season as any).losses}` : null, earlier: week ? { score: week.score, date: week.check_date } : null };
 }
 
 async function statFacts() {

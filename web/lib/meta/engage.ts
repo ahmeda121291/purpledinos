@@ -21,6 +21,7 @@ import { db as anon } from "../supabase";
 import { getNextGame } from "../feeds";
 import { fmtTime, fmtDay } from "../schedule";
 import type { Built, Kind } from "./build";
+import { takeBallot } from "./ballots";
 
 export const ENGAGE_KINDS = ["ig_predict", "ig_thisorthat", "fb_question"] as const;
 
@@ -50,8 +51,8 @@ export function decorate(kind: Kind, b: Built | null): Built | null {
   if (!b) return b;
   const p = b.payload ?? {};
   switch (kind) {
-    case "ig_take":
-      return { ...b, caption: withTags(b.caption), payload: { ...p, poll: ["Agree", "Disagree"] } };
+    case "ig_take": // the poll matches the question printed on the card (render.tsx takeBallot)
+      return { ...b, caption: withTags(b.caption), payload: { ...p, poll: takeBallot(p).options } };
     case "ig_postgame": {
       const names = (p.top ?? []).map((t: any) => t.name);
       if (names.length < 2) return { ...b, caption: withTags(b.caption) };
@@ -59,7 +60,9 @@ export function decorate(kind: Kind, b: Built | null): Built | null {
       lines.splice(1, 0, "Your player of the game? Vote in the poll.");
       return { ...b, caption: withTags(lines.join("\n")), payload: { ...p, poll: pollOptions(names.slice(0, 3)) } };
     }
-    case "ig_statweek": case "ig_milestone":
+    case "ig_milestone":
+      { const lines = withTags(b.caption, p.name).split("\n"); lines.splice(1, 0, "New normal or one-off? Vote in the poll."); return { ...b, caption: lines.join("\n"), payload: { ...p, poll: ["New normal", "One-off"] } }; }
+    case "ig_statweek":
       return { ...b, caption: withTags(b.caption, p.name) };
     case "ig_reel": case "ig_raptordle": case "ig_launch":
       return { ...b, caption: withTags(b.caption) };
@@ -154,11 +157,11 @@ export function igThisOrThat(d: any): Built {
 
 // ---------- Weekly fan question (Facebook) ----------
 // Real questions people want to answer. No numbers, so nothing to check; rotates by week.
-export const QUESTIONS: { q: string; sub: string }[] = [
-  { q: "Your all-time Raptors starting five?", sub: "Five names, any era. Bench is optional." },
+export const QUESTIONS: { q: string; sub: string; slots?: string[] }[] = [
+  { q: "Your all-time Raptors starting five?", sub: "Five names, any era. Bench is optional.", slots: ["PG", "SG", "SF", "PF", "C"] },
   { q: "Best Raptors game you ever watched?", sub: "In the building, at a bar or on the couch. Which one and why." },
   { q: "Which current Raptor is the most underrated?", sub: "The guy who doesn't get enough credit for what he does." },
-  { q: "One move you'd make before the trade deadline?", sub: "Keep it realistic: who goes, who comes back." },
+  { q: "One move you'd make before the trade deadline?", sub: "Keep it realistic: who goes, who comes back.", slots: ["Out", "In"] },
   { q: "Best Raptors dunk of all time?", sub: "There's an obvious answer. Is there a better one?" },
   { q: "Best draft pick in Raptors history?", sub: "Value for where they were taken counts." },
   { q: "Which Raptors team was the most fun to watch?", sub: "Not allowed: 2019. Everything else is fair game." },

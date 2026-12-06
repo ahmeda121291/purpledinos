@@ -4,6 +4,7 @@
 import { ImageResponse } from "next/og";
 import { GOLD, INK, MUTED, SOFT, LILAC, MONO, SANS, fonts, K, Serif, Logo } from "../cardkit";
 import type { Kind } from "./build";
+import { takeBallot } from "./ballots";
 
 export const SIZE = { ig: { w: 1080, h: 1350 }, fb: { w: 1200, h: 630 }, story: { w: 1080, h: 1920 } };
 const GREEN = "#7DD3A0", RED = "#F08A8A";
@@ -43,89 +44,147 @@ const Box = ({ children, gold = false, style = {} }: any) => (
 );
 const gradeColor = (g: string) => (/^A/.test(g) ? GREEN : /^B/.test(g) ? GOLD : /^C/.test(g) ? SOFT : RED);
 
+// ---------------- Shared pieces, borrowed from the X vibe check card ----------------
+// Mood slider (lottery tabs to a parade), love/heat chips, numbered storylines and a printed ballot.
+// Every redesigned card has a point of view (a verdict line) and something to answer (the ballot).
+const moodColor = (s: number) => (s >= 70 ? GOLD : s >= 45 ? LILAC : s >= 25 ? "#8C8CB8" : "#6E7390");
+function MoodSlider({ score, s = 1, left = "Lottery tabs open", right = "Parade on Bay St." }: { score: number; s?: number; left?: string; right?: string }) {
+  const c = moodColor(score);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 * s }}>
+      <div style={{ display: "flex", position: "relative", height: 12 * s, borderRadius: 6 * s, background: "rgba(243,238,230,.09)" }}>
+        <div style={{ display: "flex", width: `${Math.max(3, score)}%`, height: 12 * s, borderRadius: 6 * s, background: `linear-gradient(90deg, #3B2A7A, #6B3FD4, ${c})` }} />
+        <div style={{ display: "flex", position: "absolute", left: `${Math.min(96, Math.max(0, score - 2))}%`, top: -6 * s, width: 24 * s, height: 24 * s, borderRadius: 12 * s, background: INK, border: `${4 * s}px solid ${c}` }} />
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 14 * s, letterSpacing: 1.5, color: MUTED, textTransform: "uppercase" }}><span>{left}</span><span>{right}</span></div>
+    </div>
+  );
+}
+function Chip({ heat = false, label, name, why, s = 1 }: { heat?: boolean; label: string; name: string; why?: string | null; s?: number }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: `${12 * s}px ${16 * s}px`, borderRadius: 16 * s, border: heat ? "1.5px solid rgba(185,164,240,.45)" : "1.5px solid rgba(217,184,120,.45)", background: heat ? "rgba(107,63,212,.12)" : "rgba(217,184,120,.08)" }}>
+      <K size={13 * s} color={heat ? LILAC : GOLD}>{`${heat ? "🧊" : "🔥"} ${label}`}</K>
+      <span style={{ display: "flex", fontSize: 22 * s, fontWeight: 800, marginTop: 4 * s }}>{name}</span>
+      {why ? <span style={{ display: "flex", fontSize: 16 * s, color: SOFT, lineHeight: 1.3, marginTop: 4 * s }}>{why}</span> : null}
+    </div>
+  );
+}
+function Storylines({ items, s = 1 }: { items: { title: string; take: string }[]; s?: number }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 * s }}>
+      {items.map((t, i) => (
+        <div key={i} style={{ display: "flex", gap: 14 * s, paddingTop: i ? 14 * s : 0, borderTop: i ? "1px solid rgba(243,238,230,.12)" : "none" }}>
+          <div style={{ display: "flex", width: 26 * s, flexShrink: 0 }}><Serif size={32 * s}>{i + 1}</Serif></div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 2 * s, flex: 1 }}>
+            <span style={{ fontSize: 23 * s, fontWeight: 800 }}>{t.title}</span>
+            {t.take ? <span style={{ fontSize: 18 * s, color: SOFT, lineHeight: 1.3 }}>{t.take}</span> : null}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+/** The question, printed on the card, with the answers as pills. On Instagram the real poll sits under the post. */
+function Ballot({ q, options, s = 1, hint = "Vote below" }: { q: string; options: string[]; s?: number; hint?: string | null }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 * s, padding: `${16 * s}px ${18 * s}px`, borderRadius: 18 * s, border: "1.5px dashed rgba(217,184,120,.55)", background: "rgba(217,184,120,.05)" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+        <span style={{ display: "flex", fontSize: 24 * s, fontWeight: 800 }}>{q}</span>
+        {hint ? <K size={13 * s} color={GOLD}>{`${hint} ↓`}</K> : null}
+      </div>
+      <div style={{ display: "flex", gap: 10 * s }}>
+        {options.map((o, i) => (
+          <div key={o} style={{ display: "flex", flex: 1, alignItems: "center", gap: 10 * s, padding: `${10 * s}px ${12 * s}px`, borderRadius: 999, border: "1.5px solid rgba(243,238,230,.18)", background: "rgba(30,26,40,.8)" }}>
+            <div style={{ display: "flex", width: 26 * s, height: 26 * s, borderRadius: 13 * s, alignItems: "center", justifyContent: "center", background: "rgba(217,184,120,.18)", fontFamily: MONO, fontSize: 14 * s, color: GOLD }}>{String.fromCharCode(65 + i)}</div>
+            <span style={{ display: "flex", fontSize: 19 * s, fontWeight: 600 }}>{o}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+const lastName = (n: string) => String(n).split(" ").slice(-1)[0];
+const shortDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-CA", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" });
+
 // ---------------- Instagram ----------------
 function igPostgame(d: any, slide: number) {
   const { w, h } = SIZE.ig;
+  const S = 1.6;
   const label = d.won ? "Final · Win" : "Final · Loss";
+  const margin = Math.abs(d.us - d.them);
   if (slide === 0) return (
     <SFrame w={w} h={h} label={label} page={0} pages={3}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 34 }}>
-        <K size={24} color={MUTED}>{d.dateLong}</K>
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          {[["Raptors", d.us, d.won], [d.opp, d.them, !d.won]].map(([n, s, w2]: any) => (
-            <div key={n} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-              <span style={{ fontWeight: 800, fontSize: 104, letterSpacing: -4, color: w2 ? INK : MUTED }}>{n}</span>
-              <span style={{ fontFamily: MONO, fontSize: 150, lineHeight: 1, color: w2 ? GOLD : MUTED }}>{s}</span>
+      <div style={{ display: "flex", flexDirection: "column", gap: 30 }}>
+        <K size={22} color={MUTED}>{d.dateLong}</K>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ display: "flex", fontWeight: 800, fontSize: 96, letterSpacing: -4, lineHeight: 0.95 }}>{d.verdict ?? (d.won ? "Raptors win" : "Raptors lose")}</div>
+          <Serif size={52}>{`${d.won ? "won" : "lost"} by ${margin} ${d.home ? "vs" : "at"} the ${d.opp}`}</Serif>
+        </div>
+        <div style={{ display: "flex", gap: 22 }}>
+          {[["TOR", d.us, d.won], [d.oppAbbr, d.them, !d.won]].map(([n, s, w2]: any) => (
+            <div key={n} style={{ display: "flex", flex: 1, flexDirection: "column", padding: "18px 26px", borderRadius: 26, border: w2 ? "1.5px solid rgba(217,184,120,.5)" : "1.5px solid rgba(243,238,230,.14)", background: w2 ? "rgba(217,184,120,.07)" : "rgba(30,26,40,.72)" }}>
+              <K size={20} color={w2 ? GOLD : MUTED}>{n}</K>
+              <span style={{ fontFamily: MONO, fontSize: 130, lineHeight: 1, color: w2 ? GOLD : MUTED }}>{s}</span>
             </div>
           ))}
         </div>
         {d.quarters?.length ? (
-          <div style={{ display: "flex", gap: 14 }}>
+          <div style={{ display: "flex", gap: 12 }}>
             {d.quarters.map((q: any, i: number) => (
-              <Box key={i} style={{ padding: "16px 20px", flex: 1, alignItems: "center" }}>
-                <K size={16} color={MUTED}>{i < 4 ? `Q${i + 1}` : `OT${i > 4 ? i - 3 : ""}`}</K>
-                <span style={{ fontFamily: MONO, fontSize: 32, color: q.tor > q.opp ? GOLD : INK, marginTop: 6 }}>{q.tor}-{q.opp}</span>
-              </Box>
+              <div key={i} style={{ display: "flex", flex: 1, flexDirection: "column", alignItems: "center", padding: "10px 0", borderRadius: 16, background: q.tor > q.opp ? "rgba(217,184,120,.12)" : "rgba(30,26,40,.72)" }}>
+                <K size={15} color={MUTED}>{i < 4 ? `Q${i + 1}` : `OT${i > 4 ? i - 3 : ""}`}</K>
+                <span style={{ fontFamily: MONO, fontSize: 28, color: q.tor > q.opp ? GOLD : INK, marginTop: 4 }}>{q.tor}-{q.opp}</span>
+              </div>
             ))}
           </div>
         ) : null}
-        <div style={{ display: "flex", fontSize: 34, color: SOFT, lineHeight: 1.3 }}>
-          {`${d.home ? "Home" : "Away"}${d.venue ? ` · ${d.venue}` : ""} · Toronto is ${d.record}${d.streak >= 2 ? `, ${d.streak} straight ${d.won ? "wins" : "losses"}` : ""}`}
+        <div style={{ display: "flex", gap: 18 }}>
+          <Chip s={S} label="Carried it" name={`${d.top[0].name} · ${d.top[0].lab}`} why={`${d.top[0].pts} pts, ${d.top[0].reb} reb, ${d.top[0].ast} ast`} />
+          {d.low ? <Chip s={S} heat label="Rough night" name={`${d.low.name} · ${d.low.lab}`} why={`${d.low.pts} pts on ${d.low.fgm}/${d.low.fga} in ${d.low.min} min`} /> : null}
         </div>
+        <K size={20} color={MUTED}>{`Toronto is ${d.record}${d.streak >= 2 ? ` · ${d.streak} straight ${d.won ? "wins" : "losses"}` : ""} · swipe for grades →`}</K>
       </div>
     </SFrame>
   );
   if (slide === 1) return (
     <SFrame w={w} h={h} label="The Lab's grades" page={1} pages={3}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-        <div style={{ display: "flex", fontWeight: 800, fontSize: 64, letterSpacing: -2, lineHeight: 1 }}>Top 3 grades</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 18 }}>
+          <span style={{ fontWeight: 800, fontSize: 72, letterSpacing: -3, lineHeight: 1 }}>Our grades.</span>
+          <Serif size={72}>Yours?</Serif>
+        </div>
         {d.top.map((p: any) => (
-          <Box key={p.name} gold={false} style={{ flexDirection: "row", alignItems: "center", gap: 30, padding: "26px 30px" }}>
-            <div style={{ display: "flex", width: 130, height: 130, borderRadius: 24, alignItems: "center", justifyContent: "center", border: `2px solid ${gradeColor(p.lab)}`, fontWeight: 800, fontSize: 70, color: gradeColor(p.lab) }}>{p.lab}</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
-              <span style={{ fontWeight: 800, fontSize: 44, letterSpacing: -1 }}>{p.name}</span>
-              <span style={{ fontFamily: MONO, fontSize: 26, color: SOFT }}>{p.pts} PTS · {p.reb} REB · {p.ast} AST · {p.fgm}/{p.fga} FG · {p.min} MIN</span>
-              {p.normal ? <span style={{ display: "flex", fontSize: 26, color: LILAC }}>vs his normal: {p.normal}</span> : null}
+          <Box key={p.name} style={{ flexDirection: "row", alignItems: "center", gap: 24, padding: "22px 26px" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6, flex: 1 }}>
+              <span style={{ fontWeight: 800, fontSize: 42, letterSpacing: -1 }}>{p.name}</span>
+              <span style={{ fontFamily: MONO, fontSize: 23, color: SOFT }}>{p.pts} PTS · {p.reb} REB · {p.ast} AST · {p.fgm}/{p.fga} FG</span>
+              {p.normal ? <span style={{ display: "flex", fontSize: 23, color: LILAC }}>vs his normal: {p.normal}</span> : null}
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+              <K size={14} color={MUTED}>Lab</K>
+              <div style={{ display: "flex", width: 112, height: 112, borderRadius: 22, alignItems: "center", justifyContent: "center", border: `2px solid ${gradeColor(p.lab)}`, fontWeight: 800, fontSize: 60, color: gradeColor(p.lab) }}>{p.lab}</div>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+              <K size={14} color={GOLD}>You</K>
+              <div style={{ display: "flex", width: 112, height: 112, borderRadius: 22, alignItems: "center", justifyContent: "center", border: "2px dashed rgba(217,184,120,.6)", fontWeight: 800, fontSize: 60, color: "rgba(217,184,120,.45)" }}>?</div>
             </div>
           </Box>
         ))}
-        <div style={{ display: "flex", fontSize: 26, color: MUTED }}>The Lab grades every minute, adjusted for role. Grades for every player at the link in bio.</div>
+        <K size={20} color={MUTED}>Grade all of them yourself · link in bio</K>
       </div>
     </SFrame>
   );
-  const dec: string[] = d.deciders?.length ? d.deciders : [];
+  const items = [
+    ...(d.deciders ?? []).map((line: string) => { const [k, v] = line.split(/:\s(.+)/); return { title: k, take: (v ?? "").replace(/\.$/, "") }; }),
+    ...(d.oppTop ? [{ title: `Their best: ${d.oppTop.name}`, take: `${d.oppTop.pts} points` }] : []),
+    ...(d.missing?.length ? [{ title: "Who was missing", take: d.missing.join(", ") }] : []),
+  ].slice(0, 3);
   return (
     <SFrame w={w} h={h} label="What decided it" page={2} pages={3}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
-        <div style={{ display: "flex", fontWeight: 800, fontSize: 64, letterSpacing: -2, lineHeight: 1.02 }}>{d.won ? "How they won it" : "Where it got away"}</div>
-        {dec.length ? dec.map((line, i) => {
-          const [k, v] = line.split(/:\s(.+)/);
-          return (
-            <Box key={i} gold={i === 0}>
-              <K size={20} color={i === 0 ? GOLD : MUTED}>{k}</K>
-              <span style={{ display: "flex", fontSize: 40, fontWeight: 600, lineHeight: 1.2, marginTop: 10 }}>{(v ?? "").replace(/\.$/, "")}</span>
-            </Box>
-          );
-        }) : <Box><span style={{ display: "flex", fontSize: 40 }}>No single stat ran away with this one.</span></Box>}
-        {d.team?.length ? (
-          <Box style={{ gap: 14, padding: "24px 30px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <K size={18} color={MUTED}>Team stats</K>
-              <div style={{ display: "flex", gap: 0 }}><div style={{ display: "flex", width: 170, justifyContent: "flex-end" }}><K size={18} color={GOLD}>TOR</K></div><div style={{ display: "flex", width: 170, justifyContent: "flex-end" }}><K size={18} color={MUTED}>{d.oppAbbr}</K></div></div>
-            </div>
-            {d.team.map(([k, a, b, better]: any) => (
-              <div key={k} style={{ display: "flex", justifyContent: "space-between", fontSize: 30 }}>
-                <span style={{ color: SOFT }}>{k}</span>
-                <div style={{ display: "flex" }}>
-                  <span style={{ display: "flex", width: 170, justifyContent: "flex-end", fontFamily: MONO, color: better === 1 ? GOLD : INK }}>{a}</span>
-                  <span style={{ display: "flex", width: 170, justifyContent: "flex-end", fontFamily: MONO, color: better === -1 ? GOLD : MUTED }}>{b}</span>
-                </div>
-              </div>
-            ))}
-          </Box>
-        ) : null}
-        {d.oppTop ? <div style={{ display: "flex", fontSize: 30, color: SOFT }}>{`${d.opp} leader: ${d.oppTop.name}, ${d.oppTop.pts} points.`}</div> : null}
-        {d.missing?.length ? <div style={{ display: "flex", fontSize: 30, color: SOFT }}>{`Toronto played without ${d.missing.join(", ")}.`}</div> : null}
+      <div style={{ display: "flex", flexDirection: "column", gap: 34 }}>
+        <div style={{ display: "flex", fontWeight: 800, fontSize: 88, letterSpacing: -4, lineHeight: 1 }}>{d.won ? "How they won it" : "Where it got away"}</div>
+        {items.length ? <Storylines s={2} items={items} /> : <span style={{ display: "flex", fontSize: 38 }}>No single stat ran away with this one.</span>}
+        <Ballot s={S} q="Your player of the game?" options={d.top.slice(0, 3).map((p: any) => lastName(p.name))} />
       </div>
     </SFrame>
   );
@@ -217,19 +276,30 @@ function igStatWeek(d: any) {
 
 function igMilestone(d: any) {
   const { w, h } = SIZE.ig;
+  const max = Math.max(d.value, d.prev, 1);
+  const bar = (label: string, v: number, gold: boolean) => (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ display: "flex", justifyContent: "space-between" }}><K size={18} color={gold ? GOLD : MUTED}>{label}</K><span style={{ fontFamily: MONO, fontSize: 30, color: gold ? GOLD : SOFT }}>{v}</span></div>
+      <div style={{ display: "flex", height: 26, borderRadius: 13, background: "rgba(243,238,230,.07)" }}>
+        <div style={{ display: "flex", width: `${(100 * v) / max}%`, height: 26, borderRadius: 13, background: gold ? `linear-gradient(90deg, #6B3FD4, ${GOLD})` : "rgba(243,238,230,.28)" }} />
+      </div>
+    </div>
+  );
   return (
     <SFrame w={w} h={h} label="Career high">
-      <div style={{ display: "flex", flexDirection: "column", gap: 30 }}>
-        <div style={{ display: "flex", fontWeight: 800, fontSize: 84, letterSpacing: -3, lineHeight: 1 }}>{d.name}</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
+        <K size={22} color={MUTED}>{`${d.home ? "vs" : "at"} the ${d.opp} · ${new Date(d.date + "T12:00:00Z").toLocaleDateString("en-CA", { month: "long", day: "numeric", timeZone: "UTC" })}`}</K>
+        <div style={{ display: "flex", fontWeight: 800, fontSize: 84, letterSpacing: -3, lineHeight: 0.95 }}>{`${d.name} found another gear`}</div>
         <div style={{ display: "flex", alignItems: "baseline", gap: 24 }}>
-          <span style={{ fontFamily: MONO, fontSize: 300, lineHeight: 0.85, color: GOLD, letterSpacing: -10 }}>{d.value}</span>
-          <Serif size={80}>{d.stat}</Serif>
+          <span style={{ fontFamily: MONO, fontSize: 250, lineHeight: 0.85, color: GOLD, letterSpacing: -10 }}>{d.value}</span>
+          <Serif size={76}>{d.stat}</Serif>
         </div>
-        <Box gold>
-          <span style={{ display: "flex", fontSize: 40, fontWeight: 600, lineHeight: 1.25 }}>{`His most ${d.stat} in ${d.games + 1} games as a Raptor. His previous high was ${d.prev}.`}</span>
+        <Box style={{ gap: 18 }}>
+          {bar(`Previous high, first ${d.games} games`, d.prev, false)}
+          {bar("This game", d.value, true)}
         </Box>
-        <div style={{ display: "flex", fontSize: 32, color: SOFT }}>{`${d.home ? "vs" : "at"} the ${d.opp} · ${new Date(d.date + "T12:00:00Z").toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}`}</div>
-        {d.others?.length ? <div style={{ display: "flex", fontSize: 30, color: LILAC }}>{`Also a career high: ${d.others.map((o: any) => `${o.name} (${o.value} ${o.stat})`).join(", ")}`}</div> : null}
+        {d.others?.length ? <div style={{ display: "flex", fontSize: 28, color: LILAC }}>{`Also a career high: ${d.others.map((o: any) => `${o.name} (${o.value} ${o.stat})`).join(", ")}`}</div> : null}
+        <Ballot s={1.6} q="New normal or one-off?" options={["New normal", "One-off"]} />
       </div>
     </SFrame>
   );
@@ -239,27 +309,36 @@ function igMilestone(d: any) {
 function fbRecap(d: any) {
   const { w, h } = SIZE.fb;
   const t = d.top[0];
+  const margin = Math.abs(d.us - d.them);
+  const items = (d.deciders ?? []).slice(0, 2).map((line: string) => { const [k, v] = line.split(/:\s(.+)/); return { title: k, take: (v ?? "").replace(/\.$/, "") }; });
   return (
-    <SFrame w={w} h={h} label={d.won ? "Final · Win" : "Final · Loss"} foot="Full recap: purpledinos.ca">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 40 }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          {[["Raptors", d.us, d.won], [d.opp, d.them, !d.won]].map(([n, s, w2]: any) => (
-            <div key={n} style={{ display: "flex", alignItems: "baseline", gap: 28 }}>
-              <span style={{ fontFamily: MONO, fontSize: 104, lineHeight: 1, width: 200, color: w2 ? GOLD : MUTED }}>{s}</span>
-              <span style={{ fontWeight: 800, fontSize: 64, letterSpacing: -2, color: w2 ? INK : MUTED }}>{n}</span>
-            </div>
-          ))}
-          <div style={{ display: "flex", fontSize: 24, color: SOFT, marginTop: 14 }}>{`${d.dateLong} · Toronto is ${d.record}`}</div>
-        </div>
-        <Box gold style={{ width: 400 }}>
-          <K size={15}>Best grade</K>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 16, marginTop: 8 }}>
-            <span style={{ fontWeight: 800, fontSize: 72, color: gradeColor(t.lab) }}>{t.lab}</span>
-            <span style={{ fontWeight: 800, fontSize: 32, letterSpacing: -1 }}>{t.name}</span>
+    <SFrame w={w} h={h} label={`${d.won ? "Final · Win" : "Final · Loss"} · ${d.record}`} foot="Every grade: purpledinos.ca">
+      <div style={{ display: "flex", gap: 44, alignItems: "center" }}>
+        <div style={{ display: "flex", flexDirection: "column", width: 500 }}>
+          <K size={15}>{`${d.home ? "vs" : "at"} the ${d.opp} · ${d.won ? "won" : "lost"} by ${margin}`}</K>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 14, marginTop: 6 }}>
+            <span style={{ fontFamily: MONO, fontSize: 120, lineHeight: 0.95, color: d.won ? GOLD : INK }}>{d.us}</span>
+            <span style={{ fontFamily: MONO, fontSize: 60, color: MUTED }}>-{d.them}</span>
           </div>
-          <span style={{ fontFamily: MONO, fontSize: 20, color: SOFT, marginTop: 6 }}>{t.pts} PTS · {t.reb} REB · {t.ast} AST</span>
-          {t.normal ? <span style={{ display: "flex", fontSize: 20, color: LILAC, marginTop: 8 }}>vs his normal: {t.normal}</span> : null}
-        </Box>
+          <div style={{ display: "flex", fontSize: 50, fontWeight: 800, letterSpacing: -2, lineHeight: 1, marginTop: 14 }}>{d.verdict ?? (d.won ? "Raptors win" : "Raptors lose")}</div>
+          {d.quarters?.length ? (
+            <div style={{ display: "flex", gap: 8, marginTop: 20 }}>
+              {d.quarters.map((q: any, i: number) => (
+                <div key={i} style={{ display: "flex", flex: 1, flexDirection: "column", alignItems: "center", padding: "6px 0", borderRadius: 10, background: q.tor > q.opp ? "rgba(217,184,120,.12)" : "rgba(30,26,40,.72)" }}>
+                  <K size={11} color={MUTED}>{i < 4 ? `Q${i + 1}` : "OT"}</K>
+                  <span style={{ fontFamily: MONO, fontSize: 17, color: q.tor > q.opp ? GOLD : INK }}>{q.tor}-{q.opp}</span>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 14 }}>
+          {items.length ? <Storylines items={items} /> : null}
+          <div style={{ display: "flex", gap: 12, marginTop: 4 }}>
+            <Chip label="Carried it" name={`${lastName(t.name)} · ${t.lab}`} why={`${t.pts} pts, ${t.reb} reb, ${t.ast} ast`} />
+            {d.low ? <Chip heat label="Rough night" name={`${lastName(d.low.name)} · ${d.low.lab}`} why={`${d.low.pts} pts on ${d.low.fgm}/${d.low.fga}`} /> : null}
+          </div>
+        </div>
       </div>
     </SFrame>
   );
@@ -267,29 +346,36 @@ function fbRecap(d: any) {
 
 function fbGameday(d: any) {
   const { w, h } = SIZE.fb;
+  const Slot = ({ team }: { team: string }) => (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+      <K size={14} color={MUTED}>{team}</K>
+      <div style={{ display: "flex", width: 104, height: 74, borderRadius: 16, border: "2px dashed rgba(217,184,120,.55)", alignItems: "center", justifyContent: "center", fontFamily: MONO, fontSize: 34, color: "rgba(217,184,120,.4)" }}>?</div>
+    </div>
+  );
   return (
-    <SFrame w={w} h={h} label="Game day" foot="Preview: purpledinos.ca">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 40 }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 10, width: 640 }}>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 18 }}>
-            <span style={{ fontWeight: 800, fontSize: 84, letterSpacing: -3, lineHeight: 0.9 }}>Raptors</span>
-            <Serif size={60}>{d.home ? "vs" : "at"} {d.opp}</Serif>
+    <SFrame w={w} h={h} label={`Game day · ${d.tip} ET`} foot="Preview: purpledinos.ca">
+      <div style={{ display: "flex", gap: 44, alignItems: "center" }}>
+        <div style={{ display: "flex", flexDirection: "column", width: 560, gap: 8 }}>
+          <K size={15}>{`${d.day}${d.venue ? ` · ${d.venue}` : ""}`}</K>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 16 }}>
+            <span style={{ fontWeight: 800, fontSize: 76, letterSpacing: -3, lineHeight: 0.95 }}>Raptors</span>
+            <Serif size={56}>{d.home ? "vs" : "at"} {d.opp}</Serif>
           </div>
-          <div style={{ display: "flex", fontSize: 26, color: SOFT }}>{`${d.day} · ${d.tip} ET${d.venue ? ` · ${d.venue}` : ""}`}</div>
-          {d.headline ? <div style={{ display: "flex", fontWeight: 800, fontSize: 38, lineHeight: 1.1, letterSpacing: -1, marginTop: 14 }}>{d.headline}</div> : null}
+          {d.headline ? <div style={{ display: "flex", fontWeight: 800, fontSize: 34, lineHeight: 1.1, letterSpacing: -1, marginTop: 10, color: SOFT }}>{d.headline}</div> : null}
+          {d.one ? (
+            <div style={{ display: "flex", alignItems: "baseline", gap: 18, marginTop: 18, paddingTop: 16, borderTop: "1px solid rgba(243,238,230,.12)" }}>
+              <span style={{ fontFamily: MONO, fontSize: 64, lineHeight: 1, color: GOLD }}>{d.one.big}</span>
+              <div style={{ display: "flex", flexDirection: "column" }}><K size={13} color={MUTED}>The one number</K><span style={{ display: "flex", fontSize: 22, fontWeight: 600 }}>{d.one.label}</span></div>
+            </div>
+          ) : null}
         </div>
-        {d.one ? (
-          <Box gold style={{ width: 400 }}>
-            <K size={15}>The one number</K>
-            <span style={{ fontFamily: MONO, fontSize: 84, lineHeight: 1, color: GOLD, marginTop: 6 }}>{d.one.big}</span>
-            <span style={{ display: "flex", fontSize: 22, fontWeight: 600, lineHeight: 1.2, marginTop: 8 }}>{d.one.label}</span>
-          </Box>
-        ) : (
-          <Box style={{ width: 380 }}>
-            <K size={15} color={MUTED}>After the final</K>
-            <span style={{ display: "flex", fontSize: 30, fontWeight: 600, lineHeight: 1.2, marginTop: 8 }}>Grade every Raptor and see the Lab&apos;s grades beside yours.</span>
-          </Box>
-        )}
+        <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 16, padding: "24px 26px", borderRadius: 22, border: "1.5px dashed rgba(217,184,120,.55)", background: "rgba(217,184,120,.05)" }}>
+          <span style={{ display: "flex", fontSize: 30, fontWeight: 800, lineHeight: 1.05 }}>Your call: the final score?</span>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 18 }}>
+            <Slot team="TOR" /><span style={{ fontFamily: MONO, fontSize: 34, color: MUTED, marginTop: 20 }}>-</span><Slot team={d.oppAbbr ?? d.opp.slice(0, 3).toUpperCase()} />
+          </div>
+          <K size={13} color={MUTED}>The Lab's three calls are in the preview</K>
+        </div>
       </div>
     </SFrame>
   );
@@ -326,55 +412,153 @@ function fbSchedule(d: any) {
   const { w, h } = SIZE.fb;
   const games = d.games.slice(0, 5);
   return (
-    <SFrame w={w} h={h} label="The week ahead" foot="Schedule: purpledinos.ca/schedule">
-      <div style={{ display: "flex", gap: 16 }}>
-        {games.map((g: any, i: number) => (
-          <Box key={i} gold={i === 0} style={{ flex: 1, gap: 8, padding: "24px 22px" }}>
-            <K size={16} color={i === 0 ? GOLD : MUTED}>{g.day}</K>
-            <span style={{ display: "flex", fontSize: 26, color: SOFT }}>{g.home ? "vs" : "at"}</span>
-            <span style={{ display: "flex", fontWeight: 800, fontSize: games.length > 3 ? 36 : 46, letterSpacing: -1, lineHeight: 1 }}>{g.opp}</span>
-            <span style={{ fontFamily: MONO, fontSize: 22, color: INK, marginTop: 6 }}>{g.time} ET</span>
-            {g.tv ? <span style={{ display: "flex", fontSize: 18, color: MUTED }}>{g.tv}</span> : null}
-          </Box>
-        ))}
+    <SFrame w={w} h={h} label={`The week ahead · ${games.length} game${games.length === 1 ? "" : "s"}`} foot="Schedule: purpledinos.ca/schedule">
+      <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+        <div style={{ display: "flex", gap: 14 }}>
+          {games.map((g: any, i: number) => (
+            <Box key={i} gold={i === 0} style={{ flex: 1, gap: 4, padding: "16px 18px", borderRadius: 18 }}>
+              <K size={14} color={i === 0 ? GOLD : MUTED}>{g.day}</K>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>
+                <Serif size={24} color={SOFT}>{g.home ? "vs" : "at"}</Serif>
+                <span style={{ display: "flex", fontWeight: 800, fontSize: games.length > 3 ? 32 : 42, letterSpacing: -1, lineHeight: 1 }}>{g.opp}</span>
+              </div>
+              <span style={{ fontFamily: MONO, fontSize: 19, color: INK, marginTop: 6 }}>{g.time} ET{g.tv ? ` · ${g.tv}` : ""}</span>
+            </Box>
+          ))}
+        </div>
+        <Ballot q="Your call: how many wins this week?" options={Array.from({ length: games.length + 1 }, (_, i) => `${i}-${games.length - i}`)} hint={null} />
       </div>
     </SFrame>
   );
 }
 
 // ---------------- Take of the day ----------------
-const TAKE_LABEL: Record<string, string> = { vibe: "Take of the day · Vibe Index", stat: "Take of the day · Hot stat", rumor: "Take of the day · Trade talk" };
-function igTake(t: any) {
+const TAKE_LABEL: Record<string, string> = { vibe: "Vibe check", stat: "Take of the day · Hot stat", rumor: "Take of the day · Trade talk" };
+const vibeOf = (t: any) => (t?.kind === "vibe" && t.facts?.themes?.length ? t.facts : null);
+function TsBars({ f, s = 1 }: { f: any; s?: number }) {
+  const rows: [string, number, boolean][] = [["Last 5 games", Number(f.ts_last5), true], ["Season", Number(f.ts_season), false]];
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 * s }}>
+      {rows.map(([k, v, hot]) => (
+        <div key={k} style={{ display: "flex", flexDirection: "column", gap: 6 * s }}>
+          <div style={{ display: "flex", justifyContent: "space-between" }}><K size={14 * s} color={hot ? GOLD : MUTED}>{k}</K><span style={{ fontFamily: MONO, fontSize: 22 * s, color: hot ? GOLD : SOFT }}>{v}% TS</span></div>
+          <div style={{ display: "flex", height: 16 * s, borderRadius: 8 * s, background: "rgba(243,238,230,.07)" }}>
+            <div style={{ display: "flex", width: `${Math.min(100, Math.max(5, (v - 35) * 2.5))}%`, height: 16 * s, borderRadius: 8 * s, background: hot ? `linear-gradient(90deg, #6B3FD4, ${GOLD})` : "rgba(243,238,230,.28)" }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+function igTake(t: any, slide = 0) {
   const { w, h } = SIZE.ig;
+  const S = 1.6;
+  const f = vibeOf(t);
+  if (f) {
+    const day = shortDay(f.date);
+    const delta = f.earlier ? f.score - f.earlier.score : 0;
+    if (slide === 0) return (
+      <SFrame w={w} h={h} label={`Vibe check · ${day}`} page={0} pages={3}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
+          <K size={24}>Raptors fans online, today</K>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 16 }}>
+            <span style={{ fontFamily: MONO, fontSize: 300, lineHeight: 0.85, color: moodColor(f.score), letterSpacing: -10 }}>{f.score}</span>
+            <span style={{ fontFamily: MONO, fontSize: 56, color: MUTED }}>/100</span>
+          </div>
+          {delta ? <div style={{ display: "flex", fontFamily: MONO, fontSize: 26, color: delta > 0 ? GOLD : LILAC, letterSpacing: 2 }}>{`${delta > 0 ? "UP" : "DOWN"} ${Math.abs(delta)} SINCE ${shortDay(f.earlier.date).split(",")[0].toUpperCase()}`}</div> : null}
+          <div style={{ display: "flex", fontSize: f.label.length > 24 ? 82 : 96, fontWeight: 800, letterSpacing: -4, lineHeight: 0.98 }}>{`${f.label} ${f.emoji ?? ""}`}</div>
+          <MoodSlider score={f.score} s={S} />
+          <K size={20} color={MUTED}>Swipe: what's driving it →</K>
+        </div>
+      </SFrame>
+    );
+    if (slide === 1) return (
+      <SFrame w={w} h={h} label="What fans are talking about" page={1} pages={3}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
+          <div style={{ display: "flex", fontWeight: 800, fontSize: 76, letterSpacing: -3, lineHeight: 1 }}>Three storylines</div>
+          <Storylines s={2.05} items={f.themes.slice(0, 3)} />
+        </div>
+      </SFrame>
+    );
+    const b = takeBallot(t);
+    return (
+      <SFrame w={w} h={h} label="Love and heat" page={2} pages={3}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 30 }}>
+          <div style={{ display: "flex", fontWeight: 800, fontSize: 76, letterSpacing: -3, lineHeight: 1 }}>Who's getting it</div>
+          {f.hot ? <div style={{ display: "flex" }}><Chip s={2} label="Getting the love" name={f.hot.name} why={f.hot.why} /></div> : null}
+          {f.cold ? <div style={{ display: "flex" }}><Chip s={2} heat label="Taking the heat" name={f.cold.name} why={f.cold.why} /></div> : null}
+          <Ballot s={S} q={b.q} options={b.options} />
+        </div>
+      </SFrame>
+    );
+  }
   const v = t.ig;
+  const b = takeBallot(t);
   return (
     <SFrame w={w} h={h} label={TAKE_LABEL[t.kind] ?? "Take of the day"}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 34 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 30 }}>
         <div style={{ display: "flex", fontWeight: 800, fontSize: v.headline.length > 34 ? 70 : 86, letterSpacing: -3, lineHeight: 1 }}>{v.headline}</div>
-        <Box gold style={{ flexDirection: "row", alignItems: "baseline", gap: 24 }}>
-          <span style={{ fontFamily: MONO, fontSize: v.big.length > 5 ? 110 : 150, lineHeight: 1, color: GOLD }}>{v.big}</span>
-          <span style={{ display: "flex", fontSize: 34, fontWeight: 600, lineHeight: 1.2, flex: 1 }}>{v.bigLabel}</span>
-        </Box>
-        <div style={{ display: "flex", fontSize: v.take.length > 220 ? 34 : 40, lineHeight: 1.3, color: INK }}>{v.take}</div>
+        {t.kind === "stat" && t.facts?.ts_last5 ? (
+          <Box gold style={{ gap: 10 }}><K size={18}>{t.facts.player}</K><TsBars f={t.facts} s={S} /></Box>
+        ) : (
+          <Box gold style={{ flexDirection: "row", alignItems: "baseline", gap: 24 }}>
+            <span style={{ fontFamily: MONO, fontSize: v.big.length > 5 ? 110 : 150, lineHeight: 1, color: GOLD }}>{v.big}</span>
+            <span style={{ display: "flex", fontSize: 34, fontWeight: 600, lineHeight: 1.2, flex: 1 }}>{v.bigLabel}</span>
+          </Box>
+        )}
+        <div style={{ display: "flex", fontSize: v.take.length > 220 ? 32 : 38, lineHeight: 1.3, color: INK }}>{v.take}</div>
         {t.credit ? <K size={20} color={MUTED}>{t.credit}</K> : null}
+        <Ballot s={S} q={b.q} options={b.options} />
       </div>
     </SFrame>
   );
 }
 function fbTake(t: any) {
   const { w, h } = SIZE.fb;
+  const f = vibeOf(t);
+  if (f) {
+    const delta = f.earlier ? f.score - f.earlier.score : 0;
+    return (
+      <SFrame w={w} h={h} label={`Vibe check · ${shortDay(f.date)}`}>
+        <div style={{ display: "flex", gap: 48, alignItems: "center" }}>
+          <div style={{ display: "flex", flexDirection: "column", width: 470 }}>
+            <K size={16}>Raptors fans online</K>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 12, marginTop: 2 }}>
+              <span style={{ fontFamily: MONO, fontSize: 150, lineHeight: 0.95, color: moodColor(f.score) }}>{f.score}</span>
+              <span style={{ fontFamily: MONO, fontSize: 30, color: MUTED }}>/100</span>
+              {delta ? <span style={{ fontFamily: MONO, fontSize: 20, color: delta > 0 ? GOLD : LILAC, marginLeft: 8 }}>{`${delta > 0 ? "UP" : "DOWN"} ${Math.abs(delta)}`}</span> : null}
+            </div>
+            <div style={{ display: "flex", fontSize: f.label.length > 20 ? 44 : 52, fontWeight: 800, letterSpacing: -2, lineHeight: 1, marginTop: 14 }}>{`${f.label} ${f.emoji ?? ""}`}</div>
+            <div style={{ display: "flex", marginTop: 22 }}><div style={{ display: "flex", flexDirection: "column", width: 470 }}><MoodSlider score={f.score} /></div></div>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 12 }}>
+            <Storylines items={f.themes.slice(0, 3)} s={0.92} />
+            <div style={{ display: "flex", gap: 12, marginTop: 4 }}>
+              {f.hot ? <Chip label="Getting the love" name={f.hot.name} /> : null}
+              {f.cold ? <Chip heat label="Taking the heat" name={f.cold.name} /> : null}
+            </div>
+          </div>
+        </div>
+      </SFrame>
+    );
+  }
   const v = t.fb;
   return (
     <SFrame w={w} h={h} label={TAKE_LABEL[t.kind] ?? "Take of the day"}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 40 }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 16, width: 680 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16, width: 600 }}>
           <div style={{ display: "flex", fontWeight: 800, fontSize: v.headline.length > 34 ? 48 : 58, letterSpacing: -2, lineHeight: 1.02 }}>{v.headline}</div>
+          {v.question ? <div style={{ display: "flex", fontSize: 26, color: GOLD, lineHeight: 1.25 }}>{v.question}</div> : null}
           {t.credit ? <K size={15} color={MUTED}>{t.credit}</K> : null}
         </div>
-        <Box gold style={{ width: 360 }}>
-          <span style={{ fontFamily: MONO, fontSize: v.big.length > 5 ? 70 : 96, lineHeight: 1, color: GOLD }}>{v.big}</span>
-          <span style={{ display: "flex", fontSize: 24, fontWeight: 600, lineHeight: 1.2, marginTop: 10 }}>{v.bigLabel}</span>
-        </Box>
+        {t.kind === "stat" && t.facts?.ts_last5 ? (
+          <Box gold style={{ width: 420, gap: 10 }}><K size={14}>{t.facts.player}</K><TsBars f={t.facts} /></Box>
+        ) : (
+          <Box gold style={{ width: 380 }}>
+            <span style={{ fontFamily: MONO, fontSize: v.big.length > 5 ? 70 : 96, lineHeight: 1, color: GOLD }}>{v.big}</span>
+            <span style={{ display: "flex", fontSize: 24, fontWeight: 600, lineHeight: 1.2, marginTop: 10 }}>{v.bigLabel}</span>
+          </Box>
+        )}
       </div>
     </SFrame>
   );
@@ -525,50 +709,92 @@ function storyLaunch(f: any) {
 const PollHint = ({ size = 22 }: { size?: number }) => <K size={size} color={MUTED}>Vote in the poll below</K>;
 function igPredict(d: any) {
   const { w, h } = SIZE.ig;
+  const max = Math.max(...d.top.map((t: any) => Number(t.ppg)), 1);
   return (
-    <SFrame w={w} h={h} label="Game day poll">
-      <div style={{ display: "flex", flexDirection: "column", gap: 34 }}>
-        <K size={24}>{`Raptors ${d.home ? "vs" : "at"} the ${d.opp} · ${d.tip} ET`}</K>
-        <div style={{ display: "flex", fontWeight: 800, fontSize: 84, letterSpacing: -3, lineHeight: 1 }}>Who leads the Raptors in scoring tonight?</div>
-        <Box style={{ padding: "10px 30px" }}>
-          <Rows rows={d.top.map((t: any) => [t.name, Number(t.ppg).toFixed(1)] as [string, string])} size={38} />
-        </Box>
-        <div style={{ display: "flex", justifyContent: "space-between" }}><K size={20} color={MUTED}>{`Points per game, last ${d.span} games`}</K><PollHint size={20} /></div>
+    <SFrame w={w} h={h} label={`Game day poll · ${d.tip} ET`}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
+        <K size={24}>{`Raptors ${d.home ? "vs" : "at"} the ${d.opp} tonight`}</K>
+        <div style={{ display: "flex", fontWeight: 800, fontSize: 88, letterSpacing: -4, lineHeight: 0.98 }}>Who leads in scoring?</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 18 }}>
+          {d.top.slice(0, 4).map((t: any, i: number) => (
+            <div key={t.name} style={{ display: "flex", flexDirection: "column", width: 466, padding: "22px 24px", gap: 10, borderRadius: 24, border: i === 0 ? "1.5px solid rgba(217,184,120,.5)" : "1.5px solid rgba(243,238,230,.14)", background: i === 0 ? "rgba(217,184,120,.07)" : "rgba(30,26,40,.72)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                <div style={{ display: "flex", width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", background: "rgba(217,184,120,.18)", fontFamily: MONO, fontSize: 22, color: GOLD }}>{String.fromCharCode(65 + i)}</div>
+                <span style={{ display: "flex", fontWeight: 800, fontSize: 34, letterSpacing: -1 }}>{lastName(t.name)}</span>
+              </div>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+                <span style={{ fontFamily: MONO, fontSize: 64, lineHeight: 1, color: i === 0 ? GOLD : INK }}>{Number(t.ppg).toFixed(1)}</span>
+                <K size={16} color={MUTED}>PPG</K>
+              </div>
+              <div style={{ display: "flex", height: 10, borderRadius: 5, background: "rgba(243,238,230,.07)" }}><div style={{ display: "flex", width: `${(100 * Number(t.ppg)) / max}%`, height: 10, borderRadius: 5, background: i === 0 ? GOLD : "rgba(185,164,240,.6)" }} /></div>
+              {t.high ? <K size={15} color={MUTED}>{`High ${t.high} in this stretch`}</K> : <K size={15} color={MUTED}>{`${t.games} of the last ${d.span} games`}</K>}
+            </div>
+          ))}
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between" }}><K size={20} color={MUTED}>{`Last ${d.span} games`}</K><K size={20} color={GOLD}>Pick one in the poll ↓</K></div>
       </div>
     </SFrame>
   );
 }
 function igThisOrThat(d: any) {
   const { w, h } = SIZE.ig;
-  const col = (c: any, gold: boolean) => (
-    <Box gold={gold} style={{ flex: 1, gap: 18 }}>
-      <div style={{ display: "flex", fontWeight: 800, fontSize: 46, letterSpacing: -1.5, lineHeight: 1.02, height: 100, alignItems: "flex-end" }}>{c.name}</div>
-      <K size={20} color={MUTED}>{`${c.from}-${String(c.to).slice(2)} · ${c.gp} games`}</K>
-      {[["PTS", c.ppg], ["REB", c.rpg], ["AST", c.apg]].map(([k, v]) => (
-        <div key={k} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", borderTop: "1.5px solid rgba(243,238,230,.10)", paddingTop: 12 }}>
-          <K size={22}>{k}</K>
-          <span style={{ fontFamily: MONO, fontSize: 64, lineHeight: 1, color: gold ? GOLD : INK }}>{v}</span>
-        </div>
-      ))}
-    </Box>
+  const rows: [string, string, string][] = [["Points", d.a.ppg, d.b.ppg], ["Rebounds", d.a.rpg, d.b.rpg], ["Assists", d.a.apg, d.b.apg], ["Games", String(d.a.gp), String(d.b.gp)]];
+  const wins = rows.slice(0, 3).reduce((acc, [, x, y]) => [acc[0] + (Number(x) > Number(y) ? 1 : 0), acc[1] + (Number(y) > Number(x) ? 1 : 0)], [0, 0]);
+  const Name = ({ c, right }: { c: any; right?: boolean }) => (
+    <div style={{ display: "flex", flexDirection: "column", flex: 1, alignItems: right ? "flex-end" : "flex-start", gap: 6 }}>
+      <span style={{ display: "flex", fontWeight: 800, fontSize: 58, letterSpacing: -2, lineHeight: 0.95, textAlign: right ? "right" : "left" }}>{c.name}</span>
+      <K size={18} color={MUTED}>{`${c.from}-${String(c.to).slice(2)}`}</K>
+    </div>
   );
   return (
     <SFrame w={w} h={h} label="This or that">
-      <div style={{ display: "flex", flexDirection: "column", gap: 34 }}>
-        <div style={{ display: "flex", fontWeight: 800, fontSize: 92, letterSpacing: -3, lineHeight: 1 }}>Better Raptor?</div>
-        <div style={{ display: "flex", gap: 24 }}>{col(d.a, true)}{col(d.b, false)}</div>
-        <div style={{ display: "flex", justifyContent: "space-between" }}><K size={20} color={MUTED}>Per game, regular season, as a Raptor</K><PollHint size={20} /></div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 18 }}>
+          <span style={{ fontWeight: 800, fontSize: 92, letterSpacing: -4, lineHeight: 1 }}>Better</span><Serif size={96}>Raptor?</Serif>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+          <Name c={d.a} />
+          <div style={{ display: "flex", width: 92, height: 92, borderRadius: 46, alignItems: "center", justifyContent: "center", border: "2px solid rgba(217,184,120,.55)", background: "rgba(10,9,12,.8)" }}><Serif size={44}>or</Serif></div>
+          <Name c={d.b} right />
+        </div>
+        <Box style={{ padding: "8px 28px" }}>
+          {rows.map(([k, x, y], i) => {
+            const ax = Number(x) > Number(y), by = Number(y) > Number(x);
+            return (
+              <div key={k} style={{ display: "flex", alignItems: "center", padding: "16px 0", borderTop: i ? "1.5px solid rgba(243,238,230,.10)" : "none" }}>
+                <span style={{ display: "flex", flex: 1, fontFamily: MONO, fontSize: 56, color: ax ? GOLD : MUTED }}>{x}</span>
+                <K size={18} color={SOFT}>{k}</K>
+                <span style={{ display: "flex", flex: 1, justifyContent: "flex-end", fontFamily: MONO, fontSize: 56, color: by ? GOLD : MUTED }}>{y}</span>
+              </div>
+            );
+          })}
+        </Box>
+        <div style={{ display: "flex", justifyContent: "space-between" }}>
+          <K size={20} color={MUTED}>{`Per game, as a Raptor · ${lastName(d.a.name)} ${wins[0]}, ${lastName(d.b.name)} ${wins[1]}`}</K>
+          <K size={20} color={GOLD}>Vote in the poll ↓</K>
+        </div>
       </div>
     </SFrame>
   );
 }
 function fbQuestion(d: any) {
   const { w, h } = SIZE.fb;
+  const slots: string[] = d.slots?.length ? d.slots : ["Your answer"];
   return (
     <SFrame w={w} h={h} label={d.label ?? "Fan question"}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-        <div style={{ display: "flex", fontWeight: 800, fontSize: d.q.length > 44 ? 58 : 68, letterSpacing: -2, lineHeight: 1.02 }}>{d.q}</div>
-        <div style={{ display: "flex", fontSize: 28, lineHeight: 1.3, color: SOFT }}>{d.sub}</div>
+      <div style={{ display: "flex", gap: 44, alignItems: "center" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 18, width: 560 }}>
+          <div style={{ display: "flex", fontWeight: 800, fontSize: d.q.length > 44 ? 54 : 64, letterSpacing: -2, lineHeight: 1.02 }}>{d.q}</div>
+          <div style={{ display: "flex", fontSize: 26, lineHeight: 1.3, color: SOFT }}>{d.sub}</div>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: slots.length > 2 ? 12 : 20, padding: "24px 28px", borderRadius: 22, border: "1.5px dashed rgba(217,184,120,.55)", background: "rgba(217,184,120,.05)" }}>
+          <K size={14}>Fill it in</K>
+          {slots.map((s) => (
+            <div key={s} style={{ display: "flex", alignItems: "flex-end", gap: 16, paddingBottom: 6, borderBottom: "2px solid rgba(243,238,230,.22)", height: slots.length > 2 ? 46 : 70 }}>
+              <span style={{ display: "flex", fontFamily: MONO, fontSize: 18, color: MUTED, width: slots.length > 2 ? 40 : "auto" }}>{s}</span>
+            </div>
+          ))}
+        </div>
       </div>
     </SFrame>
   );
@@ -583,7 +809,7 @@ export function slideFor(kind: Kind, d: any, slide: number) {
     case "fb_recap": return fbRecap(d);
     case "fb_gameday": return fbGameday(d);
     case "fb_raptordle": return fbRaptordle(d);
-    case "ig_take": return igTake(d);
+    case "ig_take": return igTake(d, slide);
     case "fb_take": return fbTake(d);
     case "igs_raptordle": return storyRaptordle(d);
     case "igs_gameday": return storyGameday(d);
