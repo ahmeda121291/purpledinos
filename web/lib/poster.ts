@@ -230,12 +230,13 @@ export async function runPoster(db: any, origin: string) {
   const clear45 = !lastAt || Date.now() - lastAt >= 45 * 60000;
   // The Sunday trivia reveal is a reply to Saturday's post: it only needs 45 minutes of air, never the daily cap.
   // Only when Saturday's trivia actually went out; otherwise it would be a standalone post and takes the normal gate.
-  let revealThreaded = false;
+  let revealParent: string | null = null; // Saturday's trivia post, looked up once and used for the reply itself
   if (cands.some((c) => c.type === "reveal")) {
     const sat = new Date(Date.parse(t.date) - 86400000).toISOString().slice(0, 10);
     const { data: tv } = await db.from("x_posts").select("x_post_id").eq("dedupe_key", `trivia:${sat}`).maybeSingle();
-    revealThreaded = Boolean((tv as any)?.x_post_id);
+    revealParent = (tv as any)?.x_post_id ?? null;
   }
+  const revealThreaded = Boolean(revealParent);
   const allowedNow = (type: PostType) => type === "final" ? true : type === "gradesopen" || (type === "reveal" && revealThreaded) ? clear45 : gate.ok;
   if (!gate.ok) log.push(`spacing: ${gate.reason}`);
 
@@ -246,7 +247,11 @@ export async function runPoster(db: any, origin: string) {
     if (c.key) {
       const row = await existing(db, c.key);
       if (done(row, mode)) continue;
-      if (row) { await publish(db, row, log, { allowLink: allowLink(c.type) }); break; } // retry a failed live post
+      if (row) {
+        // A saved reveal without a reply target is a standalone post: it takes the normal gate.
+        if (c.type === "reveal" && !row.payload?.reply_to && !gate.ok) continue;
+        await publish(db, row, log, { allowLink: allowLink(c.type) }); break; // retry a failed live post
+      }
     }
     if (c.type === "chart") {
       const v = await rendered(db, chartKey(t.date)).catch(() => null);
@@ -290,11 +295,7 @@ export async function runPoster(db: any, origin: string) {
       const highs = await careerHighs(gid).catch(() => [] as string[]);
       if (highs.length) caption += ` 🔥 Raptors career high: ${highs.join(", ")}.`;
     }
-    if (c.type === "reveal") {
-      const sat = new Date(Date.parse(t.date) - 86400000).toISOString().slice(0, 10);
-      const { data: tv } = await db.from("x_posts").select("x_post_id").eq("dedupe_key", `trivia:${sat}`).maybeSingle();
-      if ((tv as any)?.x_post_id) payload.reply_to = (tv as any).x_post_id;
-    }
+    if (c.type === "reveal" && revealParent) payload.reply_to = revealParent;
 
     // One tag on game-night posts so they show up in the live #WeTheNorth feed.
     if (["gameday", "final", "gradesopen"].includes(c.type) && !/#WeTheNorth/i.test(caption) && caption.length <= 266) caption += " #WeTheNorth";
