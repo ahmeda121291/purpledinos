@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       ids:
-        description: "Samples to render by hand (final raptordle race), blank for all"
+        description: "Samples to render by hand (final raptordle race quote pace duel countdown trend countup), blank for the first three"
         required: false
         default: ""
 permissions:

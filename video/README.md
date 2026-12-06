@@ -9,6 +9,11 @@ Vertical Reels (1080x1920, 30 fps, H.264 + silent AAC track) for Instagram, Face
 | `raptordle` | One way to solve yesterday's Raptordle, then today's is live | 11 s | `data/raptordle.json` (never today's answer) |
 | `race` | All-time franchise leaders, season by season since 1995 | 20 s | `data/race.json` (cumulative regular-season totals from `v_player_games`) |
 | `quote` | A postgame quote from the coach or a current Raptor, credited to the speaker and the beat writer, with the box score number behind it | 10-18 s | `data/quote.json` (built by `web/lib/video/quote.ts`) |
+| `pace` | Record Watch: a current Raptor's running total vs the man above him, game by game | 16 s | `data/pace.json` (`web/lib/video/charts.ts`) |
+| `duel` | Two Raptors' careers, seven per-game numbers | 15 s | `data/duel.json` |
+| `countdown` | Top five for one stat, #5 to #1 | 14 s | `data/countdown.json` |
+| `trend` | The rotation, season vs last 10 games | 15 s | `data/trend.json` |
+| `countup` | One franchise number ticking up, then the top five | 14 s | `data/countup.json` |
 
 - `npm i`, then `npm run studio` to edit with a live preview.
 - `node render.mjs [final raptordle race] [--props file.json]` writes `out/<id>.mp4`. Set `CHROME_PATH` to use an installed Chromium.

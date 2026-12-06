@@ -13,6 +13,7 @@ import { etNow } from "../cadence";
 import { currentSeason } from "../nba";
 import * as B from "../meta/build";
 import { quoteJob } from "./quote";
+import { chartJob, chartKey, RACE_STATS, type RaceStat } from "./charts";
 
 export const RELEASE = "https://github.com/ahmeda121291/purpledinos/releases/download/videos";
 export const releaseUrl = (file: string) => `${RELEASE}/${file}`;
@@ -49,8 +50,10 @@ export async function runVideos(db: any) {
   // Quote Reel: the morning after, 8:30 to 10:30, from what the beat writers posted overnight (app_settings.quote_reel).
   if (lg && lg.game_date === addDays(t.date, -1) && t.mins >= 8 * 60 + 30 && t.mins < 10 * 60 + 30 && (await setting(db, "quote_reel", "preview")) !== "off")
     tries.push([`quote:${lg.game_id}`, () => quoteJob(db, lg, (k, c, p, cap) => queue(db, k, c, p, cap))]);
-  // Stat race: rendered the day before it's used (Thursday on X, Sunday on Instagram and Facebook).
-  if (t.weekday === "Wed" || t.weekday === "Thu" || t.weekday === "Sat" || t.weekday === "Sun") tries.push([`race:${raceWeek(t.date)}`, () => raceJob(db, t.date)]);
+  // Chart of the day (lib/video/charts.ts), queued from 00:30 so it's ready long before Facebook's 1 PM slot.
+  // Sunday's chart is the weekly stat race, queued from Saturday so it's ready first thing.
+  if (t.weekday === "Sat" || t.weekday === "Sun") tries.push([`race:${raceWeek(t.date)}`, () => raceJob(db, raceStat(t.date), `race:${raceWeek(t.date)}`)]);
+  if (t.weekday !== "Sun" && t.mins >= 30) tries.push([chartKey(t.date), () => chartJob(db, t.date, (k, c, p, cap) => queue(db, k, c, p, cap), (s, k) => raceJob(db, s, k))]);
 
   for (const [key, make] of tries) {
     const { data: had } = await db.from("social_videos").select("id").eq("key", key).maybeSingle();
@@ -133,22 +136,12 @@ async function finalJob(db: any, lg: any) {
   return queue(db, `final:${lg.game_id}`, "final", props, caption);
 }
 
-// The race rotates weekly; Thursday (X) and Sunday (Instagram, Facebook) share one render per week.
-const STATS = [
-  { stat: "pts", title: "Most points as a Raptor", unit: "points" },
-  { stat: "reb", title: "Most rebounds as a Raptor", unit: "rebounds" },
-  { stat: "ast", title: "Most assists as a Raptor", unit: "assists" },
-  { stat: "fg3m", title: "Most threes as a Raptor", unit: "threes" },
-  { stat: "stl", title: "Most steals as a Raptor", unit: "steals" },
-  { stat: "blk", title: "Most blocks as a Raptor", unit: "blocks" },
-  { stat: "gp", title: "Most games as a Raptor", unit: "games" },
-];
+// The weekly race (Sunday) and Monday's leader race share one composition; stats live in charts.ts.
 // Week label = the Monday of that Toronto week.
 export const raceWeek = (date: string) => { const d = new Date(date + "T12:00:00Z"); return addDays(date, -((d.getUTCDay() + 6) % 7)); };
-const raceStat = (date: string) => STATS[Math.floor(Date.parse(raceWeek(date) + "T12:00:00Z") / (7 * 86400000)) % STATS.length];
+const raceStat = (date: string) => RACE_STATS[Math.floor(Date.parse(raceWeek(date) + "T12:00:00Z") / (7 * 86400000)) % RACE_STATS.length];
 
-async function raceJob(db: any, date: string) {
-  const s = raceStat(date);
+async function raceJob(db: any, s: RaceStat, key: string) {
   const { data, error } = await db.rpc("video_race", { p_stat: s.stat });
   if (error) throw new Error(error.message);
   const rows = (data as any[]) ?? [];
@@ -168,6 +161,6 @@ async function raceJob(db: any, date: string) {
   else if (hiIdx === 0) end.push(`${highlight} is on top, ${comma(final[0][1] - final[1][1])} ${s.unit} clear.`);
   const props = { title: s.title, sub: `Regular season, ${seasons[0].slice(0, 4)} to today`, unit: s.unit, highlight, seasons, cum, end };
   const caption = `${s.title}, season by season. ${end.join(" ")}`;
-  return queue(db, `race:${raceWeek(date)}`, "race", props, caption);
+  return queue(db, key, "race", props, caption);
 }
 const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : Math.min(n % 10, 4) % 4] ?? "th"}`;
