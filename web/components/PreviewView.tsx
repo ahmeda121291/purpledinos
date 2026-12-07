@@ -4,6 +4,7 @@ import Countdown from "./Countdown";
 import { playerHref } from "@/lib/slug";
 import { ShareActions, ShareKit } from "./ShareCard";
 import { availableCards, shareText, PREVIEW_CARD_NAMES, type PreviewCardKind } from "@/lib/previewCards";
+import { oneBig } from "@/lib/oneNumber";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-CA", { timeZone: "America/Toronto", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).replace(/\./g, "");
 const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" }).replace(/\./g, "");
@@ -108,7 +109,7 @@ export default function PreviewView({ pv }: { pv: any }) {
           <article className="glass" style={{ padding: "30px 30px 28px", borderRadius: 28, borderColor: "rgba(217,184,120,.4)", display: "flex", flexDirection: "column", gap: 14 }}>
             <span className="k gold">The one number</span>
             <div style={{ display: "flex", alignItems: "baseline", gap: 16, flexWrap: "wrap" }}>
-              <span className="mono" style={{ fontSize: "clamp(72px,9vw,120px)", lineHeight: 0.9, color: "var(--gold)", letterSpacing: "-.04em" }}>{on.big}</span>
+              <span className="mono" style={{ fontSize: "clamp(72px,9vw,120px)", lineHeight: 0.9, color: "var(--gold)", letterSpacing: "-.04em" }}>{oneBig(on)}</span>
               <span style={{ fontWeight: 800, fontSize: 24, letterSpacing: "-.02em", maxWidth: "11em" }}>{on.label}</span>
             </div>
             {on.why ? <p className="soft" style={{ margin: 0, fontSize: 17, lineHeight: 1.5 }}>{on.why}</p> : null}

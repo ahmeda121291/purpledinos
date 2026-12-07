@@ -11,6 +11,7 @@ import { tagShare } from "./slug";
 import { gradesRpc } from "./gradesRpc";
 import { dailyRecap, lastWeekBoard } from "./raptordle";
 import { admin } from "./ingest";
+import { oneBig } from "@/lib/oneNumber";
 
 export const CARD_TYPES = ["gameday", "final", "gradesopen", "grades", "record", "onthisday", "report", "lineup", "legends", "timemachine", "tracker", "growth", "trivia", "reveal", "vibes", "company", "raptordle", "rdweek"] as const;
 export type CardType = (typeof CARD_TYPES)[number];
@@ -59,7 +60,7 @@ export async function getCard(type: CardType): Promise<Card> {
       const one = (pv as any)?.content?.one_number;
       if (pv && one) {
         (data as any).preview = {
-          date: pvDate, headline: (pv as any).content.headline, one: { big: one.big, label: one.label },
+          date: pvDate, headline: (pv as any).content.headline, one: { big: oneBig(one) ?? "", label: one.label },
           picks: (((pv as any).picks as any[]) ?? []).map((p) => ({ big: p.line == null ? (p.call === "yes" ? "YES" : "NO") : `${p.call === "over" ? "OVER" : "UNDER"} ${p.line}`, label: p.label })),
         };
       }

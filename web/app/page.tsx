@@ -24,6 +24,7 @@ import { SHOW_COUNTS_FROM } from "@/lib/counts";
 import PostCard, { type FeedPost } from "@/components/PostCard";
 import { getGamePage, gameHref, gameSlug, statLine } from "@/lib/game";
 import { heroPlan } from "@/lib/heroPlan";
+import { oneBig } from "@/lib/oneNumber";
 
 export const revalidate = 60;
 
@@ -77,7 +78,7 @@ export default async function Home() {
   if (next && tip) {
     const calls = ((preview as any)?.content?.picks as any[] ?? []).map((p) => String(p.text ?? "")).filter(Boolean);
     S.next = { kind: "next", oppName: next.opponent, isHome: next.isHome, tipISO: next.tipISO, when: `${nextDate === etDay(now) ? "Tonight" : dayLabel(next.tipISO)} · ${timeLabel(next.tipISO)} ET`, venue: next.venue, tv: next.tv,
-      one: (preview as any)?.content?.one_number ? { big: (preview as any).content.one_number.big, label: (preview as any).content.one_number.label } : null,
+      one: (preview as any)?.content?.one_number ? { big: oneBig((preview as any).content.one_number) ?? "", label: (preview as any).content.one_number.label } : null,
       calls, previewHref: preview ? `/preview/${(preview as any).game_date}` : null, injuries: injuries.filter((x) => /out|doubt|question/i.test(x.status)).map((x) => ({ name: x.name, status: x.status })) };
     if (moment === "live") S.live = { kind: "live", oppName: next.opponent, isHome: next.isHome };
   }

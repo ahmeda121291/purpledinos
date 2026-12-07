@@ -4,6 +4,7 @@
 import { vibeDelta } from "./vibeDelta";
 import { GOLD, INK, MUTED, SOFT, PURPLE, LILAC, MONO, SANS, K, Serif, Logo } from "./cardkit";
 import { pickCompany, headline as companyHeadline, LABEL as COMPANY_LABEL } from "./company";
+import { oneBig } from "@/lib/oneNumber";
 
 export const FORMATS = {
   post: { w: 1080, h: 1350, name: "Post", ratio: "4:5", use: "X, Instagram" },
@@ -26,10 +27,10 @@ export type PackCard = { slot: PackSlot; kind: string; label: string; kicker: st
 /* ---------------- what goes in today's pack ---------------- */
 async function nextCard(db: any): Promise<PackCard | null> {
   const { data: pv } = await db.from("v_previews").select("*").gte("game_date", todayET()).order("game_date").limit(1).maybeSingle();
-  if (pv?.content?.one_number?.big && Date.parse(pv.facts?.game?.tip) - Date.now() < 40 * 3600000) {
+  if (oneBig(pv?.content?.one_number) && Date.parse(pv.facts?.game?.tip) - Date.now() < 40 * 3600000) {
     const g = pv.facts.game, vs = `${g.home ? "vs" : "at"} ${g.opponent}`;
     return { slot: "next", kind: "number", label: "Next game", kicker: `Raptors ${vs} · ${tipLabel(g.tip)} ET`, title: "The one", serif: "number",
-      blurb: `${pv.content.one_number.big}: ${pv.content.one_number.label}. The stat that decides ${vs}.`,
+      blurb: `${oneBig(pv.content.one_number)}: ${pv.content.one_number.label}. The stat that decides ${vs}.`,
       caption: `Raptors ${vs}: the one number that decides it 👀`, data: { on: pv.content.one_number, opp: g.opponent } };
   }
   const { data } = await db.rpc("on_this_day");
