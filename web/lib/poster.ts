@@ -6,6 +6,7 @@ import { xPost, xUploadImage, xUploadVideo } from "./x";
 import { rendered, videoMode } from "./video/jobs";
 import { chartKey, chartName } from "./video/charts";
 import { playerHref, utm } from "./slug";
+import { warmLinkCard } from "./linkCard";
 import { overUnder, careerHighs } from "./social";
 import { monthSpendAll, setting } from "./feed";
 import { canPost, lastOriginalAt, etNow } from "./cadence";
@@ -108,6 +109,9 @@ export async function publish(db: any, row: any, log: string[], opts: { allowLin
     }
     const link = opts.allowLink ? linkReply(row.post_type, { data: p }) : null;
     if (link) {
+      // Draw and cache the page's preview image first, so X's card fetch doesn't land on a cold image.
+      const url = link.match(/https?:\/\/\S+/)?.[0];
+      if (url) { const w = await warmLinkCard(url); log.push(`link card: ${w.ok ? "ready" : "NOT ready"}, ${w.note}`); }
       const r = await xPost(link, undefined, posted.id).catch((e: any) => { log.push(`reply failed: ${e?.message}`); return null; });
       if (r) { update.reply_post_id = r.id; update.payload = { ...p, linked: true }; cost += COST.link; }
     }

@@ -3,7 +3,7 @@ import { ImageResponse } from "next/og";
 import { CARD_META, CARD_TYPES, CardType, getCard } from "@/lib/cards";
 import { fmt } from "@/lib/data";
 
-import { W, H, GOLD, INK, MUTED, SOFT, LILAC, PURPLE, MONO, SANS, fonts, K, Serif, Frame } from "@/lib/cardkit";
+import { W, H, GOLD, INK, MUTED, SOFT, LILAC, PURPLE, MONO, SANS, fonts, fallbackCard, K, Serif, Frame } from "@/lib/cardkit";
 
 export const runtime = "nodejs";
 
@@ -447,10 +447,16 @@ export async function GET(_req: Request, { params }: { params: Promise<{ type: s
   const t = type as CardType;
   const card = await getCard(t).catch(() => null);
   if (card?.image) return Response.redirect(card.image, 302);
-  return new ImageResponse(card ? render(t, card.data)! : <Empty type={t} />, {
-    width: W,
-    height: H,
-    fonts: await fonts(),
-    headers: { "Cache-Control": "public, max-age=300, s-maxage=600, stale-while-revalidate=600" },
-  });
+  try {
+    return new ImageResponse(card ? render(t, card.data)! : <Empty type={t} />, {
+      width: W,
+      height: H,
+      fonts: await fonts(),
+      headers: { "Cache-Control": "public, max-age=300, s-maxage=600, stale-while-revalidate=86400" },
+    });
+  } catch (e) {
+    // Used as the share image for /grades, /preview and /c/*: never answer a link preview with an error.
+    console.error(`card ${t}: render failed`, e);
+    return fallbackCard();
+  }
 }

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @next/next/no-img-element */
 import { ImageResponse } from "next/og";
-import { W, H, fonts, Frame, K, Serif, GOLD, SOFT, MUTED, MONO, INK, LILAC } from "@/lib/cardkit";
+import { W, H, fonts, fallbackCard, Frame, K, Serif, GOLD, SOFT, MUTED, MONO, INK, LILAC } from "@/lib/cardkit";
 import { getTeamPulse, ordinal, type Team } from "@/lib/teamPulse";
 
 export const runtime = "nodejs";
@@ -189,13 +189,21 @@ function body(kind: string, p: any) {
 export async function GET(req: Request, { params }: { params: Promise<{ kind: string }> }) {
   const kind = (await params).kind.replace(/\.png$/, "");
   if (!(PULSE_KINDS as readonly string[]).includes(kind)) return new Response("Not found", { status: 404 });
-  const p = await getTeamPulse();
-  const need: Record<string, boolean> = { overview: Boolean(p.tor && p.ranks), trends: Boolean(p.metrics.length), margins: p.series.length > 0, power: p.teams.length > 0, ranks: Boolean(p.tor && p.ranks), east: p.east.length > 0, splits: p.splits.length > 0, ahead: Boolean(p.ahead) };
-  if (!need[kind]) return new Response("Not available", { status: 404 });
+  // This is the share image for /stats-lab. If the data can't be read right now, send the
+  // default card instead of an error: X and Facebook keep a broken image for days.
   const dl = new URL(req.url).searchParams.get("dl");
+  const p = await getTeamPulse().catch((e) => { console.error("pulse-card: getTeamPulse failed", e); return null; });
+  const need: Record<string, boolean> = p ? { overview: Boolean(p.tor && p.ranks), trends: Boolean(p.metrics.length), margins: p.series.length > 0, power: p.teams.length > 0, ranks: Boolean(p.tor && p.ranks), east: p.east.length > 0, splits: p.splits.length > 0, ahead: Boolean(p.ahead) } : {};
+  if (!p || !need[kind]) return dl ? new Response("Not available", { status: 404 }) : fallbackCard();
   const day = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
-  return new ImageResponse(<Frame label={LABEL[kind]}>{body(kind, p)}</Frame>, {
-    width: W, height: H, fonts: await fonts(),
-    headers: { "Cache-Control": "public, max-age=300, s-maxage=600", ...(dl ? { "Content-Disposition": `attachment; filename="raptors-${kind}-${day}.png"` } : {}) },
-  });
+  try {
+    return new ImageResponse(<Frame label={LABEL[kind]}>{body(kind, p)}</Frame>, {
+      width: W, height: H, fonts: await fonts(),
+      // stale-while-revalidate: the CDN always answers at once with the last good image and redraws it behind the scenes.
+      headers: { "Cache-Control": "public, max-age=300, s-maxage=600, stale-while-revalidate=86400", ...(dl ? { "Content-Disposition": `attachment; filename="raptors-${kind}-${day}.png"` } : {}) },
+    });
+  } catch (e) {
+    console.error("pulse-card: render failed", e);
+    return dl ? new Response("Not available", { status: 500 }) : fallbackCard();
+  }
 }
