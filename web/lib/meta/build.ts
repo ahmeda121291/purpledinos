@@ -11,6 +11,7 @@ import { dailyRecap, lastWeekBoard, etToday } from "../raptordle";
 import { SITE } from "../slug";
 import { SHOW_COUNTS_FROM, SHOW_BOARD_FROM } from "../counts";
 import type { Take } from "./take";
+import { oneBig } from "@/lib/oneNumber";
 
 export type Platform = "ig" | "fb" | "igs"; // igs = Instagram Stories
 export type Kind =
@@ -249,7 +250,7 @@ export async function gamedayData() {
   const c = (pv as any)?.content;
   return {
     date, opp: next.opponent, oppAbbr: next.opponentAbbr || null, home: next.isHome, tip: fmtTime(next.tipISO), day: fmtDay(next.tipISO), venue: next.venue ?? null,
-    headline: c?.headline ?? null, one: c?.one_number ? { big: c.one_number.big, label: c.one_number.label } : null,
+    headline: c?.headline ?? null, one: c?.one_number ? { big: oneBig(c.one_number), label: c.one_number.label } : null,
     hasPreview: Boolean(c),
   };
 }

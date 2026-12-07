@@ -231,13 +231,29 @@ function scrub(text: string, ok: Set<string>) {
   return sentences.filter((s) => (s.match(/\d+(?:\.\d+)?/g) ?? []).every((n) => ok.has(String(Number(n))))).join(" ").trim();
 }
 
+// The model sometimes sends nested tool fields as JSON strings. Parse them back into objects/arrays.
+function normalize(raw: any) {
+  const out: any = { ...(raw ?? {}) };
+  for (const k of ["one_number", "sections", "picks"]) {
+    if (typeof out[k] === "string") { try { out[k] = JSON.parse(out[k]); } catch { out[k] = k === "one_number" ? null : []; } }
+  }
+  if (out.one_number && typeof out.one_number !== "object") out.one_number = null;
+  if (!Array.isArray(out.sections)) out.sections = [];
+  if (!Array.isArray(out.picks)) out.picks = [];
+  return out;
+}
+
 export async function writePreview(db: any, built: { date: string; next: any; facts: any; candidates: any[] }) {
   const { date, next, facts, candidates } = built;
-  const raw = await callClaude(facts);
+  const raw = normalize(await callClaude(facts));
   const ok = numbersIn(facts);
   const pressure = facts.pressure ?? [];
   const pid = pressure.find((p: any) => p.id === raw?.one_number?.pressure_id) ?? pressure[0];
-  const bigOk = raw?.one_number?.big && ok.has(String(Number(String(raw.one_number.big).replace(/[^\d.-]/g, ""))));
+  // "big" must be a short plain number that appears in the facts. Typed check first: if one_number ever
+  // arrives as a string, .big is String.prototype.big and stringifies to "function big() { [native code] }".
+  const rb = raw?.one_number?.big;
+  const bigOk = (typeof rb === "string" || typeof rb === "number") && /\d/.test(String(rb)) && String(rb).length <= 8
+    && ok.has(String(Number(String(rb).replace(/[^\d.-]/g, ""))));
   const content = {
     headline: scrub(raw.headline, ok) || `Raptors vs ${next.opponent}`,
     dek: scrub(raw.dek, ok),

@@ -2,6 +2,7 @@
 // Share-ready versions of the game preview sections: 1080x1350 (4:5), the tallest
 // image X shows uncropped in a phone feed. One per section, built to be posted as-is.
 import { GOLD, INK, MUTED, SOFT, PURPLE, MONO, SANS, K, Serif, Logo } from "./cardkit";
+import { oneBig } from "@/lib/oneNumber";
 
 export const PW = 1080, PH = 1350;
 export const PREVIEW_CARDS = ["number", "matchup", "things", "calls"] as const;
@@ -55,7 +56,7 @@ function NumberCard({ pv }: { pv: any }) {
   return (
     <Portrait pv={pv} label="The one number">
       <div style={{ display: "flex", flexDirection: "column", padding: "44px 44px 40px", borderRadius: 36, border: "2px solid rgba(217,184,120,.45)", background: "rgba(20,17,28,.8)" }}>
-        <span style={{ fontFamily: MONO, fontSize: 190, lineHeight: 0.9, color: GOLD, letterSpacing: -6 }}>{on.big}</span>
+        <span style={{ fontFamily: MONO, fontSize: 190, lineHeight: 0.9, color: GOLD, letterSpacing: -6 }}>{oneBig(on)}</span>
         <span style={{ fontSize: 50, fontWeight: 800, letterSpacing: -2, lineHeight: 1.05, marginTop: 14 }}>{on.label}</span>
         {on.why ? <span style={{ fontSize: 28, color: SOFT, lineHeight: 1.4, marginTop: 20 }}>{on.why}</span> : null}
         {on.them != null && on.league ? (
@@ -190,7 +191,7 @@ export function PreviewCard({ kind, pv }: { kind: PreviewCardKind; pv: any }) {
 // Which cards this preview can actually fill.
 export function availableCards(pv: any): PreviewCardKind[] {
   const out: PreviewCardKind[] = [];
-  if (pv?.content?.one_number?.big) out.push("number");
+  if (oneBig(pv?.content?.one_number)) out.push("number");
   if (pv?.facts?.last5?.length || pv?.facts?.espn_win_probability_raptors != null) out.push("matchup");
   if (pv?.content?.sections?.length) out.push("things");
   if (pv?.picks?.length) out.push("calls");
