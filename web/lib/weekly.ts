@@ -9,11 +9,10 @@ import { archetypeById } from "./fanData";
 import { lastWeekBoard } from "./raptordle";
 import { gameHref } from "./gameHref";
 import { teamName } from "./teams";
+import { C, SITE, a, label, card, more, button, hero, fallback, shell, esc, whatYouGet } from "./emailLook";
 
-const SITE = "https://www.purpledinos.ca"; // canonical host: links skip the apex redirect
 const TZ = "America/Toronto";
 const etDate = (t: string | number) => new Date(t).toLocaleDateString("en-CA", { timeZone: TZ });
-const esc = (s: any) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const EMAIL = /^[^\s@<>()",;]{1,64}@[a-z0-9.-]{1,190}\.[a-z]{2,24}$/i;
 
 export async function subscribe(db: any, raw: string, source = "site") {
@@ -29,7 +28,7 @@ export async function subscribe(db: any, raw: string, source = "site") {
   const link = `${SITE}/api/email/confirm?t=${token}`;
   const r = await sendEmail(email, "Confirm: The Week in Purple 🦖",
     `One click and you're in.\n\n${link}\n\nAfter every game: a link to grade the players and post your report card. Every Monday: the week in two minutes. If you didn't ask for this, ignore it and you won't hear from us.\n\nPurple Dinos · Toronto · ${SITE}`,
-    `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#1b1626"><h2 style="margin:0 0 12px">One click and you're in 🦖</h2><p>After every game: a link to grade the players and post your report card. Every Monday: the week in two minutes.</p><p><a href="${link}" style="display:inline-block;background:#6b3fd4;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:700">Confirm my email</a></p><p style="font-size:13px;color:#666">Button not working? Tap or paste this link:<br><a href="${link}" style="color:#6b3fd4;word-break:break-all">${link}</a></p><p style="color:#666;font-size:13px">If you didn't ask for this, ignore it and you won't hear from us.<br>Purple Dinos · Toronto · <a href="${SITE}">purpledinos.ca</a></p></div>`);
+    confirmHtml(link));
   return r.ok ? { ok: true } : { ok: true, pending: true }; // saved either way; confirmation goes out once email is live
 }
 
@@ -43,6 +42,15 @@ export async function unsubscribe(db: any, token: string, only?: "grades" | "wee
   const patch = only === "grades" ? { game_grades: false } : only === "weekly" ? { weekly: false } : { unsubscribed: true };
   const { data } = await db.from("subscribers").update(patch).eq("token", token).select("id");
   return Boolean(data?.length);
+}
+
+export function confirmHtml(link: string) {
+  return shell(
+    hero("The Week in Purple", "One click and you're in.", "Confirm your email and you're on the list.") +
+    card(button(link, "Confirm my email") + fallback(link)) +
+    whatYouGet(),
+    { preheader: "Confirm your email to get the Raptors grades and the Monday email.", footer: `If you didn't ask for this, ignore it and you won't hear from us.<br>Purple Dinos · Toronto, Ontario · <a href="${SITE}" style="color:${C.dim}">purpledinos.ca</a>` },
+  );
 }
 
 /* ---------- the issue ---------- */
@@ -121,17 +129,6 @@ export async function buildIssue(db: any): Promise<Issue> {
   };
 }
 
-/* ---------- the look ----------
-   Email-safe: tables and inline styles only (Gmail drops <style> in some apps and ignores flex),
-   no underlines, no images to block. Colours match the site: ink, purple, bone, gold. */
-const C = { bg: "#0d0b12", card: "#16121f", line: "#2a2436", ink: "#f3eee6", dim: "#9a93a8", gold: "#d9b878", purple: "#6b3fd4", win: "#3fae6b", loss: "#d0554f" };
-const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-const a = (href: string, inner: string, style = "") => `<a href="${esc(href)}" style="color:${C.ink};text-decoration:none;${style}">${inner}</a>`;
-const label = (t: string) => `<div style="font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:${C.gold};margin:0 0 12px">${esc(t)}</div>`;
-const card = (inner: string) => `<tr><td style="padding:0 16px 14px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.card};border-radius:16px"><tr><td style="padding:20px 20px 18px">${inner}</td></tr></table></td></tr>`;
-const more = (href: string, t: string) => `<div style="margin-top:12px;font-size:14px;font-weight:700">${a(href, `${esc(t)} →`, `color:${C.gold}`)}</div>`;
-const button = (href: string, t: string) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto"><tr><td style="background:${C.gold};border-radius:999px"><a href="${esc(href)}" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:800;color:#0b0a0f;text-decoration:none">${esc(t)}</a></td></tr></table>`;
-
 export function render(issue: Issue, unsubUrl: string, weeklyOnlyUrl?: string) {
   const i = issue;
   /* plain-text twin */
@@ -183,14 +180,11 @@ ${next ? `<div style="margin-top:18px;padding-top:16px;border-top:1px solid ${C.
   /* more to do */
   body.push(`<tr><td align="center" style="padding:6px 16px 4px;font-size:14px;font-weight:600">${[a(utm("/play"), "Beat the Lab's picks", `color:${C.gold}`), a(utm("/fan"), "Your fan type", `color:${C.gold}`), a(utm("/pack"), "Free cards", `color:${C.gold}`)].join(`<span style="color:${C.line}">&nbsp; | &nbsp;</span>`)}</td></tr>`);
 
-  const html = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"></head><body style="margin:0;padding:0;background:${C.bg}">
-<div style="display:none;max-height:0;overflow:hidden">${esc([i.record ? `${i.record.w}–${i.record.l} last week` : "", i.vibe ? `vibes at ${i.vibe.score}` : "", next ? `next up ${next.home ? "vs" : "at"} ${next.opp}` : ""].filter(Boolean).join(", "))}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.bg}"><tr><td align="center" style="padding:20px 0 32px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;font-family:${FONT};color:${C.ink}">
-<tr><td style="padding:0 28px 4px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="font-size:15px;font-weight:800;letter-spacing:.5px">${a(utm("/"), `🦖 Purple Dinos`)}</td><td align="right" style="font-size:12px;color:${C.dim}">${esc(i.weekOf)}</td></tr></table></td></tr>
-${body.join("\n")}
-<tr><td style="padding:26px 28px 0;font-size:12px;line-height:1.6;color:${C.dim};text-align:center">Spot an error? Just reply, or write <a href="mailto:${SUPPORT}" style="color:${C.dim}">${SUPPORT}</a>.<br>Purple Dinos · Toronto, Ontario · <a href="${SITE}" style="color:${C.dim}">purpledinos.ca</a><br>${weeklyOnlyUrl ? `<a href="${esc(weeklyOnlyUrl)}" style="color:${C.dim}">Stop the Monday email</a> · ` : ""}<a href="${esc(unsubUrl)}" style="color:${C.dim}">Unsubscribe from everything</a></td></tr>
-</table></td></tr></table></body></html>`;
+  const html = shell(body.join("\n"), {
+    dateline: i.weekOf,
+    preheader: [i.record ? `${i.record.w}–${i.record.l} last week` : "", i.vibe ? `vibes at ${i.vibe.score}` : "", next ? `next up ${next.home ? "vs" : "at"} ${next.opp}` : ""].filter(Boolean).join(", "),
+    footer: `Spot an error? Just reply, or write <a href="mailto:${SUPPORT}" style="color:${C.dim}">${SUPPORT}</a>.<br>Purple Dinos · Toronto, Ontario · <a href="${SITE}" style="color:${C.dim}">purpledinos.ca</a><br>${weeklyOnlyUrl ? `<a href="${esc(weeklyOnlyUrl)}" style="color:${C.dim}">Stop the Monday email</a> · ` : ""}<a href="${esc(unsubUrl)}" style="color:${C.dim}">Unsubscribe from everything</a>`,
+  });
   return { text: tx.join("\n"), html };
 }
 
@@ -236,8 +230,8 @@ export async function runGradesEmail(db: any) {
   const { data: subs } = await db.from("subscribers").select("email, token").eq("confirmed", true).eq("unsubscribed", false).eq("game_grades", true).limit(5000);
   if (!subs?.length) return ["grades email: no subscribers yet"];
   const { data: rows } = await gradesRpc(db, "game_grades", { p_game: g.game_id });
-  const order = ["A+", "A", "B+", "B", "C+", "C", "D", "F"];
-  const top = ((rows as any[]) ?? []).filter((r) => r.lab && r.lab !== "INC").sort((a, b) => order.indexOf(a.lab) - order.indexOf(b.lab)).slice(0, 3);
+  const order = ["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D", "F"];
+  const top = ((rows as any[]) ?? []).filter((r) => order.includes(r.lab)).sort((a, b) => order.indexOf(a.lab) - order.indexOf(b.lab)).slice(0, 3);
   const opp = g.opponent_abbr;
   const vs = `${g.is_home ? "vs" : "at"} ${teamName(opp)}`;
   const subject = `Grade the Raptors: ${g.wl === "W" ? "W" : "L"} ${g.team_pts}–${g.opp_pts} ${vs} 🦖`;
@@ -247,15 +241,12 @@ export async function runGradesEmail(db: any) {
   for (const s of subs as any[]) {
     const unsub = `${SITE}/api/email/unsubscribe?t=${s.token}`;
     const text = `Raptors ${g.team_pts}–${g.opp_pts} ${vs}.\n\nThe Lab's grades:\n${lab.map((l) => `- ${l}`).join("\n")}\n\nAgree? Grade every Raptor and post your report card: ${link}\n\nStop these game-night emails: ${unsub}&only=grades\nUnsubscribe from everything: ${unsub}\nPurple Dinos · Toronto, Ontario · ${SITE}`;
-    const html = `<div style="background:#0d0b12;padding:28px 0"><div style="font-family:Arial,sans-serif;max-width:540px;margin:auto;background:#16121f;color:#f3eee6;border-radius:18px;padding:28px">
-<div style="font-size:12px;letter-spacing:2px;color:#d9b878;text-transform:uppercase">Jurassic Park Grades</div>
-<h1 style="font-size:26px;margin:8px 0 6px">Raptors ${g.team_pts}–${g.opp_pts} ${esc(vs)}</h1>
-<p style="margin:0 0 18px;color:#cfc9bf">The Lab graded them from the numbers. Your turn.</p>
-${top.map((r) => `<div style="display:flex;align-items:center;padding:10px 0;border-top:1px solid #2a2436"><span style="display:inline-block;width:52px;font-size:24px;font-weight:800;color:#d9b878">${esc(r.lab)}</span><span style="font-size:16px"><b>${esc(r.full_name)}</b><br><span style="color:#9a93a8;font-size:13px">${r.pts} pts · ${r.reb} reb · ${r.ast} ast</span></span></div>`).join("")}
-<p style="margin:22px 0 8px"><a href="${esc(link)}" style="display:inline-block;background:#d9b878;color:#0b0a0f;padding:13px 24px;border-radius:999px;text-decoration:none;font-weight:700">Grade the Raptors →</a></p>
-<p style="margin:0;color:#9a93a8;font-size:13px">Grade three or more and you get a report card to post on X. Button not working? <a href="${esc(link)}" style="color:#d9b878">${esc(link.replace(/\?.*$/, ""))}</a></p>
-<p style="margin-top:26px;font-size:12px;color:#9a93a8">Purple Dinos · Toronto, Ontario · <a href="${unsub}&only=grades" style="color:#9a93a8">Stop game-night emails</a> · <a href="${unsub}" style="color:#9a93a8">Unsubscribe from everything</a></p>
-</div></div>`;
+    const html = shell(
+      hero("Jurassic Park Grades", `<span style="display:inline-block;vertical-align:middle;width:38px;height:38px;line-height:38px;border-radius:10px;text-align:center;font-size:20px;color:#fff;background:${g.wl === "W" ? C.win : C.loss};margin-right:10px">${g.wl === "W" ? "W" : "L"}</span><span style="vertical-align:middle">${g.team_pts}–${g.opp_pts} ${esc(vs)}</span>`, "The Lab graded them from the numbers. Your turn.") +
+      (top.length ? card(label("The Lab's top grades") + top.map((r, n) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${n ? `border-top:1px solid ${C.line};` : ""}"><tr><td width="56" style="padding:11px 0;font-size:26px;font-weight:800;color:${C.gold}">${esc(r.lab)}</td><td style="padding:11px 0"><div style="font-size:16px;font-weight:700">${esc(r.full_name)}</div><div style="font-size:13px;color:${C.dim};margin-top:2px">${r.pts} pts · ${r.reb} reb · ${r.ast} ast</div></td></tr></table>`).join("")) : "") +
+      card(`<div style="font-size:15px;color:${C.ink};text-align:center;margin-bottom:16px">Agree? Grade every Raptor and get a report card to post.</div>` + button(link, "Grade the Raptors") + fallback(link.replace(/\?.*$/, ""))),
+      { preheader: `Raptors ${g.team_pts}–${g.opp_pts} ${vs}. The Lab's grades are in.`, footer: `Purple Dinos · Toronto, Ontario · <a href="${SITE}" style="color:${C.dim}">purpledinos.ca</a><br><a href="${unsub}&only=grades" style="color:${C.dim}">Stop game-night emails</a> · <a href="${unsub}" style="color:${C.dim}">Unsubscribe from everything</a>` },
+    );
     const r = await sendEmail(s.email, subject, text, html, { reply_to: SUPPORT, headers: { "List-Unsubscribe": `<${unsub}&only=grades>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } });
     if (r.ok) sent++;
     await new Promise((res) => setTimeout(res, 120));
