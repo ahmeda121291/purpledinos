@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -69,3 +70,20 @@ export function Frame({ label, children, w = W, h = H }: { label: string; childr
   );
 }
 
+
+// The site-wide share card. Also the fallback when a page's own card can't be drawn,
+// so a link to purpledinos.ca never shows up on X or Facebook with a blank image.
+export const DefaultCard = () => (
+  <Frame label="Purpledinos.ca">
+    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      <div style={{ display: "flex", fontWeight: 800, fontSize: 132, lineHeight: 0.9, letterSpacing: -6 }}>Raptors</div>
+      <div style={{ display: "flex" }}><Serif size={92}>from the 6ix</Serif></div>
+      <div style={{ display: "flex", fontSize: 30, color: SOFT, marginTop: 14, maxWidth: 900 }}>Stats Lab, Jurassic Park Grades, game previews and every season since 1995.</div>
+      <div style={{ display: "flex", marginTop: 8 }}><K size={18} color={GOLD}>Here since the purple days</K></div>
+    </div>
+  </Frame>
+);
+
+/** The default card as a short-lived image, for when a page's own card fails. */
+export const fallbackCard = async () =>
+  new ImageResponse(<DefaultCard />, { width: W, height: H, fonts: await fonts(), headers: { "Cache-Control": "public, max-age=60, s-maxage=60" } });
