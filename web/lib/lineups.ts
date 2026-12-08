@@ -238,7 +238,7 @@ export async function lineupsForGame(db: any, game: { game_id: string; game_date
     }
     await db.from("lineup_sources").upsert({ game_id: game.game_id, espn_event_id: eventId, ok: ok || Boolean(opts.force), detail: checks, checked_at: new Date().toISOString() }, { onConflict: "game_id" });
   }
-  return { game_id: game.game_id, date: game.game_date, event: eventId, ok, saved: !opts.dry && (ok || Boolean(opts.force)), checks };
+  return { game_id: game.game_id, date: game.game_date, event: eventId, ok, saved: !opts.dry && (ok || Boolean(opts.force)), checks, rows };
 }
 
 export async function seasonEvents() {

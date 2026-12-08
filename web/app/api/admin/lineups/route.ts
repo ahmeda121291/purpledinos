@@ -7,13 +7,17 @@
 // Token-protected like every admin route. On a preview deployment (behind Vercel's login) no token is needed.
 import { admin, tokenOk } from "@/lib/ingest";
 import { espnSummary, syncLineups } from "@/lib/lineups";
+import { db as publicDb } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function GET(req: Request) {
-  const db = admin();
-  if (process.env.VERCEL_ENV !== "preview" && !(await tokenOk(db, req))) return new Response("Unauthorized", { status: 401 });
+  const preview = process.env.VERCEL_ENV === "preview";
+  // Preview deployments may not carry the service key: then read with the public key and save nothing.
+  let db: any, canWrite = true;
+  try { db = admin(); } catch (e) { if (!preview) throw e; db = publicDb; canWrite = false; }
+  if (!preview && !(await tokenOk(db, req))) return new Response("Unauthorized", { status: 401 });
   const q = new URL(req.url).searchParams;
   const probe = q.get("probe");
   if (probe) {
@@ -25,7 +29,8 @@ export async function GET(req: Request) {
     return Response.json({ plays: plays.length, types, sample: plays.slice(0, 3), sub, teams: sum?.boxscore?.teams?.map((t: any) => ({ team: t.team?.abbreviation, stats: t.statistics?.map((s: any) => [s.name, s.displayValue]) })) });
   }
   const out = await syncLineups(db, {
-    all: q.get("all") === "1", dry: q.get("dry") === "1", force: q.get("force") === "1", date: q.get("date") ?? undefined, budgetMs: 50000,
+    all: q.get("all") === "1", dry: q.get("dry") === "1" || !canWrite, force: q.get("force") === "1", date: q.get("date") ?? undefined, budgetMs: 50000,
   });
-  return Response.json({ games: out.length, ok: out.filter((r) => r.ok).length, results: out });
+  const results = q.get("rows") === "1" ? out : out.map(({ rows, ...r }: any) => r);
+  return Response.json({ saved: canWrite, games: out.length, ok: out.filter((r) => r.ok).length, results });
 }
