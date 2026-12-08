@@ -113,9 +113,11 @@ export function buildLineups(sum: any, idFor: (espnId: string, name: string) => 
   const units = new Map<string, Tally>(); // key: sorted 5 ids
   const anomalies: string[] = [];
   let lastHome = 0, lastAway = 0, inferred = 0;
+  const starters: string[] = [];
   for (const per of periods) {
     const pp = plays.filter((p) => Number(p.period?.number) === per);
     let floor = periodStarters(per, pp);
+    starters.push(`Q${per}: ${floor.map((id) => athletes.get(id)?.name.split(" ").slice(-1)[0]).join(", ")}`);
     if (per > 1 || floor.length !== 5) inferred++;
     let lastT = periodStart(per);
     const tally = () => { const k = [...floor].sort().join(","); if (!units.has(k)) units.set(k, blank()); return units.get(k)!; };
@@ -130,12 +132,13 @@ export function buildLineups(sum: any, idFor: (espnId: string, name: string) => 
     for (const p of pp) {
       const t = periodStart(per) + periodLen(per) - clockSec(p.clock?.displayValue);
       tick(t);
-      // Points from the running score, so and-ones, techs and odd scoring types all count.
-      const h = Number(p.homeScore ?? lastHome), a = Number(p.awayScore ?? lastAway);
-      const dFor = torHome ? h - lastHome : a - lastAway, dAg = torHome ? a - lastAway : h - lastHome;
-      if (dFor > 0) tally().ptsFor += dFor;
-      if (dAg > 0) tally().ptsAg += dAg;
-      lastHome = h; lastAway = a;
+      // Points from each scoring play (ESPN's running score sometimes dips and comes back, which would double count).
+      if (p.scoringPlay && p.team?.id != null) {
+        const v = Number(p.scoreValue) || 0;
+        if (String(p.team.id) === torTeamId) tally().ptsFor += v; else tally().ptsAg += v;
+      }
+      if (p.homeScore != null) lastHome = Number(p.homeScore);
+      if (p.awayScore != null) lastAway = Number(p.awayScore);
 
       if (isSub(p)) {
         const s = subParts(p);
@@ -199,6 +202,7 @@ export function buildLineups(sum: any, idFor: (espnId: string, name: string) => 
     minutes_off: minOff,
     anomalies: anomalies.slice(0, 8),
     inferred_periods: inferred,
+    ...(minOff.length ? { starters } : {}),
   };
   return { rows, checks };
 }
