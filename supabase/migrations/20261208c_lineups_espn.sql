@@ -34,8 +34,8 @@ alter table public.lineup_sources enable row level security;
 create or replace view public.v_lineups with (security_invoker = on) as
 with espn as (
   select g.season_id, lg.group_size, lg.group_id,
-         (array_agg(lg.player_ids))[1] as player_ids,
-         (array_agg(lg.player_names))[1] as player_names,
+         min(lg.player_ids) as player_ids,
+         min(lg.player_names) as player_names,
          sum(lg.seconds) as seconds,
          sum(lg.poss_for) as poss_for, sum(lg.poss_against) as poss_against,
          sum(lg.pts_for) as pts_for, sum(lg.pts_against) as pts_against,
