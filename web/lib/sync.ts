@@ -9,6 +9,7 @@ import { revalidatePath } from "next/cache";
 import { indexNow } from "./indexnow";
 import { currentSeason } from "./nba";
 import { espnBackfill } from "./espn";
+import { syncLineups } from "./lineups";
 import { gameHref } from "./gameHref";
 
 const SCHEDULE = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/tor/schedule";
@@ -53,6 +54,11 @@ export async function fastSync(db: any) {
   // Box scores for any recent game still missing one (also covers a slow NBA ingest).
   const box = await espnBackfill(db, 3).catch((e: any) => [`espn failed: ${String(e?.message).slice(0, 80)}`]);
   out.push(...box);
+  // Lineups for any finished game that doesn't have them yet (ESPN play-by-play, lib/lineups).
+  const lu = await syncLineups(db, { budgetMs: 15000 }).catch((e: any) => [{ error: String(e?.message).slice(0, 80) }]);
+  for (const r of lu as any[]) out.push(r.error ? `lineups: ${r.game_id ?? ""} ${r.error}` : `lineups: ${r.date} ${r.saved ? "saved" : "checks failed"}`);
+  const luSaved = (lu as any[]).some((r) => r.saved);
+  if (luSaved && !filed && !box.some((l) => l.includes("filled"))) for (const p of ["/", "/stats-lab", "/pack"]) revalidatePath(p);
   if (filed || box.some((l) => l.includes("filled"))) {
     await recordFromGames(db);
     for (const p of ["/", "/grades", "/stats-lab", "/players", "/preview", "/schedule", "/pack", "/play"]) revalidatePath(p);

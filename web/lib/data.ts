@@ -43,7 +43,7 @@ export async function getLineups(size: number, minMinutes: number, limit: number
   const season = await getCurrentSeason();
   if (!season) return [];
   const { data } = await db
-    .from("lineups")
+    .from("v_lineups")
     .select("group_id, minutes, possessions, off_rtg, def_rtg, net_rtg, raw")
     .eq("season_id", season.season_id)
     .eq("group_size", size)

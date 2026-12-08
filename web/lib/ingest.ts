@@ -92,21 +92,7 @@ export async function runIngest(db: any, opts: { budgetMs?: number } = {}) {
     counts.team_game_box = await upsert(db, "team_game_box", tgb, "game_id,team_side");
 
     lap("box scores");
-    // 4. Lineups (season to date)
-    const lu: any[] = [];
-    for (const size of [5, 3, 2]) {
-      for (const r of await nba.lineups(season, size)) {
-        lu.push({
-          season_id: season, group_size: size, group_id: r.GROUP_ID,
-          player_ids: String(r.GROUP_ID).split("-").filter(Boolean).map(Number),
-          minutes: r.MIN, possessions: r.POSS ?? null, off_rtg: r.OFF_RATING, def_rtg: r.DEF_RATING, net_rtg: r.NET_RATING,
-          raw: slim(r), garbage_filtered: false, updated_at: new Date().toISOString(),
-        });
-      }
-    }
-    counts.lineups = await upsert(db, "lineups", lu, "season_id,group_size,group_id,garbage_filtered");
-
-    lap("lineups");
+    // 4. Lineups now come from ESPN play-by-play after each game (lib/lineups.ts, v_lineups).
     // 5. Play-by-play for recent games that don't have it yet
     const recent = games.filter((g) => Date.now() - Date.parse(g.game_date) < 4 * 86400000).map((g) => g.game_id);
     let pbpRows = 0;

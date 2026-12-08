@@ -196,7 +196,7 @@ export async function getViz(q: URLSearchParams): Promise<any> {
     const season = q.get("lseason") || (await currentSeason());
     const size = Number(q.get("size") || 5), minmin = Number(q.get("minmin") || 25), terms = (q.get("q") || "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
     const sort = q.get("lsort") || "net_rtg", dir = q.get("ldir") || "desc";
-    const { data } = await db.from("lineups").select("minutes, possessions, off_rtg, def_rtg, net_rtg, raw").eq("season_id", season).eq("group_size", size).eq("garbage_filtered", false).gte("minutes", minmin).limit(400);
+    const { data } = await db.from("v_lineups").select("minutes, possessions, off_rtg, def_rtg, net_rtg, raw").eq("season_id", season).eq("group_size", size).eq("garbage_filtered", false).gte("minutes", minmin).limit(400);
     let rows = ((data as any[]) ?? []).map((r) => ({ name: String(r.raw?.GROUP_NAME ?? "").split(" - ").map((x) => lastName(x.trim())).join(" · "), full: String(r.raw?.GROUP_NAME ?? "").toLowerCase(), minutes: r.minutes, possessions: r.possessions, off_rtg: r.off_rtg, def_rtg: r.def_rtg, net_rtg: r.net_rtg }));
     if (terms.length) rows = rows.filter((r) => terms.every((t) => r.full.includes(t)));
     rows.sort((a: any, b: any) => (dir === "asc" ? 1 : -1) * (Number(a[sort]) - Number(b[sort])));

@@ -58,7 +58,7 @@ function talkingCard(vr: any): PackCard | null {
 async function lineupsCard(db: any): Promise<PackCard | null> {
   const { data: season } = await db.from("seasons").select("season_id").order("season_id", { ascending: false }).limit(1).maybeSingle();
   if (!season) return null;
-  const { data } = await db.from("lineups").select("minutes, net_rtg, raw").eq("season_id", season.season_id).eq("group_size", 3).eq("garbage_filtered", false).gte("minutes", 60).order("net_rtg", { ascending: false }).limit(4);
+  const { data } = await db.from("v_lineups").select("minutes, net_rtg, raw").eq("season_id", season.season_id).eq("group_size", 3).eq("garbage_filtered", false).gte("minutes", 60).order("net_rtg", { ascending: false }).limit(4);
   const rows = ((data as any[]) ?? []).map((r) => ({ names: String(r.raw?.GROUP_NAME ?? "").split(" - ").map((n) => n.trim()), min: Math.round(Number(r.minutes)), net: Number(r.net_rtg) }));
   if (rows.length < 2) return null;
   return { slot: "lineups", kind: "lineups", label: "Lineups", kicker: "This season · min. 60 minutes · per 100", title: "The best", serif: "trios",

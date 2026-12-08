@@ -199,7 +199,7 @@ function Lineups({ seasons, p }: { seasons: Season[]; p: ReturnType<typeof usePa
   useEffect(() => {
     let off = false;
     setLoading(true);
-    db.from("lineups").select("group_id, minutes, possessions, off_rtg, def_rtg, net_rtg, raw")
+    db.from("v_lineups").select("group_id, minutes, possessions, off_rtg, def_rtg, net_rtg, raw")
       .eq("season_id", season).eq("group_size", Number(size)).eq("garbage_filtered", false).gte("minutes", Number(minmin))
       .order("minutes", { ascending: false }).limit(400)
       .then(({ data }) => {
