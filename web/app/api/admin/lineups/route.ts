@@ -50,7 +50,7 @@ export async function GET(req: Request) {
     return Response.json(((nbaRows as any[]) ?? []).map((n) => {
       const e = agg.get(n.group_id);
       return { unit: e?.name ?? n.group_id, nba: [Number(n.minutes), Number(n.possessions), Number(n.off_rtg), Number(n.def_rtg), Number(n.net_rtg)],
-        espn: e ? [r1(e.sec / 60), Math.round((e.pf + e.pa) / 2), r1(100 * e.ptsF / e.pf), r1(100 * e.ptsA / e.pa), r1(100 * e.ptsF / e.pf - 100 * e.ptsA / e.pa)] : null };
+        espn: e ? [r1(e.sec / 60), Math.round((e.pf + e.pa) / 2), r1(200 * e.ptsF / (e.pf + e.pa)), r1(200 * e.ptsA / (e.pf + e.pa)), r1(200 * (e.ptsF - e.ptsA) / (e.pf + e.pa))] : null };
     }));
   }
   const out = await syncLineups(db, {

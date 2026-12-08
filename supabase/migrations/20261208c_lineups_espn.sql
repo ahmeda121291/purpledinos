@@ -50,9 +50,10 @@ with espn as (
 select season_id, group_size, group_id, player_ids,
        round(seconds / 60.0, 1) as minutes,
        round((poss_for + poss_against) / 2.0) as possessions,
-       round(100.0 * pts_for / nullif(poss_for, 0), 1) as off_rtg,
-       round(100.0 * pts_against / nullif(poss_against, 0), 1) as def_rtg,
-       round(100.0 * pts_for / nullif(poss_for, 0) - 100.0 * pts_against / nullif(poss_against, 0), 1) as net_rtg,
+       -- Like the NBA, one possession count (the average of both teams') for both ratings.
+       round(200.0 * pts_for / nullif(poss_for + poss_against, 0), 1) as off_rtg,
+       round(200.0 * pts_against / nullif(poss_for + poss_against, 0), 1) as def_rtg,
+       round(200.0 * (pts_for - pts_against) / nullif(poss_for + poss_against, 0), 1) as net_rtg,
        jsonb_build_object('GROUP_NAME', array_to_string(player_names, ' - '), 'GP', gp, 'W', w, 'L', l,
          'PTS_FOR', pts_for, 'PTS_AGAINST', pts_against, 'SOURCE', 'espn') as raw,
        false as garbage_filtered, updated_at
