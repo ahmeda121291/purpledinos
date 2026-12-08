@@ -61,6 +61,10 @@ export function buildLineups(sum: any, idFor: (espnId: string, name: string) => 
   // Stable sort by game clock only, so ties keep ESPN's order.
   const at = (p: any) => periodStart(Number(p.period?.number)) + periodLen(Number(p.period?.number)) - clockSec(p.clock?.displayValue);
   const plays = ((sum?.plays as any[]) ?? []).map((p, i) => ({ p, i })).sort((a, b) => at(a.p) - at(b.p) || a.i - b.i).map((x) => x.p);
+  // For counting, a substitution takes effect after everything else at the same moment, so free throws
+  // and and-ones count for the five who were on the floor for the foul (the NBA's convention).
+  const isSubP = (p: any) => /substitution/i.test(String(p.type?.text ?? "")) || / enters the game for /i.test(String(p.text ?? ""));
+  const counted = plays.map((p, i) => ({ p, i })).sort((a, b) => at(a.p) - at(b.p) || Number(isSubP(a.p)) - Number(isSubP(b.p)) || a.i - b.i).map((x) => x.p);
   const periods = [...new Set(plays.map((p) => Number(p.period?.number)).filter(Boolean))].sort((a, b) => a - b);
   const subParts = (p: any) => {
     // "A enters the game for B": work out who is who from the text, not the participant order.
@@ -120,6 +124,7 @@ export function buildLineups(sum: any, idFor: (espnId: string, name: string) => 
   for (const per of periods) {
     const pp = plays.filter((p) => Number(p.period?.number) === per);
     let floor = periodStarters(per, pp);
+    const cp = counted.filter((p) => Number(p.period?.number) === per);
     starters.push(`Q${per}: ${floor.map((id) => athletes.get(id)?.name.split(" ").slice(-1)[0]).join(", ")}`);
     if (per > 1 || floor.length !== 5) inferred++;
     let lastT = periodStart(per);
@@ -132,7 +137,7 @@ export function buildLineups(sum: any, idFor: (espnId: string, name: string) => 
         lastT = t;
       }
     };
-    for (const p of pp) {
+    for (const p of cp) {
       const t = periodStart(per) + periodLen(per) - clockSec(p.clock?.displayValue);
       tick(t);
       // Points: each time a team's running score passes its high so far. ESPN's score sometimes dips
