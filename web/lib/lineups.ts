@@ -57,7 +57,10 @@ export function buildLineups(sum: any, idFor: (espnId: string, name: string) => 
   }
   const isTor = (id: any) => athletes.has(String(id));
 
-  const plays = ((sum?.plays as any[]) ?? []).slice().sort((a, b) => Number(a.sequenceNumber) - Number(b.sequenceNumber));
+  // ESPN's array is in game order; sequenceNumber is not (late-entered subs get high numbers).
+  // Stable sort by game clock only, so ties keep ESPN's order.
+  const at = (p: any) => periodStart(Number(p.period?.number)) + periodLen(Number(p.period?.number)) - clockSec(p.clock?.displayValue);
+  const plays = ((sum?.plays as any[]) ?? []).map((p, i) => ({ p, i })).sort((a, b) => at(a.p) - at(b.p) || a.i - b.i).map((x) => x.p);
   const periods = [...new Set(plays.map((p) => Number(p.period?.number)).filter(Boolean))].sort((a, b) => a - b);
   const subParts = (p: any) => {
     // "A enters the game for B": work out who is who from the text, not the participant order.
