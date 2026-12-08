@@ -106,6 +106,7 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 | purpledinos-heal | hourly :30 | `heal_jobs()` | Re-runs the nightly job if it hasn't succeeded in 26 hours |
 | Render videos (GitHub Actions) | every 10 min | `/api/social/videos/queue` | Renders queued Reels and uploads them to the `videos` release; exits in seconds when nothing is queued |
 | Desk refresh (Claude scheduled task) | 8:47 AM, 4:47 PM, 10:47 PM Toronto | reads Supabase | Fills the Purple Dinos Desk (4.3). Posts nothing |
+| Vercel cron | 10:30 UTC daily | `/api/cron/social-stats` | Social snapshot for the stats hub: followers per account (X, IG, FB) into `social_stats`, views/likes per post from the last 3 days into `social_post_stats` (`lib/socialStats.ts`). Read only. X reads logged to `x_usage` as `social_stats` (~$0.10/day) |
 | Vercel cron | 9:00 UTC daily | `/api/cron/nightly` | Full NBA ingest (box scores, play-by-play, lineups, tracking) through the residential proxy |
 
 **After every game** (the moment ESPN shows a final): the game is filed, the box score is filled, the record updates, these pages refresh (`/`, `/grades`, `/stats-lab`, `/players`, `/preview`, `/schedule`, `/pack`, `/play`), and Bing gets an IndexNow ping.

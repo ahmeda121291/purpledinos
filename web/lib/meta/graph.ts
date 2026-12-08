@@ -185,3 +185,9 @@ export async function igDiscover(username: string, limit = 20) {
   catch { j = await call("GET", ig, want("id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count"), token); }
   return ((j?.business_discovery?.media?.data as any[]) ?? []);
 }
+
+/* ---------- Read-only stats (lib/socialStats.ts) ---------- */
+/** A plain GET for stats. page=true uses the Page token (Page fields and Page posts). */
+export async function metaGet(path: string, params: Record<string, string>, page = false) {
+  return call("GET", path, params, page ? await pageAccess() : process.env.META_ACCESS_TOKEN!);
+}
