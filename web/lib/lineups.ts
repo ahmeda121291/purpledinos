@@ -167,7 +167,9 @@ export function buildLineups(sum: any, idFor: (espnId: string, name: string) => 
   // Checks against the box score.
   const minOff = [...athletes].map(([id, a]) => ({ name: a.name, box: a.boxMin, tracked: Math.round((tracked.get(id) ?? 0) / 6) / 10 }))
     .filter((r) => Math.abs(r.box - r.tracked) > 1.5);
-  const finalFor = Number(torHome ? lastHome : lastAway), finalAg = Number(torHome ? lastAway : lastHome);
+  // The final from the game header, not the play log, so this check means something.
+  const scoreOf = (us: boolean) => Number((comp.competitors ?? []).find((c: any) => (String(c.team?.id ?? c.id) === torTeamId) === us)?.score ?? NaN);
+  const finalFor = scoreOf(true), finalAg = scoreOf(false);
   let sumFor = 0, sumAg = 0;
   for (const u of units.values()) { sumFor += u.ptsFor; sumAg += u.ptsAg; }
 
