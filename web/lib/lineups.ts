@@ -23,7 +23,9 @@ const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
 const short = (full: string) => { const parts = full.trim().split(/\s+/); return parts.length > 1 ? `${parts[0][0]}. ${parts.slice(1).join(" ")}` : full; };
 
 // Play types that end a possession by turnover. ESPN names most of them "… Turnover"; these don't say so.
-const TOV_TYPES = /turnover|traveling|double dribble|discontinued dribble|offensive goaltending|lane violation|palming|3-second|three second|backcourt|8-second|5-second|inbound|step out of bounds|out of bounds/i;
+// "Kicked Ball Turnover" is a defensive violation, and fouls are logged as their own plays, so neither counts.
+const TOV_TYPES = /turnover|traveling|double dribble|discontinued dribble|palming|offensive 3-seconds|backcourt|8-second|5-second/i;
+const NOT_TOV = /kicked ball|defensive/i;
 // Plays that can name a player who isn't on the floor (bench techs, ejections, team calls).
 const OFF_FLOOR = /technical|ejection|delay|timeout|end of|start of|jump ball violation|coach|challenge|instant replay/i;
 
@@ -153,8 +155,9 @@ export function buildLineups(sum: any, idFor: (espnId: string, name: string) => 
       const u = tally();
       if (/free throw/i.test(type)) u.fta[side]++;
       else if (p.shootingPlay) u.fga[side]++;
-      else if (/offensive (team )?rebound/i.test(type)) u.oreb[side]++;
-      else if (TOV_TYPES.test(type) && !/foul|kicked|defensive/i.test(type)) u.tov[side]++;
+      // Team rebounds (no player named, mostly after a missed first free throw) aren't in the box score's OREB.
+      else if (/offensive rebound/i.test(type) && ((p.participants as any[]) ?? []).length) u.oreb[side]++;
+      else if (TOV_TYPES.test(type) && !NOT_TOV.test(type)) u.tov[side]++;
     }
     tick(periodStart(per) + periodLen(per));
     prevEnd.length = 0; prevEnd.push(...floor);
@@ -191,6 +194,7 @@ export function buildLineups(sum: any, idFor: (espnId: string, name: string) => 
     units: fiveMan.length,
     minutes_tracked: Math.round(fiveMan.reduce((s, r) => s + r.seconds, 0) / 60),
     points: { for: sumFor, against: sumAg, final_for: finalFor, final_against: finalAg },
+    team_counts: Object.fromEntries((["fga", "fta", "oreb", "tov"] as const).map((k) => [k, [0, 1].map((i) => [...units.values()].reduce((s, u) => s + u[k][i], 0))])),
     possessions: { for: Math.round(fiveMan.reduce((s, r) => s + r.poss_for, 0)), against: Math.round(fiveMan.reduce((s, r) => s + r.poss_against, 0)) },
     minutes_off: minOff,
     anomalies: anomalies.slice(0, 8),
