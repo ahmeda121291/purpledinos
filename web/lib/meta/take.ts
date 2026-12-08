@@ -12,6 +12,7 @@
 // template instead. No key, no model reply: the template still posts.
 import { setting } from "../feed";
 import { db as anon } from "../supabase";
+import { logClaude } from "@/lib/aiUsage";
 
 export type TakeKind = "vibe" | "stat" | "rumor";
 export type Take = {
@@ -82,10 +83,12 @@ async function claude(model: string, user: string) {
   if (!key) return null;
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model, max_tokens: 3000, system: VOICE, tools: [TOOL], tool_choice: { type: "tool", name: "write_take" }, messages: [{ role: "user", content: user }] }),
+    body: JSON.stringify({ model, max_tokens: 8000, system: VOICE, tools: [TOOL], tool_choice: { type: "auto" }, messages: [{ role: "user", content: `${user}\n\nPublish your answer by calling write_take.` }] }),
     signal: AbortSignal.timeout(60000),
   });
   const b: any = await res.json().catch(() => ({}));
+  await logClaude("take_of_the_day", b);
+  if (!res.ok) console.log(`[take] Claude ${res.status}: ${JSON.stringify(b).slice(0, 200)}`);
   return (b.content ?? []).find((c: any) => c.type === "tool_use")?.input ?? null;
 }
 

@@ -6,6 +6,7 @@ import { xGet } from "./x";
 import { setting } from "./feed";
 import { searchTheirPosts, replyPlain } from "./fan";
 import { notify } from "./notify";
+import { logClaude } from "@/lib/aiUsage";
 
 const READ = 0.005, USER_READ = 0.01;
 const MIN_POSTS = 12;          // roughly one Raptors post a week over 90 days
@@ -60,6 +61,7 @@ async function claudeReview(user: any, lines: string[]) {
       messages: [{ role: "user", content: `ACCOUNT: @${user.username} (${user.name}), ${user.public_metrics?.followers_count ?? 0} followers. Bio: ${String(user.description ?? "").slice(0, 200)}\n\nRECENT RAPTORS POSTS:\n${lines.join("\n")}\n\nReview it with review_wire.` }] }),
   });
   const b: any = await res.json().catch(() => ({}));
+  await logClaude("wire_review", b);
   if (!res.ok) throw new Error(`Claude ${res.status}: ${JSON.stringify(b).slice(0, 200)}`);
   const call = (b.content ?? []).find((c: any) => c.type === "tool_use");
   if (!call?.input) throw new Error("no review");

@@ -9,6 +9,7 @@ import { publish } from "./poster";
 import { sampleFans } from "./vibes";
 import { setting, setSetting } from "./feed";
 import { teamName } from "./teams";
+import { logClaude } from "@/lib/aiUsage";
 
 const SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=";
 const SUMMARY = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=";
@@ -133,6 +134,7 @@ async function q3Vibe(db: any, origin: string, g: any, log: string[], test = fal
     }),
   });
   const j: any = await res.json().catch(() => ({}));
+  await logClaude("ingame_vibe", j);
   const v = (j.content ?? []).find((c: any) => c.type === "tool_use")?.input;
   if (!v?.label) return void log.push(`q3 vibe: model ${res.status} ${JSON.stringify(j).slice(0, 160)}`);
   const score = Math.max(0, Math.min(100, Math.round(Number(v.score) || 50)));

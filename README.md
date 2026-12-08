@@ -103,7 +103,7 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 | purpledinos-feed | every 5 min | `/api/cron/feed` | Fast post-game sync from ESPN, then the feed, highlights and the voices lane (hourly, every 30 min after games) |
 | purpledinos-poster | every 15 min | `/api/cron/posts` | The X posting engine (section 4) |
 | purpledinos-preview | :07 :22 :37 :52 | `/api/cron/preview` | Game previews and grading the Lab's calls |
-| purpledinos-heal | hourly :30 | `heal_jobs()` | Re-runs the nightly job if it hasn't succeeded in 26 hours |
+| purpledinos-heal | hourly :30 | `heal_jobs()` | Re-runs the nightly job if it hasn't succeeded in 26 hours. After 3 failed runs in 24 hours the route skips heal calls (add `&force=1` to override) and only the daily cron retries |
 | Render videos (GitHub Actions) | every 10 min | `/api/social/videos/queue` | Renders queued Reels and uploads them to the `videos` release; exits in seconds when nothing is queued |
 | Desk refresh (Claude scheduled task) | 8:47 AM, 4:47 PM, 10:47 PM Toronto | reads Supabase | Fills the Purple Dinos Desk (4.3). Posts nothing |
 | Vercel cron | 10:30 UTC daily | `/api/cron/social-stats` | Social snapshot for the stats hub: followers per account (X, IG, FB) into `social_stats`, views/likes per post from the last 3 days into `social_post_stats` (`lib/socialStats.ts`). Read only. X reads logged to `x_usage` as `social_stats` (~$0.10/day) |
@@ -332,7 +332,7 @@ All admin routes need `?token=` (the job token; never put it in emails or public
 | `/api/admin/social?check=1` / `&build=1` / `&run=1` / `&launch=1` | Instagram + Facebook: token check, today's captions, one run, save the launch burst (4.1) |
 | GitHub Actions → Render videos → Run workflow | Renders sample Reels by hand as a 7-day run artifact (nothing uploaded or posted) |
 
-Testing production from SQL: `select net.http_get('https://www.purpledinos.ca/...')`, then read `net._http_response`. Job history is in `job_runs`; X costs in `x_posts.cost` and `x_usage`.
+Testing production from SQL: `select net.http_get('https://www.purpledinos.ca/...')`, then read `net._http_response`. Job history is in `job_runs`; X costs in `x_posts.cost` and `x_usage`; Claude API costs in `ai_usage` (one row per call, `lib/aiUsage.ts`).
 
 ---
 

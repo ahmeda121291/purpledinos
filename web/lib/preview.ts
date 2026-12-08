@@ -4,6 +4,7 @@
 // Every preview makes three checkable calls, and the morning after we grade them.
 import { getNextGame } from "./feeds";
 import { currentSeason } from "./nba";
+import { logClaude } from "@/lib/aiUsage";
 
 const TZ = "America/Toronto";
 const ESPN = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba";
@@ -209,6 +210,7 @@ async function callClaude(facts: any) {
     }),
   });
   const body: any = await res.json();
+  await logClaude("preview", body);
   if (!res.ok) throw new Error(`Claude ${res.status}: ${JSON.stringify(body).slice(0, 300)}`);
   const call = (body.content ?? []).find((c: any) => c.type === "tool_use");
   if (call?.input) return call.input;

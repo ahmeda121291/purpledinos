@@ -5,6 +5,7 @@
 // and we only pay for those 60) plus our writers' posts, which we already have for free.
 import { xGet } from "./x";
 import { setSetting, setting } from "./feed";
+import { logClaude } from "@/lib/aiUsage";
 
 const TZ = "America/Toronto";
 const READ = 0.005, SAMPLE = 60;
@@ -92,6 +93,7 @@ async function callClaude(model: string, user: string) {
     body: JSON.stringify({ model, max_tokens: 8000, system: VOICE, tools: [TOOL], tool_choice: { type: "auto" }, messages: [{ role: "user", content: user }] }),
   });
   const b: any = await res.json().catch(() => ({}));
+  await logClaude("vibe_check", b);
   if (!res.ok) { const e: any = new Error(`Claude ${res.status}: ${JSON.stringify(b).slice(0, 200)}`); e.status = res.status; throw e; }
   const call = (b.content ?? []).find((c: any) => c.type === "tool_use");
   if (call?.input) return call.input;
