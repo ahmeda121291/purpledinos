@@ -132,13 +132,11 @@ export function buildLineups(sum: any, idFor: (espnId: string, name: string) => 
     for (const p of pp) {
       const t = periodStart(per) + periodLen(per) - clockSec(p.clock?.displayValue);
       tick(t);
-      // Points from each scoring play (ESPN's running score sometimes dips and comes back, which would double count).
-      if (p.scoringPlay && p.team?.id != null) {
-        const v = Number(p.scoreValue) || 0;
-        if (String(p.team.id) === torTeamId) tally().ptsFor += v; else tally().ptsAg += v;
-      }
-      if (p.homeScore != null) lastHome = Number(p.homeScore);
-      if (p.awayScore != null) lastAway = Number(p.awayScore);
+      // Points: each time a team's running score passes its high so far. ESPN's score sometimes dips
+      // and recovers, and some games repeat scoring plays, so neither raw deltas nor scoreValue add up.
+      const h = p.homeScore != null ? Number(p.homeScore) : lastHome, a = p.awayScore != null ? Number(p.awayScore) : lastAway;
+      if (h > lastHome) { if (torHome) tally().ptsFor += h - lastHome; else tally().ptsAg += h - lastHome; lastHome = h; }
+      if (a > lastAway) { if (torHome) tally().ptsAg += a - lastAway; else tally().ptsFor += a - lastAway; lastAway = a; }
 
       if (isSub(p)) {
         const s = subParts(p);

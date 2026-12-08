@@ -25,6 +25,8 @@ export async function GET(req: Request) {
     const plays: any[] = sum?.plays ?? [];
     const types: Record<string, number> = {};
     for (const p of plays) types[String(p.type?.text)] = (types[String(p.type?.text)] ?? 0) + 1;
+    const name = q.get("name");
+    if (name) return Response.json(plays.filter((p) => String(p.text ?? "").includes(name)).map((p) => `Q${p.period?.number} ${p.clock?.displayValue} #${p.sequenceNumber} ${p.type?.text}: ${p.text}`));
     const sub = plays.find((p) => / enters the game for /i.test(String(p.text ?? "")));
     return Response.json({ plays: plays.length, types, sample: plays.slice(0, 3), sub, teams: sum?.boxscore?.teams?.map((t: any) => ({ team: t.team?.abbreviation, stats: t.statistics?.map((s: any) => [s.name, s.displayValue]) })) });
   }
