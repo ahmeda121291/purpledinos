@@ -6,6 +6,7 @@ import { setting } from "./feed";
 import { replyPlain } from "./fan";
 import { xPost, xUploadImage } from "./x";
 import { SITE } from "./slug";
+import { logClaude } from "@/lib/aiUsage";
 
 const MODEL = "claude-sonnet-5-5";
 const STATS = ["pts", "reb", "ast", "stl", "blk", "fg3m", "tov"] as const;
@@ -90,6 +91,7 @@ async function claude(messages: any[]) {
     body: JSON.stringify({ model: MODEL, max_tokens: 2000, system: SYSTEM, tools: TOOLS, tool_choice: { type: "auto" }, messages }),
   });
   const b: any = await res.json().catch(() => ({}));
+  await logClaude("ask_the_lab", b);
   if (!res.ok) throw new Error(`Claude ${res.status}: ${JSON.stringify(b).slice(0, 200)}`);
   return b;
 }

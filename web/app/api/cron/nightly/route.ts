@@ -11,6 +11,13 @@ export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   const isCron = secret ? req.headers.get("authorization") === `Bearer ${secret}` : (req.headers.get("user-agent") ?? "").startsWith("vercel-cron");
   if (!isCron && !(await tokenOk(db, req))) return new Response("Unauthorized", { status: 401 });
+  // The hourly heal re-runs this until it succeeds. When stats.nba.com is blocking us it fails every
+  // hour for days, so after 3 failed runs in 24 hours only the daily Vercel cron tries again.
+  if (!isCron) {
+    const since = new Date(Date.now() - 86400000).toISOString();
+    const { count } = await db.from("job_runs").select("id", { count: "exact", head: true }).eq("job", "nightly").eq("status", "failed").gte("started_at", since);
+    if ((count ?? 0) >= 3 && !new URL(req.url).searchParams.has("force")) return Response.json({ ok: false, skipped: "3 failed runs in the last 24 hours; the daily cron will try again" });
+  }
   const { data: run } = await db.from("job_runs").insert({ job: "nightly" }).select("id").single();
   let res: any = null, nbaError: string | null = null;
   try {

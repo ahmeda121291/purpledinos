@@ -105,25 +105,33 @@ async function fbStats(db: any) {
   const acct = await metaGet(page, { fields: "followers_count,fan_count" }, true);
   await saveAccount(db, "fb", { followers: num(acct.followers_count), detail: { page_likes: num(acct.fan_count) } });
   const rows: any[] = [];
+  let firstError: string | null = null;
   for (const p of await recentSocial(db, "fb")) {
+    // Reels are video objects (a bare id); feed posts are page_post ids. They take different fields.
+    const reel = !String(p.remote_id).includes("_");
     try {
-      const j = await metaGet(p.remote_id, { fields: "reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0),shares" }, true);
+      const j = await metaGet(p.remote_id, { fields: reel
+        ? "likes.summary(total_count).limit(0),comments.summary(total_count).limit(0)"
+        : "reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0),shares" }, true);
       let views: number | null = null, reach: number | null = null;
       try { // Needs the read_insights permission; without it only reactions, comments and shares come back.
-        const ins = await metaGet(`${p.remote_id}/insights`, { metric: "post_impressions,post_impressions_unique" }, true);
+        const ins = reel
+          ? await metaGet(`${p.remote_id}/video_insights`, { metric: "total_video_impressions,total_video_impressions_unique" }, true)
+          : await metaGet(`${p.remote_id}/insights`, { metric: "post_impressions,post_impressions_unique" }, true);
         for (const m of ins?.data ?? []) {
-          if (m.name === "post_impressions") views = num(m.values?.[0]?.value);
-          if (m.name === "post_impressions_unique") reach = num(m.values?.[0]?.value);
+          if (/impressions$/.test(m.name)) views = num(m.values?.[0]?.value);
+          if (/impressions_unique$/.test(m.name)) reach = num(m.values?.[0]?.value);
         }
       } catch { /* leave views and reach empty */ }
       rows.push({
         platform: "fb", remote_id: p.remote_id, kind: p.kind, caption: String(p.caption ?? "").slice(0, 280), permalink: p.permalink, posted_at: p.posted_at,
-        views, reach, likes: num(j?.reactions?.summary?.total_count), comments: num(j?.comments?.summary?.total_count), shares: num(j?.shares?.count) ?? 0, saves: null,
+        views, reach, likes: num(reel ? j?.likes?.summary?.total_count : j?.reactions?.summary?.total_count), comments: num(j?.comments?.summary?.total_count),
+        shares: reel ? null : num(j?.shares?.count) ?? 0, saves: null,
       });
-    } catch { /* a deleted post: skip it */ }
+    } catch (e: any) { firstError ??= String(e?.message ?? e).slice(0, 200); /* a deleted post, or a permission the token lacks */ }
   }
   await savePosts(db, rows);
-  return { followers: num(acct.followers_count), posts: rows.length };
+  return { followers: num(acct.followers_count), posts: rows.length, ...(firstError ? { error: firstError } : {}) };
 }
 
 /** One snapshot of all three accounts. Each platform fails on its own without stopping the others. */

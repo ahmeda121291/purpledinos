@@ -10,6 +10,7 @@ import { raptorsMatcher, setting, setSetting } from "./feed";
 import { rosterTagger } from "./highlights";
 import { ARCHETYPES, COMPS, LURKER, archetypeById, compById, type FanResult } from "./fanData";
 import { SITE } from "./slug";
+import { logClaude } from "@/lib/aiUsage";
 
 const TZ = "America/Toronto";
 const READ = 0.005, USER_READ = 0.01, POST = 0.015;
@@ -233,6 +234,7 @@ async function callClaude(model: string, user: string, system: string) {
     body: JSON.stringify({ model, max_tokens: 8000, system, tools: [TOOL], tool_choice: { type: "auto" }, messages: [{ role: "user", content: user }] }),
   });
   const b: any = await res.json().catch(() => ({}));
+  await logClaude("fan_diagnosis", b);
   if (!res.ok) { const err: any = new Error(`Claude ${res.status}: ${JSON.stringify(b).slice(0, 240)}`); err.status = res.status; throw err; }
   const call = (b.content ?? []).find((c: any) => c.type === "tool_use");
   let input = call?.input;
