@@ -126,7 +126,7 @@ export default async function PlayPage() {
                       return (
                         <li key={p.id} style={{ fontSize: 14, display: "flex", gap: 8 }}>
                           <span aria-label={r?.hit == null ? "void" : r.hit ? "right" : "wrong"} style={{ width: 16, flex: "none", color: r?.hit ? "var(--gold)" : "var(--muted)" }}>{r?.hit == null ? "–" : r.hit ? "✓" : "✗"}</span>
-                          <span><span className="soft">{p.text ?? p.prompt}</span>{r?.actual != null ? <span className="muted"> · actual {r.actual}</span> : null}</span>
+                          <span><span className="soft">{p.label}{p.line != null ? ` ${p.line}` : ""}:</span> <b>{p.line != null ? p.lab.toUpperCase() : p.lab === "yes" ? "YES" : "NO"}</b>{r?.actual != null ? <span className="muted"> · actual {r.actual}</span> : null}</span>
                         </li>
                       );
                     })}
