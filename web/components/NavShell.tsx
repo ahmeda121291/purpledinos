@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any */
-// The menu: a slim top bar with a live status chip, search for any Raptor, a full-screen
+// The menu: three verbs up top (Play = Raptordle, Pick = Lab vs You, Grade), everything else under "More".
+// A slim top bar with a live status chip, search for any Raptor, a full-screen
 // "More" sheet with live previews, and (on phones) an app-style bottom tab bar with your
 // Raptordle streak. The top bar tucks away as you scroll down and comes back on scroll up.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -10,14 +11,15 @@ import { LogoMark, Wordmark } from "./Logo";
 import { track } from "./Analytics";
 import { SocialMini } from "./SocialDock";
 
-export type Active = "home" | "raptordle" | "schedule" | "lab" | "players" | "grades" | "play" | "fan" | "ask" | "feed" | "pods" | "pack" | "wire" | "email" | "none";
-const DESK: [Active, string, string][] = [["home", "/", "Tonight"], ["schedule", "/schedule", "Schedule"], ["raptordle", "/raptordle", "Raptordle"], ["grades", "/grades", "Grades"], ["lab", "/stats-lab", "Stats Lab"], ["players", "/players", "Players"]];
+export type Active = "home" | "raptordle" | "schedule" | "lab" | "players" | "grades" | "play" | "feed" | "pods" | "email" | "none";
+// The three habits. Raptordle every day, picks before a game, grades after it.
+const DESK: [Active, string, string, string][] = [["raptordle", "/raptordle", "Play", "Raptordle"], ["play", "/play", "Pick", "Lab vs You"], ["grades", "/grades", "Grade", "Grades"]];
 const PAGES: { label: string; href: string; hint: string }[] = [
   { label: "Tonight", href: "/", hint: "Home" }, { label: "Raptordle", href: "/raptordle", hint: "Daily game" }, { label: "Grades", href: "/grades", hint: "Jurassic Park Grades" },
   { label: "Stats Lab", href: "/stats-lab", hint: "Team Pulse, explorer" }, { label: "Players", href: "/players", hint: "Every Raptor since 1995" }, { label: "Schedule", href: "/schedule", hint: "Season schedule" },
-  { label: "Previews", href: "/preview", hint: "Game previews" }, { label: "Lab vs You", href: "/play", hint: "Picks" }, { label: "Fan Diagnosis", href: "/fan", hint: "What kind of fan are you" },
-  { label: "Ask the Lab", href: "/ask", hint: "Stats questions" }, { label: "The Feed", href: "/feed", hint: "Raptors Twitter + Vibe Check" }, { label: "Pods", href: "/pods", hint: "Podcasts" },
-  { label: "6ix Pack", href: "/pack", hint: "Free cards" }, { label: "Chart Studio", href: "/stats-lab?tab=chart#explorer", hint: "Make a chart" }, { label: "Get on the Wire", href: "/wire", hint: "Get featured" },
+  { label: "Previews", href: "/preview", hint: "Game previews" }, { label: "Lab vs You", href: "/play", hint: "Picks" },
+  { label: "The Feed", href: "/feed", hint: "Raptors Twitter + Vibe Check" }, { label: "Pods", href: "/pods", hint: "Podcasts" },
+  { label: "Chart Studio", href: "/stats-lab?tab=chart#explorer", hint: "Make a chart" },
   { label: "Weekly email", href: "/email", hint: "Grades link + Monday recap" }, { label: "Archives", href: "/#archives", hint: "On this day, record book" },
 ];
 const slug = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/['’.]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -104,8 +106,8 @@ export default function NavShell({ active }: { active: Active }) {
           </Link>
 
           <nav aria-label="Main" className="nav-desk" style={{ display: "flex", alignItems: "center", gap: 0, fontSize: 15, fontWeight: 500 }}>
-            {DESK.map(([key, href, label]) => (
-              <Link key={key} className={`nl ${active === key ? "on" : ""}`} aria-current={active === key ? "page" : undefined} href={href}>
+            {DESK.map(([key, href, label, title]) => (
+              <Link key={key} className={`nl ${active === key ? "on" : ""}`} aria-current={active === key ? "page" : undefined} href={href} title={title} onClick={() => track("nav_verb", { to: key })}>
                 {label}{key === "raptordle" && (rdBadge || rdDot) ? <span className="rd-badge" aria-label={rdBadge ? `${streak.n}-day streak` : "Not played today"}>{rdBadge ?? ""}</span> : null}
               </Link>
             ))}
@@ -134,7 +136,7 @@ export default function NavShell({ active }: { active: Active }) {
 
       {/* Phones: app-style tab bar where thumbs reach */}
       <nav aria-label="Tabs" className="tabbar">
-        {([["home", "/", "Tonight", "M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"], ["raptordle", "/raptordle", "Raptordle", "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"], ["grades", "/grades", "Grades", "M5 20l5-16h4l5 16M7.5 13h9"], ["lab", "/stats-lab", "Stats Lab", "M5 20V11M12 20V4M19 20v-6"]] as [Active, string, string, string][]).map(([key, href, label, d]) => (
+        {([["home", "/", "Home", "M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"], ["raptordle", "/raptordle", "Play", "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"], ["play", "/play", "Pick", "M5 12l4 4 10-10"], ["grades", "/grades", "Grade", "M5 20l5-16h4l5 16M7.5 13h9"]] as [Active, string, string, string][]).map(([key, href, label, d]) => (
           <Link key={key} href={href} className={`tbi ${active === key ? "on" : ""}`} aria-current={active === key ? "page" : undefined} onClick={() => track("tabbar", { to: key })}>
             <span style={{ position: "relative", display: "inline-flex" }}>
               <svg viewBox="0 0 24 24" aria-hidden><path d={d} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -160,27 +162,21 @@ function Sheet({ status, streak, active, onClose, onSearch }: { status: any; str
   useEffect(() => { box.current?.querySelector<HTMLElement>("a,button")?.focus(); }, []);
   const v = status?.vibe, rd = status?.raptordle, nx = status?.next, last = status?.last;
   const nextLine = nx ? `${nx.home ? "vs" : "at"} ${nx.opp} · ${new Date(nx.tipISO).toLocaleString("en-CA", { timeZone: "America/Toronto", weekday: "short", hour: "numeric", minute: "2-digit" })}` : null;
-  // The daily habits first, the numbers next, everything else in one group.
+  // The three habits first, then everything else.
   const groups: { title: string; items: { href: string; label: string; sub: string; big?: string; tone?: string; key?: Active }[] }[] = [
-    { title: "Every day", items: [
-      { href: "/raptordle", key: "raptordle", label: "Raptordle", sub: rd ? (rd.pct != null ? `#${rd.no} · ${rd.pct}% solved today` : `#${rd.no} is live`) : "The daily game", big: streak.n ? `🔥${streak.n}` : rd ? `#${rd.no}` : undefined, tone: "#3E9B5C" },
-      { href: last ? (last.href ?? `/grades/${last.id}`) : "/grades", key: "grades", label: "Grades", sub: last ? `${last.line} · grade them` : "Jurassic Park Grades", tone: "#B9A4F0" },
-      { href: "/fan", key: "fan", label: "Fan Diagnosis", sub: "What kind of fan are you?" },
+    { title: "Play · Pick · Grade", items: [
+      { href: "/raptordle", key: "raptordle", label: "Play Raptordle", sub: rd ? (rd.pct != null ? `#${rd.no} · ${rd.pct}% solved today` : `#${rd.no} is live`) : "The daily game", big: streak.n ? `🔥${streak.n}` : rd ? `#${rd.no}` : undefined, tone: "#3E9B5C" },
+      { href: "/play", key: "play", label: "Pick", sub: nx ? `Beat the Lab's three calls ${nx.home ? "vs" : "at"} ${nx.opp}` : "Beat the Lab's three calls", tone: "var(--gold)" },
+      { href: last ? (last.href ?? `/grades/${last.id}`) : "/grades", key: "grades", label: "Grade", sub: last ? `${last.line} · grade them` : "Jurassic Park Grades", tone: "#B9A4F0" },
     ] },
-    { title: "Numbers", items: [
-      { href: "/stats-lab", key: "lab", label: "Stats Lab", sub: "Team Pulse, explorer, Chart Studio" },
-      { href: "/schedule", key: "schedule", label: "Schedule", sub: nextLine ?? "The season" , tone: "var(--gold)" },
+    { title: "More", items: [
+      { href: "/stats-lab", key: "lab", label: "Stats Lab", sub: "Talking points, form, lineups" },
+      { href: "/schedule", key: "schedule", label: "Schedule", sub: nextLine ?? "The season", tone: "var(--gold)" },
       { href: "/players", key: "players", label: "Players", sub: "Every Raptor since 1995" },
       { href: "/preview", label: "Previews", sub: "The one number and the Lab's calls" },
-      { href: "/#archives", label: "Archives", sub: "On this day, record book" },
-    ] },
-    { title: "More from the Lab", items: [
       { href: "/feed", key: "feed", label: "The Feed", sub: v ? `Vibe ${v.score}/100 · ${v.label} ${v.emoji ?? ""}` : "Raptors Twitter, live", big: v ? String(v.score) : undefined, tone: "var(--gold)" },
-      { href: "/play", key: "play", label: "Lab vs You", sub: "Beat the Lab's three calls" },
-      { href: "/ask", key: "ask", label: "Ask the Lab", sub: "Any Raptors stat question" },
-      { href: "/pack", key: "pack", label: "6ix Pack", sub: "Six free cards, fresh daily" },
       { href: "/pods", key: "pods", label: "Pods", sub: "Raptors podcasts" },
-      { href: "/wire", key: "wire", label: "Get on the Wire", sub: "Get featured" },
+      { href: "/#archives", label: "Archives", sub: "On this day, record book" },
       { href: "/email", key: "email", label: "Email", sub: "Grades link + Monday recap" },
     ] },
   ];

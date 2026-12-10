@@ -166,11 +166,6 @@ export const FB_FACTS: Record<string, Q> = {
     path: "/email",
     ig: "", fb: `Want the grades without checking? The morning after every Raptors game we send the Lab's top grades and a one-tap link to grade the players yourself. Plus a two-minute recap on Mondays. Unsubscribe in one click.\n\n${fbLink("/email", "launch_email")}`,
   }),
-  ask: async () => ({
-    id: "ask", label: "Ask the Lab", headline: "Ask any Raptors stats question", big: "30", bigLabel: "seasons of answers",
-    path: "/ask",
-    ig: "", fb: `Ask the Lab answers Raptors stats questions from our own database: who has the most threes in a playoff game, how this team compares to 2019, anything with a number.\n\n${fbLink("/ask", "launch_ask")}`,
-  }),
 };
 
 // ---------------- Stories ----------------

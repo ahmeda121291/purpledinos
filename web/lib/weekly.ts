@@ -122,8 +122,8 @@ export async function buildIssue(db: any): Promise<Issue> {
     subject, headline,
     weekOf: new Date().toLocaleDateString("en-CA", { timeZone: TZ, month: "long", day: "numeric", year: "numeric" }),
     record, season, games: out, vibe, upcoming,
-    fans: ((fans as any[]) ?? []).filter((f) => !HOUSE.has(String(f.handle).toLowerCase())).slice(0, 3).map((f) => ({ handle: f.display_handle ?? f.handle, type: archetypeById(f.result?.archetype)?.name ?? "Diagnosed", href: utm(`/fan/${f.handle}`) })),
-    asks: ((asks as any[]) ?? []).filter((a) => a.answer?.headline).slice(0, 1).map((a) => ({ q: a.question, a: a.answer.headline })),
+    fans: [], // Fan Diagnosis was cut Dec 10 2026
+    asks: [], // Ask the Lab was cut Dec 10 2026
     pods: ((eps as any[]) ?? []).map((e) => ({ show: cleanShow(e.show), title: cleanTitle(e.title), href: e.link ?? utm("/pods") })),
     board: rd ? rd.rows.map((r) => ({ rank: r.rank, who: r.tag ? `@${r.tag}` : r.name, points: r.points, solved: r.solved, played: r.played })) : null,
   };
@@ -178,7 +178,7 @@ ${next ? `<div style="margin-top:18px;padding-top:16px;border-top:1px solid ${C.
   /* raptordle */
   body.push(card(label(i.board ? "Raptordle leaders" : "Raptordle") + (i.board ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:16px">${i.board.map((r) => `<tr><td width="28" style="padding:6px 0;font-weight:800;color:${r.rank === 1 ? C.gold : C.dim}">${r.rank}</td><td style="padding:6px 0;font-size:15px;font-weight:600">${esc(r.who)}</td><td align="right" style="padding:6px 0;font-size:14px;color:${C.dim};white-space:nowrap"><b style="color:${C.ink}">${r.points}</b> pts · ${r.solved}/${r.played}</td></tr>`).join("")}</table>` : `<div style="font-size:15px;color:${C.ink};margin-bottom:16px">One mystery Raptor a day. Eight guesses.</div>`) + button(utm("/raptordle"), "Play today's Raptordle")));
   /* more to do */
-  body.push(`<tr><td align="center" style="padding:6px 16px 4px;font-size:14px;font-weight:600">${[a(utm("/play"), "Beat the Lab's picks", `color:${C.gold}`), a(utm("/fan"), "Your fan type", `color:${C.gold}`), a(utm("/pack"), "Free cards", `color:${C.gold}`)].join(`<span style="color:${C.line}">&nbsp; | &nbsp;</span>`)}</td></tr>`);
+  body.push(`<tr><td align="center" style="padding:6px 16px 4px;font-size:14px;font-weight:600">${[a(utm("/play"), "Beat the Lab's picks", `color:${C.gold}`), a(utm("/grades"), "Grade the players", `color:${C.gold}`)].join(`<span style="color:${C.line}">&nbsp; | &nbsp;</span>`)}</td></tr>`);
 
   const html = shell(body.join("\n"), {
     dateline: i.weekOf,

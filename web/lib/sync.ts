@@ -58,10 +58,10 @@ export async function fastSync(db: any) {
   const lu = await syncLineups(db, { budgetMs: 15000 }).catch((e: any) => [{ error: String(e?.message).slice(0, 80) }]);
   for (const r of lu as any[]) out.push(r.error ? `lineups: ${r.game_id ?? ""} ${r.error}` : `lineups: ${r.date} ${r.saved ? "saved" : "checks failed"}`);
   const luSaved = (lu as any[]).some((r) => r.saved);
-  if (luSaved && !filed && !box.some((l) => l.includes("filled"))) for (const p of ["/", "/stats-lab", "/pack"]) revalidatePath(p);
+  if (luSaved && !filed && !box.some((l) => l.includes("filled"))) for (const p of ["/", "/stats-lab"]) revalidatePath(p);
   if (filed || box.some((l) => l.includes("filled"))) {
     await recordFromGames(db);
-    for (const p of ["/", "/grades", "/stats-lab", "/players", "/preview", "/schedule", "/pack", "/play"]) revalidatePath(p);
+    for (const p of ["/", "/grades", "/stats-lab", "/players", "/preview", "/schedule", "/play"]) revalidatePath(p);
     revalidatePath("/games/[slug]", "page");
     revalidatePath("/players/[slug]", "page");
     if (filed) out.push(await indexNow(["/", "/grades", "/schedule", "/stats-lab", ...fresh]));

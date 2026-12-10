@@ -30,7 +30,7 @@ export async function GET(req: Request) {
   revalidatePath("/");
   revalidatePath("/stats-lab");
   revalidatePath("/grades");
-  for (const p of ["/players", "/preview", "/schedule", "/pack", "/play"]) revalidatePath(p);
+  for (const p of ["/players", "/preview", "/schedule", "/play"]) revalidatePath(p);
   revalidatePath("/players/[slug]", "page");
   const filled = backup.some((l) => l.includes("filled"));
   const status = nbaError ? (filled ? "ok" : "failed") : "ok";

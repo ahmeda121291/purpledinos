@@ -32,7 +32,9 @@ function moodRGB(score: number) {
   return a.map((x, i) => Math.round(x + (b[i] - x) * t)).join(",");
 }
 
-export default function Jumbotron({ screens, ticker, mood, moment, record }: { screens: Screen[]; ticker: string[]; mood: { score: number | null; surge: boolean }; moment: string; record: string | null }) {
+// second: the page above leads with a habit (picks, grades, Raptordle) and owns the h1; the scoreboard follows it.
+export default function Jumbotron({ screens, ticker, mood, moment, record, second = false }: { screens: Screen[]; ticker: string[]; mood: { score: number | null; surge: boolean }; moment: string; record: string | null; second?: boolean }) {
+  const H = second ? "h2" : "h1";
   const [i, setI] = useState(0);
   const [progress, setProgress] = useState(0);
   const [hold, setHold] = useState(false);       // finger or mouse held down
@@ -107,7 +109,7 @@ export default function Jumbotron({ screens, ticker, mood, moment, record }: { s
 
       <div className="wrap" style={{ position: "relative", paddingTop: "clamp(28px,5vw,56px)", paddingBottom: "clamp(28px,5vw,56px)" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
-          <h1 style={{ margin: 0, fontSize: "clamp(20px,2.4vw,26px)", fontWeight: 800, letterSpacing: "-.02em" }}>The Raptors, <span className="se" style={{ fontSize: "1.15em" }}>by the numbers</span></h1>
+          <H style={{ margin: 0, fontSize: "clamp(20px,2.4vw,26px)", fontWeight: 800, letterSpacing: "-.02em" }}>The Raptors, <span className="se" style={{ fontSize: "1.15em" }}>by the numbers</span></H>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <span className="k" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "7px 13px", borderRadius: 999, border: "1px solid rgba(243,238,230,.22)", fontSize: 11 }}>
               <span className={moment === "live" ? "live dot" : "dot"} style={{ width: 7, height: 7, background: moment === "live" ? "#E5484D" : moment === "gameday" ? GOLD : `rgb(${rgb})` }} />
