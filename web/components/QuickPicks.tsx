@@ -57,7 +57,7 @@ function PickButtons({ p, mine, locked, onPick }: { p: PickItem; mine?: string; 
       ))}
       {mine ? (
         <span className="k" style={{ fontSize: 11, color: mine === p.lab ? "var(--gold)" : "#B9A4F0" }}>
-          {mine === p.lab ? "With the Lab" : `Against the Lab: it says ${p.lab}`}
+          {mine === p.lab ? "With the Lab" : "Against the Lab"}
         </span>
       ) : null}
     </div>
@@ -139,6 +139,17 @@ function Result({ slate }: { slate: PickSlate }) {
   );
 }
 
+/** The Lab's own call on a pick, shown up front: what it says and why, from the game preview. */
+export function LabCall({ p }: { p: PickItem }) {
+  return (
+    <div className="lab-call">
+      <span className="k" style={{ fontSize: 10.5, color: "#B9A4F0" }}>The Lab says</span>{" "}
+      <b className="mono" style={{ color: "var(--ink)" }}>{bigCall(p, p.lab)}</b>
+      {p.why ? <span className="soft"> · {p.why}</span> : null}
+    </div>
+  );
+}
+
 /** The home page block (and /play): last game's score if graded, then the next game's calls. */
 export default function QuickPicks({ next, last, gradeHref, where = "home", seed, showBoardLink = true }: {
   next: PickSlate | null; last: PickSlate | null; gradeHref?: string | null; where?: string; seed?: Record<string, string>; showBoardLink?: boolean;
@@ -167,6 +178,7 @@ export default function QuickPicks({ next, last, gradeHref, where = "home", seed
           {next.picks.map((p) => (
             <div key={p.id} style={{ display: "grid", gap: 8 }}>
               <span style={{ fontWeight: 700, fontSize: 17 }}>{p.prompt}</span>
+              <LabCall p={p} />
               <PickButtons p={p} mine={mine[p.id]} locked={false} onPick={(c) => { set(p.id, c); track("pick_made", { where, with_lab: c === p.lab }); saveToBoard(next.game_date, p.id, c); }} />
             </div>
           ))}
@@ -178,4 +190,17 @@ export default function QuickPicks({ next, last, gradeHref, where = "home", seed
       ) : null}
     </div>
   );
+}
+
+/** Your record from picks made on this device (saved by the result view after each graded game). */
+export function MyPickRecord() {
+  const [t, setT] = useState<{ you: number; n: number; games: number } | null>(null);
+  useEffect(() => {
+    try {
+      const all = Object.values(JSON.parse(localStorage.getItem("pd_picks_score_v1") ?? "{}") ?? {}) as { you: number; n: number }[];
+      if (all.length) setT({ you: all.reduce((a, b) => a + b.you, 0), n: all.reduce((a, b) => a + b.n, 0), games: all.length });
+    } catch { /* storage unavailable */ }
+  }, []);
+  if (!t) return <><span className="mono play-big gold">0–0</span><span className="muted" style={{ fontSize: 13 }}>Make your first three calls</span></>;
+  return <><span className="mono play-big gold">{t.you}–{t.n - t.you}</span><span className="muted" style={{ fontSize: 13 }}>on this device, {t.games} game{t.games === 1 ? "" : "s"}</span></>;
 }

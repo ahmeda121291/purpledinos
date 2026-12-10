@@ -373,3 +373,13 @@ table.t.lab-east td:nth-child(2),table.t.lab-east th:nth-child(2){text-align:lef
 .lead-h{margin:0 0 14px;font-weight:800;font-size:clamp(40px,6.4vw,88px);line-height:.92;letter-spacing:-.045em;max-width:13em}
 .lead-h .se{font-size:1.04em}
 .lead-p{margin:0 0 22px;max-width:38em;font-size:clamp(16px,1.6vw,19px)}
+.lab-call{font-size:14px;line-height:1.45;padding:8px 12px;border-radius:12px;background:rgba(107,63,212,.14);border:1px solid rgba(154,114,245,.28)}
+.play-score{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:26px;max-width:520px}
+.play-score>div{display:grid;gap:4px;padding:16px 18px;border-radius:20px;background:rgba(243,238,230,.04);border:1px solid rgba(243,238,230,.12)}
+.play-big{font-size:40px;line-height:1.05}
+.play-how{list-style:none;counter-reset:how;margin:26px 0 0;padding:0;display:grid;gap:12px;max-width:520px}
+.play-how li{counter-increment:how;position:relative;padding-left:44px;font-size:15.5px;line-height:1.45}
+.play-how li::before{content:counter(how);position:absolute;left:0;top:-2px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;color:var(--bg);background:var(--gold)}
+.play-top{display:grid;gap:0 48px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"title picks" "more picks";align-items:start}
+.pt-title{grid-area:title}.pt-more{grid-area:more}.pt-picks{grid-area:picks}
+@media (max-width:900px){.play-top{grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "picks" "more";gap:26px}.pt-more .play-score{margin-top:0}}

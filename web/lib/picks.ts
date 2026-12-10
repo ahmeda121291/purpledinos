@@ -3,7 +3,7 @@
 // Picks live on the fan's device (like Raptordle); signed-in fans also save to the board.
 import { optionsFor, promptFor } from "./play";
 
-export type PickItem = { id: string; label: string; prompt: string; options: string[]; lab: string; line: number | null; text?: string };
+export type PickItem = { id: string; label: string; prompt: string; options: string[]; lab: string; line: number | null; text?: string; why?: string };
 export type PickResult = { id: string; hit: boolean | null; actual: string | number | null };
 export type PickSlate = {
   game_date: string; opponent: string; is_home: boolean; tip: string;
@@ -18,7 +18,7 @@ export function toSlate(pv: any): PickSlate | null {
   if (!pv?.tip || !picks.length) return null;
   return {
     game_date: pv.game_date, opponent: pv.opponent, is_home: Boolean(pv.is_home), tip: pv.tip,
-    picks: picks.map((p) => ({ id: String(p.id), label: String(p.label ?? ""), prompt: promptFor(p), options: optionsFor(p), lab: String(p.call), line: p.line ?? null, text: p.text })),
+    picks: picks.map((p) => ({ id: String(p.id), label: String(p.label ?? ""), prompt: promptFor(p), options: optionsFor(p), lab: String(p.call), line: p.line ?? null, text: p.text, why: p.why ? String(p.why) : undefined })),
     graded: pv.graded ? { hits: Number(pv.graded.hits), total: Number(pv.graded.total), results: (pv.graded.results as any[]) ?? [] } : null,
   };
 }
