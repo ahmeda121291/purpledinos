@@ -36,7 +36,7 @@ export default async function Mine({ params, searchParams }: P) {
     <div style={{ overflow: "hidden" }}>
       <Header active="grades" />
       <main className="wrap" style={{ paddingTop: 64, maxWidth: 980 }}>
-        <div className="k gold" style={{ marginBottom: 14 }}>A fan&apos;s report card</div>
+        <div className="k gold" style={{ marginBottom: 14 }}>A fan&apos;s report card. Think they got it wrong?</div>
         <img src={`/api/grades/card/${id}?v=${v}`} alt="A fan's grades for every Raptor in this game" width={1200} height={675} style={{ width: "100%", height: "auto", borderRadius: 18, border: "1px solid rgba(243,238,230,.14)" }} />
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 24 }}>
           <Link className="btn btn-g" href={`/grades/${id}`}>Grade them yourself →</Link>

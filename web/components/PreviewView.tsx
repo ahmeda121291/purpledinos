@@ -102,8 +102,8 @@ export default function PreviewView({ pv }: { pv: any }) {
       {kit.length ? (
         <section aria-labelledby="kit-h" style={{ marginTop: 48, position: "relative" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 16, flexWrap: "wrap", marginBottom: 16 }}>
-            <h2 id="kit-h" style={{ margin: 0, fontWeight: 800, fontSize: 24, letterSpacing: "-.02em" }}>Post it <span className="se" style={{ fontSize: "1.15em" }}>yourself</span></h2>
-            <span className="k muted" style={{ fontSize: 11 }}>Tap share · pick X · post</span>
+            <h2 id="kit-h" style={{ margin: 0, fontWeight: 800, fontSize: 24, letterSpacing: "-.02em" }}>Share the <span className="se" style={{ fontSize: "1.15em" }}>preview</span></h2>
+            <span className="k muted" style={{ fontSize: 11 }}>Post it before tip-off</span>
           </div>
           <ShareKit cards={kit} />
         </section>
@@ -188,7 +188,7 @@ export default function PreviewView({ pv }: { pv: any }) {
             <div className="k gold" style={{ marginBottom: 12 }}>{graded ? `Graded · ${graded.hits}/${graded.total}` : "On the record"}</div>
             <h2 id="calls-h" className="h2">The Lab&apos;s <span className="se" style={{ fontSize: "1.1em" }}>three calls</span></h2>
           </div>
-          <p className="soft" style={{ margin: 0, maxWidth: "26em" }}>{graded ? "Checked against the box score after the final. No take-backs." : "Make your own call on each one before tip. No sign-in. We grade the Lab and you after the final."}</p>
+          <p className="soft" style={{ margin: 0, maxWidth: "26em" }}>{graded ? "Checked against the box score after the final. No take-backs." : "Pick your side on each call before tip. After the final we find out who was right: you or the Lab."}</p>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(280px,100%),1fr))", gap: 20 }}>
           {((pv.picks as any[]) ?? []).map((p) => <Call key={p.id} p={p} res={resById.get(p.id)} slate={slate} />)}

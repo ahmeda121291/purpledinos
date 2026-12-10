@@ -107,7 +107,7 @@ export default async function Home() {
   const topGrades = grades ? [...grades.rows].filter((r: any) => r.lab !== "INC").sort((x: any, y: any) => Number(y.lab_score) - Number(x.lab_score)).slice(0, 4) : [];
   // The most recent graded slate (any age) for the "did the Lab get it" receipt beside the pick lead.
   const lastSlate: PickSlate | null = lead === "pick" ? await Promise.resolve(db.from("v_previews").select("game_date, opponent, is_home, tip, picks, graded").not("graded", "is", null).order("game_date", { ascending: false }).limit(1)).then(({ data }: any) => toSlate((data ?? [])[0])).catch(() => null) : null;
-  const pickWhen = slates.next ? `${slates.next.is_home ? "vs" : "at"} ${slates.next.opponent} · ${timeLabel(slates.next.tip)} ET` : "";
+  const pickWhen = slates.next ? `${slates.next.is_home ? "vs" : "at"} ${slates.next.opponent} · picks lock ${timeLabel(slates.next.tip)} ET` : "";
 
   // LED ticker
   const ticker: string[] = [];
@@ -182,7 +182,7 @@ export default async function Home() {
         <section id="picks" className="wrap lead" aria-labelledby="lead-h" style={{ scrollMarginTop: 90 }}>
           <div className="k gold lead-k">Game day · {pickWhen}</div>
           <h1 id="lead-h" className="lead-h">Make your three calls. <span className="se">Beat the Lab.</span></h1>
-          <p className="soft lead-p">Ten seconds, no sign-in. Picks lock at tip-off, and after the final this spot shows your score next to the Lab&apos;s.</p>
+          <p className="soft lead-p">{lab?.total ? `The Lab is ${lab.hits}–${lab.total - lab.hits} on its calls this season. ` : ""}Pick your side on all three, and after the final we&apos;ll see who knows this team better.</p>
           <div className="lead-pick">
             <div style={{ minWidth: 0 }}><QuickPicks next={slates.next} last={null} where="home_lead" /></div>
             <aside className="lead-side" aria-label="Lab vs You so far">
@@ -190,7 +190,7 @@ export default async function Home() {
                 <div>
                   <span className="k" style={{ fontSize: 10.5, color: "#B9A4F0" }}>The Lab this season</span>
                   <span className="mono play-big">{lab?.total ? `${lab.hits}–${lab.total - lab.hits}` : "0–0"}</span>
-                  <span className="muted" style={{ fontSize: 13 }}>{lab?.total ? `${Math.round((100 * lab.hits) / lab.total)}% of its calls right` : "First calls grade after the final"}</span>
+                  <span className="muted" style={{ fontSize: 13 }}>{lab?.total ? `${Math.round((100 * lab.hits) / lab.total)}% of its calls right` : "Its first calls get graded tonight"}</span>
                 </div>
                 <div><span className="k gold" style={{ fontSize: 10.5 }}>You</span><MyPickRecord /></div>
               </div>
@@ -203,7 +203,7 @@ export default async function Home() {
                   ); })}
                 </div>
               ) : null}
-              <Link className="ul" href="/play" style={{ fontWeight: 600, fontSize: 14.5 }}>Every call the Lab has made →</Link>
+              <Link className="ul" href="/play" style={{ fontWeight: 600, fontSize: 14.5 }}>Every call the Lab got right, and wrong →</Link>
             </aside>
           </div>
         </section>
@@ -214,7 +214,7 @@ export default async function Home() {
           {last?.game.game_id === grades.game.game_id && recap ? <p className="soft lead-p">{recap}</p> : null}
           <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(min(340px,100%), 1fr))", alignItems: "start" }}>
             <article className="glass" style={{ display: "grid", gap: 10, padding: "20px 22px", borderRadius: 22 }}>
-              <span className="k gold" style={{ fontSize: 11 }}>The Lab&apos;s top grades</span>
+              <span className="k gold" style={{ fontSize: 11 }}>The Lab&apos;s top grades. Agree?</span>
               {topGrades.map((r: any) => (
                 <div key={r.player_id} className="row" style={{ display: "flex", alignItems: "center", gap: 12, padding: "4px 2px" }}>
                   <Link className="ul" href={playerHref(r.full_name)} style={{ flex: 1, color: "var(--ink)", fontWeight: 600 }}>{r.full_name}</Link>
@@ -233,10 +233,10 @@ export default async function Home() {
         <section className="wrap lead" aria-labelledby="lead-h">
           <div className="k gold lead-k">{MOMENT_LABEL[moment]} · Raptordle #{rd.no}</div>
           <h1 id="lead-h" className="lead-h">Guess today&apos;s mystery Raptor. <span className="se">Eight guesses.</span></h1>
-          <p className="soft lead-p">{rd.played >= SHOW_COUNTS_FROM ? `${rd.played} played today and ${Math.round((100 * rd.solved) / rd.played)}% got him.` : "His stats as a Raptor are the only clues. A new one every midnight, so keep the streak going."}</p>
+          <p className="soft lead-p">{rd.played >= SHOW_COUNTS_FROM ? `${rd.played} fans have played today and ${Math.round((100 * rd.solved) / rd.played)}% got him. Your turn.` : "His numbers as a Raptor are the only clues. Get him today and start a streak."}</p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Link className="btn btn-g" href="/raptordle">Play Raptordle #{rd.no} →</Link>
-            {slates.next ? <Link className="btn btn-o" href="#picks">Picks are open {slates.next.is_home ? "vs" : "at"} {slates.next.opponent}</Link> : null}
+            {slates.next ? <Link className="btn btn-o" href="#picks">Make your picks {slates.next.is_home ? "vs" : "at"} {slates.next.opponent} →</Link> : null}
           </div>
         </section>
       ) : null}
@@ -299,8 +299,8 @@ export default async function Home() {
       {tabs.length ? (
         <section className="wrap sec" aria-labelledby="hub-h">
           <div className="sechead" style={{ marginBottom: 18 }}>
-            <div><div className="k gold" style={{ marginBottom: 12 }}>The game hub</div><h2 id="hub-h" className="h2">Every game, <span className="se" style={{ fontSize: "1.1em" }}>decoded</span></h2></div>
-            <Link href="/grades" style={{ display: "inline-flex", alignItems: "center", minHeight: 44, fontWeight: 600 }}>All report cards →</Link>
+            <div><div className="k gold" style={{ marginBottom: 12 }}>Catch up</div><h2 id="hub-h" className="h2">The last game, <span className="se" style={{ fontSize: "1.1em" }}>in full</span></h2></div>
+            <Link href="/grades" style={{ display: "inline-flex", alignItems: "center", minHeight: 44, fontWeight: 600 }}>Every game&apos;s grades →</Link>
           </div>
           <HomeTabs label="Game hub" tabs={tabs} />
         </section>
@@ -310,9 +310,9 @@ export default async function Home() {
       <section className="wrap" aria-label="More from the Lab" style={{ paddingTop: 40 }}>
         <p className="soft" style={{ margin: 0, fontSize: 16, display: "flex", gap: "8px 20px", flexWrap: "wrap" }}>
           <span className="k gold" style={{ fontSize: 11, alignSelf: "center" }}>More from the Lab</span>
-          <Link className="ul" href="/stats-lab">Stats Lab: where the team really is</Link>
-          <Link className="ul" href="/players">Every Raptor since 1995</Link>
-          <Link className="ul" href="/schedule">The schedule, on your calendar</Link>
+          <Link className="ul" href="/stats-lab">Five things to say about the Raptors today</Link>
+          <Link className="ul" href="/players">Look up any Raptor since 1995</Link>
+          <Link className="ul" href="/schedule">Put every game in your calendar</Link>
         </p>
       </section>
 
@@ -324,7 +324,7 @@ export default async function Home() {
             <h2 id="mail-h" style={{ margin: 0, fontWeight: 800, fontSize: "clamp(22px,2.4vw,30px)", lineHeight: 1.1, letterSpacing: "-.025em" }}>A new mystery Raptor every midnight. <span className="se">Eight guesses.</span></h2>
             <div><Link href="/raptordle" className="btn btn-g sm">Play today&apos;s Raptordle</Link></div>
           </div>
-          <div style={{ minWidth: 0 }}><EmailSignup source="home" compact pitch="Or by email: the grades link after every game, and the week every Monday" /></div>
+          <div style={{ minWidth: 0 }}><EmailSignup source="home" compact pitch="Grade every game from your inbox. The link lands the morning after." /></div>
         </div>
       </section>
 

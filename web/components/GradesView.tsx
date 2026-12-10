@@ -44,11 +44,11 @@ export default function GradesView({ g, history, latestId, jerseys = {}, clips =
           {open ? (
             <>
               <span className="gb gb-fan" style={{ width: 44, height: 36, fontSize: 18 }}>B+</span>
-              <p style={{ margin: 0, flex: "1 1 280px", fontSize: 16 }}><b>Voting is open.</b> Tap a grade in the <b className="gold">Your grade</b> row under each player. You can change it until the next game. Your grade averages into the <b className="gold">Fan consensus</b> next to the Lab&apos;s.</p>
+              <p style={{ margin: 0, flex: "1 1 280px", fontSize: 16 }}><b>Voting is open.</b> Tap a grade under each player. Once five fans grade a player, the <b className="gold">fan grade</b> shows next to the Lab&apos;s. Send this to a friend and help get it there.</p>
             </>
           ) : (
             <>
-              <p style={{ margin: 0, flex: "1 1 280px", fontSize: 16 }}><b>Voting for this game is closed.</b> Grading is open for the most recent game.</p>
+              <p style={{ margin: 0, flex: "1 1 280px", fontSize: 16 }}><b>This one is closed.</b> The latest game is still open.</p>
               <Link className="btn btn-g" href="/grades">Grade the latest game →</Link>
             </>
           )}

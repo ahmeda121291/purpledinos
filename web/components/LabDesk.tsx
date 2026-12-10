@@ -89,7 +89,7 @@ export default function LabDesk({ d }: { d: any }) {
 
       {points.length ? (
         <section id="points" className="wrap lab-sec" aria-labelledby="points-h">
-          <Head id="points-h" k="For your show, your post, your group chat" a="Five things to" b="know" note={<>Rewritten after every game from our box scores. Copy one, or share it as an image.<div style={{ marginTop: 12 }}><CopyText text={allText} label="Copy all five" event="lab_points_copy_all" primary /></div></>} />
+          <Head id="points-h" k="For your show, your post, your group chat" a="Five things to" b="know" note={<>Updated after every game. Copy one or post it as an image.<div style={{ marginTop: 12 }}><CopyText text={allText} label="Copy all five" event="lab_points_copy_all" primary /></div></>} />
           <ol className="lab-points">
             {points.map((p: any, i: number) => (
               <li key={p.id} className="glass lab-point">

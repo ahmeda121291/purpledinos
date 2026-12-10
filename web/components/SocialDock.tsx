@@ -39,7 +39,7 @@ export default function SocialDock({ where = "footer" }: { where?: string }) {
     <section className="sdock" aria-label="Purple Dinos on X, Instagram and Facebook">
       <div className="sdock-head">
         <span className="k muted">Follow along</span>
-        <span className="se sdock-tag">Same Lab, in your feed.</span>
+        <span className="se sdock-tag">The Lab&apos;s calls before tip and the grades after the final, in your feed.</span>
       </div>
       <div className="sdock-row">
         {SOCIALS.map((s) => {

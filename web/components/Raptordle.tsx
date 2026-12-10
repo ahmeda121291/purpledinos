@@ -167,11 +167,12 @@ export default function Raptordle({ authOn }: { authOn: boolean }) {
             <p className="soft mono" style={{ margin: 0, fontSize: 13.5 }}>{st.cols.map((c) => `${c.label} ${st.answer?.[c.key]}`).join(" · ")}</p>
           </div>
           <pre aria-label="Your result grid" style={{ margin: 0, fontSize: 18, lineHeight: 1.25, fontFamily: "inherit" }}>{st.share?.split("\n").slice(1).join("\n")}</pre>
+          <p className="soft" style={{ margin: 0, fontSize: 14.5 }}>Send it to the group chat. The grid never gives away the answer.</p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <button className="btn btn-g sm" onClick={share}>{copied ? "Copied ✓" : "Share result"}</button>
+            <button className="btn btn-g sm" onClick={share}>{copied ? "Copied ✓" : "Share your grid"}</button>
             <a className="btn btn-o sm" href={xIntent} target="_blank" rel="noopener" onClick={() => track("raptordle_share_x")}>Post on X</a>
           </div>
-          <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>{st.signedIn && board?.me ? `Streak: ${board.me.streak ?? 0} day${board.me.streak === 1 ? "" : "s"} · best ${board.me.best_streak ?? 0}` : `Streak on this device: ${streak} day${streak === 1 ? "" : "s"}`} · New Raptor at midnight, Toronto time.</p>
+          <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>{st.signedIn && board?.me ? `Streak: ${board.me.streak ?? 0} day${board.me.streak === 1 ? "" : "s"} · best ${board.me.best_streak ?? 0}` : `Your streak: ${streak} day${streak === 1 ? "" : "s"}`}. Come back at midnight to keep it going.</p>
         </section>
       ) : null}
 
@@ -200,7 +201,7 @@ export default function Raptordle({ authOn }: { authOn: boolean }) {
               </li>
             ))}
           </ol>
-        ) : <p className="soft" style={{ margin: 0 }}>{tab === "week" ? "The board goes up once five players are on it. Solve today's and sign in to be one of them." : "The season board goes up once five players are on it."}</p>}
+        ) : <p className="soft" style={{ margin: 0 }}>{tab === "week" ? "Be one of the first five names on this week's board: solve today's and save your streak." : "The first five players start the season board. Get on it early."}</p>}
         {board?.me && (board.me.week_rank || board.me.season_rank) ? <p className="soft" style={{ margin: "12px 0 0", fontSize: 14 }}>You: #{board.me.week_rank ?? "–"} this week ({board.me.week_points ?? 0} pts) · #{board.me.season_rank ?? "–"} this season ({board.me.season_points ?? 0} pts)</p> : null}
       </section>
     </div>
@@ -221,11 +222,11 @@ function SignIn({ solved, n, authOn }: { solved: boolean; n: number; authOn: boo
   return (
     <section className="glass" style={{ padding: "22px clamp(16px,3vw,28px)", display: "grid", gap: 12, borderColor: "rgba(217,184,120,.4)" }}>
       <h2 style={{ margin: 0, fontSize: 22 }}>{solved ? `You got it in ${n}. Save your streak.` : "Save your streak."}</h2>
-      <p className="soft" style={{ margin: 0, fontSize: 14.5 }}>Right now your streak lives in this browser only. Sign in with your email and it follows you to any device, along with your points and a spot on the leaderboard. No password. Today&apos;s board comes with you.</p>
+      <p className="soft" style={{ margin: 0, fontSize: 14.5 }}>Don&apos;t lose it. Add your email and your streak follows you to any phone or laptop, with your points and a spot on the leaderboard. No password.</p>
       {mode === "pick" ? (
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           {authOn ? <a className="btn btn-g sm" href="/api/auth/x/login?next=/raptordle" onClick={() => track("raptordle_signin_x")}>Sign in with X</a> : null}
-          <button className={authOn ? "btn btn-o sm" : "btn btn-g sm"} onClick={() => setMode("email")}>{authOn ? "Use email instead" : "Save it with my email"}</button>
+          <button className={authOn ? "btn btn-o sm" : "btn btn-g sm"} onClick={() => setMode("email")}>{authOn ? "Use email instead" : "Save my streak"}</button>
         </div>
       ) : mode === "email" ? (
         <form onSubmit={send} style={{ display: "grid", gap: 10, maxWidth: 420 }}>
@@ -238,7 +239,7 @@ function SignIn({ solved, n, authOn }: { solved: boolean; n: number; authOn: boo
             Also email me the grades link after every game, and the week every Monday. Unsubscribe anytime.
           </label>
           <input name="website" tabIndex={-1} autoComplete="off" style={{ display: "none" }} aria-hidden />
-          <button className="btn btn-g sm" disabled={busy} type="submit">{busy ? "Sending…" : "Email me a sign-in link"}</button>
+          <button className="btn btn-g sm" disabled={busy} type="submit">{busy ? "Sending…" : "Send my link"}</button>
           {err ? <p role="alert" style={{ margin: 0, color: "#E39A9A", fontSize: 14 }}>{err}</p> : null}
         </form>
       ) : <p style={{ margin: 0 }}>Check your inbox for the link (and spam, just in case). It works for 30 minutes.</p>}

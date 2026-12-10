@@ -116,14 +116,14 @@ function Result({ slate }: { slate: PickSlate }) {
   }, [slate.game_date, you, counted.length]);
   const where = `${slate.is_home ? "vs" : "at"} ${slate.opponent}`;
   if (!played.length) {
-    return <p className="soft" style={{ margin: 0 }}>The Lab went <b className="gold">{g.hits}/{g.total}</b> on its calls {where}. Make yours for the next game and see if you can beat it.</p>;
+    return <p className="soft" style={{ margin: 0 }}>The Lab went <b className="gold">{g.hits}/{g.total}</b> {where} and you weren&apos;t in. Next game, see if you can beat it.</p>;
   }
   return (
     <div style={{ display: "grid", gap: 10 }}>
       <div style={{ display: "flex", gap: 22, alignItems: "baseline", flexWrap: "wrap" }}>
         <span><span className="mono" style={{ fontSize: 40, color: "var(--gold)", lineHeight: 1 }}>{you}/{counted.length}</span> <span className="k muted" style={{ fontSize: 11 }}>You</span></span>
         <span><span className="mono" style={{ fontSize: 40, lineHeight: 1 }}>{g.hits}/{g.total}</span> <span className="k muted" style={{ fontSize: 11 }}>The Lab</span></span>
-        <span className="soft" style={{ fontWeight: 700 }}>{you > g.hits ? "You beat the Lab." : you === g.hits ? "Dead even with the Lab." : "The Lab got you this time."}</span>
+        <span className="soft" style={{ fontWeight: 700 }}>{you > g.hits ? "You beat the Lab." : you === g.hits ? "Dead even with the Lab. Next game breaks the tie." : "The Lab got you this time. Get it back next game."}</span>
       </div>
       <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
         {rows.map(({ p, r, pick, hit }) => (
@@ -134,7 +134,7 @@ function Result({ slate }: { slate: PickSlate }) {
           </li>
         ))}
       </ul>
-      {tally && tally.games > 1 ? <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>On this device this season: you {tally.you}/{tally.n}, the Lab {tally.lab}/{tally.n}, over {tally.games} games.</p> : null}
+      {tally && tally.games > 1 ? <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>This season: you {tally.you}/{tally.n}, the Lab {tally.lab}/{tally.n}.</p> : null}
     </div>
   );
 }
@@ -169,12 +169,12 @@ export default function QuickPicks({ next, last, gradeHref, where = "home", seed
         <div className="glass" style={{ padding: "20px 22px", borderRadius: 22, display: "grid", gap: 12 }}>
           <span className="k gold" style={{ fontSize: 11 }}>Last game · {last.is_home ? "vs" : "at"} {last.opponent} · did you beat the Lab?</span>
           <Result slate={last} />
-          {gradeHref ? <Link className="ul gold" href={gradeHref} style={{ fontWeight: 600, alignSelf: "start" }}>Now grade the players →</Link> : null}
+          {gradeHref ? <Link className="ul gold" href={gradeHref} style={{ fontWeight: 600, alignSelf: "start" }}>Now grade every Raptor →</Link> : null}
         </div>
       ) : null}
       {next && !locked ? (
         <div className="glass" style={{ padding: "20px 22px", borderRadius: 22, display: "grid", gap: 16 }}>
-          <span className="k gold" style={{ fontSize: 11 }}>{next.is_home ? "vs" : "at"} {next.opponent} · your three calls · lock at tip, {tipLabel(next.tip)} ET</span>
+          <span className="k gold" style={{ fontSize: 11 }}>{next.is_home ? "vs" : "at"} {next.opponent} · your three calls · locks at {tipLabel(next.tip)} ET</span>
           {next.picks.map((p) => (
             <div key={p.id} style={{ display: "grid", gap: 8 }}>
               <span style={{ fontWeight: 700, fontSize: 17 }}>{p.prompt}</span>
@@ -183,8 +183,8 @@ export default function QuickPicks({ next, last, gradeHref, where = "home", seed
             </div>
           ))}
           <p className="soft" aria-live="polite" style={{ margin: 0, fontSize: 14.5 }}>
-            {done ? "Locked in on this phone. Come back after the final and this spot shows your score next to the Lab's." : "No sign-in. Your picks stay on this device."}
-            {showBoardLink ? <> {" "}<Link className="ul" href="/play">Want your name on the season board?</Link></> : null}
+            {done ? "You're in. Come back after the final to see if you beat the Lab." : "Make all three calls to lock in your score."}
+            {showBoardLink ? <> {" "}<Link className="ul" href="/play">Put your name on the season board →</Link></> : null}
           </p>
         </div>
       ) : null}
@@ -201,6 +201,6 @@ export function MyPickRecord() {
       if (all.length) setT({ you: all.reduce((a, b) => a + b.you, 0), n: all.reduce((a, b) => a + b.n, 0), games: all.length });
     } catch { /* storage unavailable */ }
   }, []);
-  if (!t) return <><span className="mono play-big gold">0–0</span><span className="muted" style={{ fontSize: 13 }}>Make your first three calls</span></>;
-  return <><span className="mono play-big gold">{t.you}–{t.n - t.you}</span><span className="muted" style={{ fontSize: 13 }}>on this device, {t.games} game{t.games === 1 ? "" : "s"}</span></>;
+  if (!t) return <><span className="mono play-big gold">0–0</span><span className="muted" style={{ fontSize: 13 }}>No picks yet. Make your first three.</span></>;
+  return <><span className="mono play-big gold">{t.you}–{t.n - t.you}</span><span className="muted" style={{ fontSize: 13 }}>over {t.games} game{t.games === 1 ? "" : "s"}</span></>;
 }

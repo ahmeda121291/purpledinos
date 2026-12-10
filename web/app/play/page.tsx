@@ -14,7 +14,7 @@ import { sharePreview } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Lab vs You · Raptors picks · Purple Dinos",
-  description: "Three calls every Raptors game. Make yours, see if you beat the Lab. Free, no sign-in needed.",
+  description: "Three calls every Raptors game. Make yours, see if you beat the Lab. See if you can beat the Lab.",
   alternates: { canonical: "/play" }, ...sharePreview("Lab vs You: beat the Lab’s Raptors calls", "Three calls every Raptors game. Make yours, see if you beat the Lab.", "/opengraph-image"),
 };
 
@@ -74,8 +74,8 @@ export default async function PlayPage() {
 
             <ol className="play-how">
               <li><b>The Lab calls it.</b> <span className="soft">Three calls in every game preview, each with the numbers behind it.</span></li>
-              <li><b>You pick a side.</b> <span className="soft">Agree or go against it. No sign-in, and picks lock at tip-off.</span></li>
-              <li><b>We grade it after the final.</b> <span className="soft">Your score shows next to the Lab&apos;s, here and on the home page.</span></li>
+              <li><b>You pick a side.</b> <span className="soft">Agree or go against it, any time before tip-off.</span></li>
+              <li><b>We grade it after the final.</b> <span className="soft">Beat the Lab&apos;s record and you top the board.</span></li>
             </ol>
             {member ? <form action="/api/auth/logout" method="post" className="chip" style={{ margin: "18px 0 0" }}>Signed in as {member.kind === "email" ? member.display_name : `@${member.handle}`} · <button type="submit" style={{ background: "none", border: 0, color: "var(--gold)", cursor: "pointer", font: "inherit", padding: 0 }}>sign out</button></form> : null}
           </section>
@@ -98,7 +98,7 @@ export default async function PlayPage() {
                       Raptors {nextGame.isHome ? "vs" : "at"} {nextGame.opponent} · {new Date(nextGame.tipISO).toLocaleString("en-CA", { timeZone: "America/Toronto", weekday: "long", hour: "numeric", minute: "2-digit" })} ET
                     </span>
                   ) : null}
-                  <p className="soft" style={{ margin: 0 }}>The Lab&apos;s three calls go up with the game preview, usually the morning of the game. Come back then and pick your side.</p>
+                  <p className="soft" style={{ margin: 0 }}>The Lab&apos;s three calls go up the day before the game. Until then:</p>
                   <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 4 }}>
                     <Link className="btn btn-g sm" href="/raptordle">Play today&apos;s Raptordle</Link>
                     <Link className="btn btn-o sm" href="/grades">Grade the last game</Link>
@@ -155,8 +155,8 @@ export default async function PlayPage() {
             </ol>
           ) : (
             <div className="glass" style={{ padding: "20px 22px", borderRadius: 20, maxWidth: 640, display: "grid", gap: 10 }}>
-              <p className="soft" style={{ margin: 0 }}>The board is open. It ranks everyone with three or more graded picks, and it shows once five people are on it. {lab?.total ? `To top it, beat the Lab's ${lab.hits}–${lab.total - lab.hits}.` : ""}</p>
-              {!member && authConfigured() ? <p className="soft" style={{ margin: 0 }}>Picks already count on this device. To put your name on the board, <a className="ul gold" href="/api/auth/x/login?next=/play">sign in with X</a>. We only read your handle and avatar.</p> : null}
+              <p className="soft" style={{ margin: 0 }}>The season board starts with the first five fans to make three picks. {lab?.total ? `The number to beat: the Lab's ${lab.hits}–${lab.total - lab.hits}.` : ""}</p>
+              {!member && authConfigured() ? <p className="soft" style={{ margin: 0 }}>Want your name on it? <a className="ul gold" href="/api/auth/x/login?next=/play">Sign in with X</a>. We only use your handle and picture.</p> : null}
             </div>
           )}
         </section>

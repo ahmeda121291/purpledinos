@@ -19,7 +19,7 @@ export default async function Preview() {
       {data ? <PreviewView pv={data} /> : (
         <main className="wrap" style={{ padding: "120px 0" }}>
           <div className="k gold" style={{ marginBottom: 12 }}>Game preview</div>
-          <h1 className="h2">The next preview drops the day before tip-off.</h1>
+          <h1 className="h2">The next preview and the Lab&apos;s three calls go up the day before the game.</h1>
         </main>
       )}
       <Footer />

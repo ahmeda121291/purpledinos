@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Header, Footer, X_URL } from "@/components/Chrome";
+import { Header, Footer } from "@/components/Chrome";
 import { GradeBadge } from "@/components/GradeBoard";
 import Tip from "@/components/Tip";
 import Jersey from "@/components/Jersey";
@@ -198,10 +198,10 @@ export default async function PlayerPage({ params }: { params: Promise<{ slug: s
 
         <section className="wrap sec">
           <div className="glass" style={{ padding: "28px 30px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-            <p style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Every Raptor since 1995 has a page like this.</p>
+            <p style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Think you know every Raptor since 1995? Test it in today&apos;s Raptordle.</p>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+              <Link className="btn btn-g" href="/raptordle">Play Raptordle</Link>
               <Link className="btn btn-o" href="/players">Browse all players</Link>
-              <a className="btn btn-o" href={X_URL}>Follow @PurpleDinosTO</a>
             </div>
           </div>
         </section>

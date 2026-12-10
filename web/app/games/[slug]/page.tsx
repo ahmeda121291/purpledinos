@@ -95,7 +95,7 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
     },
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: qa.map((x) => ({ "@type": "Question", name: x.q, acceptedAnswer: { "@type": "Answer", text: x.a } })) },
   ];
-  const shareText = `Raptors ${game.team_pts}, ${oppName} ${game.opp_pts}: box score with every Raptor graded 🦖`;
+  const shareText = `Raptors ${game.team_pts}, ${oppName} ${game.opp_pts}. The Lab graded every Raptor. Agree? 🦖`;
   const T = (k: string) => Number(tor?.[k] ?? 0), O = (k: string) => Number(opp?.[k] ?? 0);
   const pct = (m: number, a: number) => (a ? `${((100 * m) / a).toFixed(1)}%` : "–");
 
@@ -288,7 +288,7 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
           <h2 id="gr-h" className="h2" style={{ fontSize: "clamp(30px,4vw,48px)" }}>Fans vs <span className="se" style={{ fontSize: "1.08em" }}>the numbers</span></h2>
           {open && grades ? (
             <>
-              <p className="soft" style={{ margin: "12px 0 20px", maxWidth: "44em" }}>Grade every Raptor, then share your report card. You can change a grade until the next game tips off.</p>
+              <p className="soft" style={{ margin: "12px 0 20px", maxWidth: "44em" }}>Grade every Raptor, then post your report card next to the Lab&apos;s. Agree with the numbers or call them out.</p>
               <GradeBoard gameId={game.game_id} rows={grades.rows} open emailSource="game_page" jerseys={jerseys} title={`the Raptors ${vs}`} />
             </>
           ) : (
@@ -304,7 +304,7 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
                     </li>
                   ))}
                 </ul>
-              ) : !fanFav ? <p className="soft">Not enough fans graded this one for a consensus. The Lab grades are in the box score above.</p> : null}
+              ) : !fanFav ? <p className="soft">Fewer than five fans graded this one, so there&apos;s no fan grade. Grade the next game and help get one.</p> : null}
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 18 }}>
                 {latest ? <Link className="btn btn-g sm" href={gameHref(latest.game)}>Grade the latest game →</Link> : null}
               </div>

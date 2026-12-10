@@ -33,11 +33,11 @@ export async function getNavStatus() {
     const when = g.state === "STATUS_HALFTIME" ? "Half" : g.state === "STATUS_END_PERIOD" ? `End Q${g.period}` : g.period > 4 ? "OT" : `Q${g.period}`;
     chip = { kind: "live", label: `LIVE · ${when} ${tor}–${opp}`, href: "/" };
   } else if (next && etDay(next.tipISO) === etDay(now) && Date.parse(next.tipISO) > now) {
-    chip = { kind: "tip", label: "Tip-off in", href: `/preview/${etDay(next.tipISO)}`, tipISO: next.tipISO };
+    chip = { kind: "tip", label: "Picks lock in", href: `/preview/${etDay(next.tipISO)}`, tipISO: next.tipISO };
   } else if (last && now - Date.parse(`${last.game_date}T22:00:00-05:00`) < 36 * 3600000) {
-    chip = { kind: "grades", label: `${last.wl} ${last.team_pts}–${last.opp_pts} · grade them`, href: `${gameHref(last as any)}#grade` };
+    chip = { kind: "grades", label: `${last.wl} ${last.team_pts}–${last.opp_pts} · grade the players`, href: `${gameHref(last as any)}#grade` };
   } else if (rd) {
-    chip = { kind: "raptordle", label: rd.played >= SHOW_COUNTS_FROM ? `Raptordle #${rd.no} · ${Math.round((100 * rd.solved) / rd.played)}% solved` : `Raptordle #${rd.no} is live`, href: "/raptordle" };
+    chip = { kind: "raptordle", label: rd.played >= SHOW_COUNTS_FROM ? `Raptordle #${rd.no} · ${Math.round((100 * rd.solved) / rd.played)}% solved` : `Play Raptordle #${rd.no}`, href: "/raptordle" };
   }
 
   return {
