@@ -88,13 +88,15 @@ export default function PreviewView({ pv }: { pv: any }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <div aria-hidden="true" className="drift" style={{ position: "absolute", left: -240, top: -200, width: 680, height: 680, borderRadius: "50%", background: "radial-gradient(circle, rgba(107,63,212,.34), rgba(107,63,212,0) 65%)", pointerEvents: "none" }} />
       <div style={{ position: "relative" }}>
-        <div className="k gold rise" style={{ marginBottom: 14 }}>Game preview · {when(g.tip)} ET{g.venue ? ` · ${g.venue}` : ""}{g.tv ? ` · ${g.tv}` : ""}</div>
+        <div className="rise" style={{ display: "flex", alignItems: "center", gap: "8px 14px", flexWrap: "wrap", marginBottom: 14 }}>
+          <span className="k gold">Game preview · {when(g.tip)} ET{g.venue ? ` · ${g.venue}` : ""}{g.tv ? ` · ${g.tv}` : ""}</span>
+          {upcoming ? <span className="k" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "6px 12px", borderRadius: 999, border: "1px solid rgba(217,184,120,.4)", background: "rgba(217,184,120,.07)", fontSize: 11 }}>Tip-off in <span style={{ fontSize: 14, letterSpacing: 0 }}><Countdown tipISO={g.tip} compact /></span></span> : null}
+        </div>
         <h1 className="rise" style={{ margin: 0, fontWeight: 800, fontSize: "clamp(48px,7.4vw,108px)", lineHeight: 0.9, letterSpacing: "-.05em" }}>
           Raptors <span className="se" style={{ fontSize: "1.02em" }}>{g.home ? "vs" : "at"} {opp}</span>
         </h1>
         <p className="rise" style={{ margin: "26px 0 0", maxWidth: "26em", fontSize: "clamp(22px,2.4vw,30px)", fontWeight: 700, letterSpacing: "-.02em", lineHeight: 1.2 }}>{c.headline}</p>
         {c.dek ? <p className="soft rise" style={{ margin: "12px 0 0", maxWidth: "38em", fontSize: 18 }}>{c.dek}</p> : null}
-        {upcoming ? <div style={{ marginTop: 26 }}><Countdown tipISO={g.tip} /></div> : null}
       </div>
 
       {kit.length ? (

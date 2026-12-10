@@ -34,9 +34,10 @@ const Arrow = ({ d, unit = "" }: { d: number; unit?: string }) => (
   <span className="mono" style={{ color: d > 0 ? "var(--gold)" : d < 0 ? "#B9A4F0" : "var(--muted)", whiteSpace: "nowrap" }}>{d > 0 ? "▲" : d < 0 ? "▼" : "·"} {Math.abs(d).toFixed(1)}{unit}</span>
 );
 
-function PlayerForm({ f }: { f: FormRow }) {
+function PlayerForm({ f, tag }: { f: FormRow; tag?: "up" | "down" }) {
   return (
-    <li className="lab-player">
+    <li className={`lab-player${tag ? " glass lab-formcard" : ""}`}>
+      {tag ? <span className="k" style={{ fontSize: 10.5, color: tag === "up" ? "var(--gold)" : "#B9A4F0" }}>{tag === "up" ? "▲ Heating up" : "▼ Cooling off"}</span> : null}
       <div className="lab-player-top">
         <b>{f.name}</b>
         <Arrow d={f.delta} />
@@ -113,16 +114,13 @@ export default function LabDesk({ d }: { d: any }) {
       {form.length ? (
         <section id="form" className="wrap lab-sec" aria-labelledby="form-h">
           <Head id="form-h" k="Last 5 games against the season" a="Who's hot," b="who's cold" note="Form moves before the season averages do. Minutes are the tell: a rising role usually shows up there first." />
-          <div className="lab-two">
-            <div className="glass lab-card">
-              <div className="k gold" style={{ marginBottom: 6 }}>▲ Heating up</div>
-              {hot.length ? <ul className="lab-plist">{hot.map((f: FormRow) => <PlayerForm key={f.id} f={f} />)}</ul> : <p className="soft">Nobody is playing well above his season level right now.</p>}
-            </div>
-            <div className="glass lab-card">
-              <div className="k" style={{ color: "#B9A4F0", marginBottom: 6 }}>▼ Cooling off</div>
-              {cold.length ? <ul className="lab-plist">{cold.map((f: FormRow) => <PlayerForm key={f.id} f={f} />)}</ul> : <p className="soft">Nobody is playing well below his season level right now.</p>}
-            </div>
-          </div>
+          {/* One list, sized to what's there: hot players then cold ones, no equal-height empty boxes. */}
+          {hot.length || cold.length ? (
+            <ul className="lab-plist lab-formgrid" style={{ ["--cols" as any]: (hot.length + cold.length) === 4 ? 2 : Math.min(3, hot.length + cold.length) }}>
+              {hot.map((f: FormRow) => <PlayerForm key={f.id} f={f} tag="up" />)}
+              {cold.map((f: FormRow) => <PlayerForm key={f.id} f={f} tag="down" />)}
+            </ul>
+          ) : <p className="soft">Nobody is playing far off his season level right now.</p>}
           <div className="glass lab-card" style={{ marginTop: 14 }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 8 }}>
               <div className="k muted">The whole rotation · last 5 / season</div>
@@ -153,17 +151,14 @@ export default function LabDesk({ d }: { d: any }) {
       {lineups.trios.length || lineups.duos.length ? (
         <section id="lineups" className="wrap lab-sec" aria-labelledby="lineups-h">
           <Head id="lineups-h" k="Points per 100 possessions, this season" a="Lineups that" b="work" note={<>Net rating<Tip term="net" /> when these players share the floor. Updated minutes after every final, from the play-by-play.</>} />
-          <div className="lab-two">
-            <div className="glass lab-card">
-              <div className="k gold" style={{ marginBottom: 10 }}>Working</div>
-              <UnitList title="Best duos · 100+ minutes" units={lineups.duos} tone="good" />
-              <UnitList title="Best trios · 60+ minutes" units={lineups.trios} tone="good" />
-            </div>
-            <div className="glass lab-card">
-              <div className="k" style={{ color: "#B9A4F0", marginBottom: 10 }}>Not working</div>
-              <UnitList title="Worst duos · 100+ minutes" units={lineups.worstDuos} tone="bad" />
-              <UnitList title="Worst trios · 60+ minutes" units={lineups.worstTrios} tone="bad" />
-            </div>
+          {/* Best and worst side by side, row by row (duos with duos, trios with trios) so the columns line up. */}
+          <div className="glass lab-card lab-units-grid">
+            <div className="k gold">▲ Working</div>
+            <div className="k" style={{ color: "#B9A4F0" }}>▼ Not working</div>
+            <div><UnitList title="Best duos · 100+ minutes" units={lineups.duos} tone="good" /></div>
+            <div><UnitList title="Worst duos · 100+ minutes" units={lineups.worstDuos} tone="bad" /></div>
+            <div><UnitList title="Best trios · 60+ minutes" units={lineups.trios} tone="good" /></div>
+            <div><UnitList title="Worst trios · 60+ minutes" units={lineups.worstTrios} tone="bad" /></div>
           </div>
           {lineups.fives.length ? (
             <div className="glass lab-card" style={{ marginTop: 14 }}>

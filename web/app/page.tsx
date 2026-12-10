@@ -17,8 +17,9 @@ import { playerHref } from "@/lib/slug";
 import { getLatestGrades } from "@/lib/cards";
 import { GradeBadge } from "@/components/GradeBoard";
 import { getTeamPulse } from "@/lib/teamPulse";
-import QuickPicks from "@/components/QuickPicks";
-import { getPickSlates } from "@/lib/picks";
+import QuickPicks, { MyPickRecord } from "@/components/QuickPicks";
+import GameStrip from "@/components/GameStrip";
+import { getPickSlates, toSlate, type PickSlate } from "@/lib/picks";
 import { todayStats } from "@/lib/raptordle";
 import { vibeDelta } from "@/lib/vibeDelta";
 import Tip from "@/components/Tip";
@@ -49,10 +50,12 @@ export default async function Home() {
     getSocial().catch(() => ({ pods: [], posts: [] })), getPickSlates(db).catch(() => ({ next: null, last: null })),
   ]);
   const nextDate = next ? etDay(next.tipISO) : null;
-  const [{ data: preview }, { data: vibes }] = await Promise.all([
+  const [{ data: preview }, { data: vibes }, { data: labRec }] = await Promise.all([
     nextDate ? db.from("v_previews").select("game_date, content").eq("game_date", nextDate).maybeSingle() : Promise.resolve({ data: null }),
     db.from("v_vibes").select("*").order("check_date", { ascending: false }).limit(2),
+    db.from("v_lab_record").select("*").maybeSingle(),
   ]);
+  const lab = labRec as any;
   const v = (vibes as any[])?.[0], vPrev = (vibes as any[])?.[1];
   const vd = vibeDelta(v, vPrev);
 
@@ -102,6 +105,8 @@ export default async function Home() {
   const skip = lead === "grade" ? "grades" : lead === "play" ? "raptordle" : null;
   const screens = plan.order.filter((k) => k !== skip).map((k) => S[k]).filter(Boolean) as Screen[];
   const topGrades = grades ? [...grades.rows].filter((r: any) => r.lab !== "INC").sort((x: any, y: any) => Number(y.lab_score) - Number(x.lab_score)).slice(0, 4) : [];
+  // The most recent graded slate (any age) for the "did the Lab get it" receipt beside the pick lead.
+  const lastSlate: PickSlate | null = lead === "pick" ? await Promise.resolve(db.from("v_previews").select("game_date, opponent, is_home, tip, picks, graded").not("graded", "is", null).order("game_date", { ascending: false }).limit(1)).then(({ data }: any) => toSlate((data ?? [])[0])).catch(() => null) : null;
   const pickWhen = slates.next ? `${slates.next.is_home ? "vs" : "at"} ${slates.next.opponent} · ${timeLabel(slates.next.tip)} ET` : "";
 
   // LED ticker
@@ -178,7 +183,29 @@ export default async function Home() {
           <div className="k gold lead-k">Game day · {pickWhen}</div>
           <h1 id="lead-h" className="lead-h">Make your three calls. <span className="se">Beat the Lab.</span></h1>
           <p className="soft lead-p">Ten seconds, no sign-in. Picks lock at tip-off, and after the final this spot shows your score next to the Lab&apos;s.</p>
-          <div style={{ maxWidth: 760 }}><QuickPicks next={slates.next} last={null} where="home_lead" /></div>
+          <div className="lead-pick">
+            <div style={{ minWidth: 0 }}><QuickPicks next={slates.next} last={null} where="home_lead" /></div>
+            <aside className="lead-side" aria-label="Lab vs You so far">
+              <div className="play-score">
+                <div>
+                  <span className="k" style={{ fontSize: 10.5, color: "#B9A4F0" }}>The Lab this season</span>
+                  <span className="mono play-big">{lab?.total ? `${lab.hits}–${lab.total - lab.hits}` : "0–0"}</span>
+                  <span className="muted" style={{ fontSize: 13 }}>{lab?.total ? `${Math.round((100 * lab.hits) / lab.total)}% of its calls right` : "First calls grade after the final"}</span>
+                </div>
+                <div><span className="k gold" style={{ fontSize: 10.5 }}>You</span><MyPickRecord /></div>
+              </div>
+              {lastSlate ? (
+                <div className="glass" style={{ padding: "14px 18px", borderRadius: 20, display: "grid", gap: 6 }}>
+                  <span className="k muted" style={{ fontSize: 10.5 }}>Last game · {lastSlate.is_home ? "vs" : "at"} {lastSlate.opponent}</span>
+                  <span style={{ fontWeight: 700 }}>The Lab went {lastSlate.graded!.hits} for {lastSlate.graded!.total}.</span>
+                  {lastSlate.picks.map((p) => { const r = lastSlate.graded!.results.find((x) => x.id === p.id); return (
+                    <span key={p.id} className="soft" style={{ fontSize: 13.5 }}>{r?.hit == null ? "·" : r.hit ? "✓" : "✗"} {p.label}{p.line != null ? ` ${p.line}` : ""}: {p.lab}{r?.actual != null ? <span className="muted"> (actual {r.actual})</span> : null}</span>
+                  ); })}
+                </div>
+              ) : null}
+              <Link className="ul" href="/play" style={{ fontWeight: 600, fontSize: 14.5 }}>Every call the Lab has made →</Link>
+            </aside>
+          </div>
         </section>
       ) : lead === "grade" && grades ? (
         <section className="wrap lead" aria-labelledby="lead-h">
@@ -214,7 +241,14 @@ export default async function Home() {
         </section>
       ) : null}
 
-      <Jumbotron screens={screens} ticker={ticker} mood={{ score: v ? Number(v.score) : null, surge: Math.abs(vd?.delta ?? 0) >= 10 }} moment={moment} record={season ? `${season.season_id} · ${season.wins}–${season.losses}` : null} second={!!lead && lead !== "live"} />
+      {lead && lead !== "live" ? (
+        <GameStrip
+          next={next ? { label: `${next.isHome ? "vs" : "at"} ${next.opponent}`, when: `${nextDate === etDay(now) ? "Tonight" : dayLabel(next.tipISO)} · ${timeLabel(next.tipISO)} ET`, tv: next.tv, tipISO: next.tipISO, href: preview ? `/preview/${(preview as any).game_date}` : "/schedule" } : null}
+          last={last && lastHref ? { wl: last.game.wl, score: `${last.game.team_pts}–${last.game.opp_pts}`, vs: `${last.game.is_home ? "vs" : "at"} ${last.game.opponent_abbr}`, href: lastHref } : null}
+          record={pulse?.tor ? `${pulse.tor.wins}–${pulse.tor.losses}` : season ? `${season.wins}–${season.losses}` : null}
+          l10={pulse?.tor ? `${pulse.tor.l10.w}–${pulse.tor.l10.l}` : null}
+        />
+      ) : <Jumbotron screens={screens} ticker={ticker} mood={{ score: v ? Number(v.score) : null, surge: Math.abs(vd?.delta ?? 0) >= 10 }} moment={moment} record={season ? `${season.season_id} · ${season.wins}–${season.losses}` : null} second={!!lead && lead !== "live"} />}
 
       {lead !== "pick" && (slates.next || (lead !== "grade" && slates.last?.graded)) ? (
         <section id="picks" className="wrap" aria-labelledby="picks-h" style={{ paddingTop: 28, scrollMarginTop: 90 }}>
@@ -226,30 +260,6 @@ export default async function Home() {
 
       <ScheduleStrip games={schedule} />
 
-      {/* Your daily three: the habit loop */}
-      <section className="wrap" aria-label="Today" style={{ paddingTop: 28, paddingBottom: 8 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px,100%), 1fr))", gap: 14 }}>
-          {rd && lead !== "play" ? (
-            <Link href="/raptordle" className="glass lift" style={{ display: "flex", alignItems: "center", gap: 16, padding: "18px 22px", color: "var(--ink)", textDecoration: "none", borderRadius: 22 }}>
-              <span className="mono" style={{ fontSize: 30, color: "#3E9B5C" }}>#{rd.no}</span>
-              <span><span className="k gold" style={{ fontSize: 10.5 }}>Today&apos;s Raptordle</span><span style={{ display: "block", fontWeight: 700 }}>{rd.played >= SHOW_COUNTS_FROM ? `${rd.played} played · ${Math.round((100 * rd.solved) / rd.played)}% got him` : "Guess the mystery Raptor"}</span></span>
-            </Link>
-          ) : null}
-          {v ? (
-            <Link href="/feed" className="glass lift" style={{ display: "flex", alignItems: "center", gap: 16, padding: "18px 22px", color: "var(--ink)", textDecoration: "none", borderRadius: 22 }}>
-              <span className="mono" style={{ fontSize: 30, color: "var(--gold)" }}>{v.score}</span>
-              <span><span className="k gold" style={{ fontSize: 10.5 }}>The vibe today</span><span style={{ display: "block", fontWeight: 700 }}>{v.label} {v.emoji}</span></span>
-            </Link>
-          ) : null}
-          {next ? (
-            <Link href={preview ? `/preview/${(preview as any).game_date}` : "/schedule"} className="glass lift" style={{ display: "flex", alignItems: "center", gap: 16, padding: "18px 22px", color: "var(--ink)", textDecoration: "none", borderRadius: 22 }}>
-              <span className="se" style={{ fontSize: 30, color: "var(--gold)" }}>{next.isHome ? "vs" : "@"}</span>
-              <span><span className="k gold" style={{ fontSize: 10.5 }}>Next game</span><span style={{ display: "block", fontWeight: 700 }}>{next.opponent} · {nextDate === etDay(now) ? "tonight" : dayLabel(next.tipISO)} {timeLabel(next.tipISO)}</span></span>
-            </Link>
-          ) : null}
-        </div>
-      </section>
-
       {social.pods.length || social.posts.length ? (
         <section className="wrap sec" aria-labelledby="talk-h">
           <div className="sechead" style={{ marginBottom: 18 }}>
@@ -259,25 +269,27 @@ export default async function Home() {
               <Link href="/feed" style={{ display: "inline-flex", alignItems: "center", minHeight: 44, fontWeight: 600 }}>The full feed →</Link>
             </div>
           </div>
-          <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(min(320px,100%), 1fr))", alignItems: "start" }}>
-            {social.pods.length ? (
-              <div style={{ display: "grid", gap: 12 }}>
-                <span className="k muted" style={{ fontSize: 11 }}>Latest podcasts</span>
-                {social.pods.map((e: any) => (
-                  <a key={`${e.podcast_id}-${e.guid}`} href={e.link ?? "/pods"} target="_blank" rel="noopener" className="glass lift" style={{ display: "flex", gap: 14, padding: 14, borderRadius: 20, color: "var(--ink)", textDecoration: "none" }}>
-                    {e.image ? <img src={e.image} alt="" width={64} height={64} loading="lazy" style={{ width: 64, height: 64, borderRadius: 12, objectFit: "cover", flex: "none" }} /> : null}
-                    <span style={{ minWidth: 0 }}>
-                      <span className="k gold" style={{ display: "block", fontSize: 10.5 }}>{e.show}{e.published_at ? ` · ${ago(e.published_at)}` : ""}</span>
-                      <span style={{ display: "block", fontWeight: 700, fontSize: 15.5, lineHeight: 1.3, marginTop: 4 }}>{e.title}</span>
-                    </span>
-                  </a>
-                ))}
+          <div style={{ display: "grid", gap: 18 }}>
+            {social.posts.length ? (
+              <div style={{ display: "grid", gap: 10 }}>
+                <span className="k muted" style={{ fontSize: 11 }}>Recent posts from Raptors Twitter</span>
+                <div className="talk-grid">{social.posts.map((p) => <PostCard key={p.id} p={p} compact />)}</div>
               </div>
             ) : null}
-            {social.posts.length ? (
-              <div style={{ display: "grid", gap: 12 }}>
-                <span className="k muted" style={{ fontSize: 11 }}>Recent posts from Raptors Twitter</span>
-                {social.posts.map((p) => <PostCard key={p.id} p={p} compact />)}
+            {social.pods.length ? (
+              <div style={{ display: "grid", gap: 10 }}>
+                <span className="k muted" style={{ fontSize: 11 }}>Latest podcasts</span>
+                <div className="talk-grid">
+                  {social.pods.map((e: any) => (
+                    <a key={`${e.podcast_id}-${e.guid}`} href={e.link ?? "/pods"} target="_blank" rel="noopener" className="glass lift" style={{ display: "flex", gap: 14, padding: 14, borderRadius: 20, color: "var(--ink)", textDecoration: "none" }}>
+                      {e.image ? <img src={e.image} alt="" width={56} height={56} loading="lazy" style={{ width: 56, height: 56, borderRadius: 12, objectFit: "cover", flex: "none" }} /> : null}
+                      <span style={{ minWidth: 0 }}>
+                        <span className="k gold" style={{ display: "block", fontSize: 10.5 }}>{e.show}{e.published_at ? ` · ${ago(e.published_at)}` : ""}</span>
+                        <span style={{ display: "block", fontWeight: 700, fontSize: 15, lineHeight: 1.3, marginTop: 4 }}>{e.title}</span>
+                      </span>
+                    </a>
+                  ))}
+                </div>
               </div>
             ) : null}
           </div>
@@ -304,14 +316,15 @@ export default async function Home() {
         </p>
       </section>
 
-      {/* Email */}
-      <section className="wrap sec" aria-labelledby="mail-h">
-        <div style={{ position: "relative", overflow: "hidden", display: "grid", gap: 18, padding: "clamp(28px,5vw,64px)", borderRadius: 36, background: "linear-gradient(125deg, #4A2AA8, #24154F 50%, #100D18)", border: "1px solid rgba(217,184,120,.3)" }}>
-          <div aria-hidden="true" className="drift2" style={{ position: "absolute", right: -120, top: -200, width: 520, height: 520, borderRadius: "50%", background: "radial-gradient(circle, rgba(217,184,120,.26), rgba(217,184,120,0) 65%)" }} />
-          <span className="k gold" style={{ position: "relative" }}>Raptordle</span>
-          <h2 id="mail-h" style={{ position: "relative", margin: 0, fontWeight: 800, fontSize: "clamp(34px,5vw,64px)", lineHeight: 0.95, letterSpacing: "-.045em", maxWidth: "14em" }}>A new mystery Raptor every midnight. <span className="se">Eight guesses. Keep the streak going.</span></h2>
-          <div style={{ position: "relative" }}><Link href="/raptordle" className="btn btn-g">Play today&apos;s Raptordle</Link></div>
-          <div style={{ position: "relative", maxWidth: 560 }}><EmailSignup source="home" compact pitch="Or by email: the grades link after every game, and the week every Monday" /></div>
+      {/* Raptordle + email: one slim band */}
+      <section className="wrap" aria-labelledby="mail-h" style={{ paddingTop: 40, paddingBottom: 8 }}>
+        <div className="band">
+          <div style={{ display: "grid", gap: 10 }}>
+            <span className="k gold" style={{ fontSize: 11 }}>Raptordle{rd ? ` #${rd.no}` : ""}</span>
+            <h2 id="mail-h" style={{ margin: 0, fontWeight: 800, fontSize: "clamp(22px,2.4vw,30px)", lineHeight: 1.1, letterSpacing: "-.025em" }}>A new mystery Raptor every midnight. <span className="se">Eight guesses.</span></h2>
+            <div><Link href="/raptordle" className="btn btn-g sm">Play today&apos;s Raptordle</Link></div>
+          </div>
+          <div style={{ minWidth: 0 }}><EmailSignup source="home" compact pitch="Or by email: the grades link after every game, and the week every Monday" /></div>
         </div>
       </section>
 

@@ -35,7 +35,7 @@ export default async function SchedulePage() {
   return (
     <div style={{ overflow: "hidden" }}>
       <Header active="schedule" />
-      <main className="wrap" style={{ paddingTop: 72, maxWidth: 980 }}>
+      <main className="wrap" style={{ paddingTop: 72 }}>
         <div className="k gold" style={{ marginBottom: 14 }}>Times in Eastern</div>
         <h1 style={{ margin: 0, fontWeight: 800, fontSize: "clamp(52px,8vw,112px)", lineHeight: 0.9, letterSpacing: "-.05em" }}>The <span className="se" style={{ fontSize: "1.04em" }}>Schedule</span></h1>
         {done.length ? (
@@ -47,7 +47,7 @@ export default async function SchedulePage() {
         {[...byMonth.entries()].map(([m, list]) => (
           <section key={m} className="sec" style={{ paddingTop: 40 }} aria-label={m}>
             <h2 className="k gold" style={{ margin: "0 0 12px", fontSize: 13 }}>{m}</h2>
-            <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
+            <ol className="sched-grid">
               {list.map((g) => {
                 const isNext = games[nextIdx]?.id === g.id;
                 const id = gid.get(g.dateET);

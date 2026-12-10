@@ -70,7 +70,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ slug: s
               {p.full_name.split(" ").slice(0, -1).join(" ")} <span className="se" style={{ fontSize: "1.04em" }}>{p.full_name.split(" ").slice(-1)}</span>
             </h1>
           </div>
-          <div className="stat-strip" style={{ marginTop: 36 }}>
+          <div className="stat-strip stat-tiles" style={{ marginTop: 36 }}>
             {stats.map(([k, v]) => (
               <div key={k} className="glass lift" style={{ padding: "18px 20px", borderRadius: 20 }}>
                 <div className="k muted" style={{ fontSize: 10 }}>{k}{TIP[k] ? <Tip term={TIP[k]} /> : null}</div>
@@ -160,18 +160,19 @@ export default async function PlayerPage({ params }: { params: Promise<{ slug: s
         {best.length ? (
           <section className="wrap sec">
             <div className="sechead"><h2 className="h2">Best <span className="se" style={{ fontSize: "1.1em" }}>nights</span></h2><span className="k muted">Top 5 by Game Score</span></div>
-            <div className="grid-auto">
+            {/* A tight ranked list: five rows in one card, no half-empty grid. */}
+            <ol className="glass best-list">
               {best.map((g: any, i: number) => (
-                <div key={g.game_id} className="glass lift" style={{ padding: 24, display: "flex", gap: 18, alignItems: "center" }}>
-                  <span className="se" style={{ fontSize: 56, lineHeight: 1, color: i ? "var(--muted)" : "var(--gold)" }}>{i + 1}</span>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 700, fontSize: 18 }}>{g.pts} pts · {g.reb} reb · {g.ast} ast</div>
-                    <div className="muted" style={{ fontSize: 14 }}>{day(g.game_date)} {g.is_home ? "vs" : "at"} {teamName(g.opponent_abbr)} · {g.wl} {g.team_pts}–{g.opp_pts}{g.season_type === "Playoffs" ? " · Playoffs" : ""}</div>
+                <li key={g.game_id}>
+                  <span className="se" style={{ fontSize: 30, lineHeight: 1, color: i ? "var(--muted)" : "var(--gold)", width: 26 }}>{i + 1}</span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 700, fontSize: 17 }}>{g.pts} pts · {g.reb} reb · {g.ast} ast</div>
+                    <div className="muted" style={{ fontSize: 13.5 }}>{day(g.game_date)} {g.is_home ? "vs" : "at"} {teamName(g.opponent_abbr)} · {g.wl} {g.team_pts}–{g.opp_pts}{g.season_type === "Playoffs" ? " · Playoffs" : ""}</div>
                   </div>
-                  <span className="mono gold" style={{ fontSize: 24, fontWeight: 700 }}>{fmt.n1(g.game_score)}</span>
-                </div>
+                  <span className="mono gold" style={{ fontSize: 20, fontWeight: 700 }}>{fmt.n1(g.game_score)}<span className="k muted" style={{ fontSize: 9.5, marginLeft: 6 }}>GmSc</span></span>
+                </li>
               ))}
-            </div>
+            </ol>
           </section>
         ) : null}
 

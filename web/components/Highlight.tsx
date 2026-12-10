@@ -13,7 +13,7 @@ const dur = (ms: number | null) => (ms ? `${Math.floor(ms / 60000)}:${String(Mat
 const short = (v: any) => { const x = Number(v ?? 0); return x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `${Math.round(x / 1e3)}K` : String(x); };
 const last = (n: string) => n.split(" ").slice(1).join(" ") || n;
 
-export function ClipCard({ c, width = 380, rank }: { c: Clip; width?: number; rank?: number }) {
+export function ClipCard({ c, width = 380, rank }: { c: Clip; width?: number | string; rank?: number }) {
   const [play, setPlay] = useState(false);
   // Every card shares one widescreen frame so rails stay even; vertical clips get a
   // blurred backdrop of their own poster behind them.
