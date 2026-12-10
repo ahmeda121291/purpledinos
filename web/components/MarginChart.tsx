@@ -5,10 +5,10 @@ type G = { date: string; opp: string; home: boolean; wl: string; score: string; 
 const WIN = "#C8922E", LOSS = "#7F62D9", INK = "#F3EEE6", GRID = "rgba(243,238,230,.12)", SURF = "#14111C";
 
 // Every game's final margin (bars) with the 5-game rolling average (line), one shared points axis.
-export default function MarginChart({ games }: { games: G[] }) {
+export default function MarginChart({ games, wide = false }: { games: G[]; wide?: boolean }) {
   const [hover, setHover] = useState<number | null>(null);
   if (!games.length) return null;
-  const W = 520, H = 300, padL = 36, padR = 44, padT = 16, padB = 16;
+  const W = wide ? 1040 : 520, H = wide ? 260 : 300, padL = 36, padR = 44, padT = 16, padB = 16;
   const max = Math.max(10, ...games.map((g) => Math.abs(g.margin)));
   const top = Math.ceil(max / 10) * 10;
   const y = (v: number) => padT + ((top - v) / (2 * top)) * (H - padT - padB);

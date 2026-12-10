@@ -2,13 +2,14 @@
 import { ImageResponse } from "next/og";
 import { W, H, fonts, fallbackCard, Frame, K, Serif, GOLD, SOFT, MUTED, MONO, INK, LILAC } from "@/lib/cardkit";
 import { getTeamPulse, ordinal, type Team } from "@/lib/teamPulse";
+import { getLabDesk } from "@/lib/labDesk";
 
 export const runtime = "nodejs";
 export const revalidate = 600;
 
 const WIN = "#C8922E", LOSS = "#7F62D9";
 const sign = (n: number, d = 1) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(d)}`;
-const PULSE_KINDS = ["overview", "trends", "margins", "power", "ranks", "east", "splits", "ahead"] as const;
+const PULSE_KINDS = ["point", "overview", "trends", "margins", "power", "ranks", "east", "splits", "ahead"] as const;
 const LABEL: Record<string, string> = { overview: "Team pulse", trends: "What's up · what's down", margins: "Game by game", power: "Power rankings", ranks: "League ranks", east: "The East race", splits: "Splits", ahead: "The road ahead" };
 
 const Title = ({ a, b }: { a: string; b: string }) => (
@@ -186,9 +187,39 @@ function body(kind: string, p: any) {
   return null;
 }
 
+// One talking point from the Stats Lab, big enough to read on a phone.
+function pointCard(pt: any) {
+  const long = pt.text.length > 190;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", height: "100%" }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 26, marginBottom: 26 }}>
+        <span style={{ fontFamily: MONO, fontSize: pt.big.length > 9 ? 88 : 120, lineHeight: 1, color: GOLD }}>{pt.big}</span>
+        <span style={{ fontSize: 26, color: MUTED, maxWidth: 520 }}>{pt.sub}</span>
+      </div>
+      <span style={{ fontSize: long ? 36 : 42, lineHeight: 1.3, fontWeight: 600, color: INK }}>{pt.text}</span>
+    </div>
+  );
+}
+
 export async function GET(req: Request, { params }: { params: Promise<{ kind: string }> }) {
   const kind = (await params).kind.replace(/\.png$/, "");
   if (!(PULSE_KINDS as readonly string[]).includes(kind)) return new Response("Not found", { status: 404 });
+  if (kind === "point") {
+    const sp = new URL(req.url).searchParams;
+    const i = Math.max(0, Math.min(4, Number(sp.get("i")) || 0));
+    const desk = await getLabDesk().catch((e) => { console.error("pulse-card: getLabDesk failed", e); return null; });
+    const pt = desk?.points[i];
+    if (!pt) return sp.get("dl") ? new Response("Not available", { status: 404 }) : fallbackCard();
+    try {
+      return new ImageResponse(<Frame label={pt.kicker}>{pointCard(pt)}</Frame>, {
+        width: W, height: H, fonts: await fonts(),
+        headers: { "Cache-Control": "public, max-age=300, s-maxage=600, stale-while-revalidate=86400", ...(sp.get("dl") ? { "Content-Disposition": `attachment; filename="raptors-${pt.id}.png"` } : {}) },
+      });
+    } catch (e) {
+      console.error("pulse-card: point render failed", e);
+      return sp.get("dl") ? new Response("Not available", { status: 500 }) : fallbackCard();
+    }
+  }
   // This is the share image for /stats-lab. If the data can't be read right now, send the
   // default card instead of an error: X and Facebook keep a broken image for days.
   const dl = new URL(req.url).searchParams.get("dl");

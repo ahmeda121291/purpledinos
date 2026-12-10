@@ -13,25 +13,26 @@ import { TimeMachine, BestSeasons, TeamHistory, SimilarSeasons, CareerArcs, Game
 type Season = { season_id: string; has_lineups: boolean };
 type Col = { key: string; label: string; fmt?: "1" | "int" | "signed"; title?: string; tip?: string };
 
+// Main tabs show as buttons; the rest sit under "More" so the row stays short. Every tab id still works from a link.
 const TABS = [
-  { id: "players", label: "Players", mode: "now" },
-  { id: "lineups", label: "Lineups", mode: "now" },
-  { id: "gamelog", label: "Game logs", mode: "now" },
+  { id: "players", label: "Players", mode: "now", main: true },
+  { id: "lineups", label: "Lineups", mode: "now", main: true },
+  { id: "gamelog", label: "Game logs", mode: "now", main: true },
   { id: "clutch", label: "Clutch", mode: "now" },
-  { id: "machine", label: "Time Machine", mode: "then" },
-  { id: "progress", label: "Career progress", mode: "then" },
-  { id: "best", label: "Best seasons", mode: "then" },
-  { id: "jumps", label: "Biggest jumps", mode: "then" },
+  { id: "leaders", label: "All-time leaders", mode: "then", main: true },
+  { id: "best", label: "Best seasons", mode: "then", main: true },
+  { id: "machine", label: "Time Machine", mode: "then", main: true },
   { id: "teams", label: "Team history", mode: "then" },
-  { id: "similar", label: "Similar seasons", mode: "then" },
+  { id: "progress", label: "Career progress", mode: "then" },
   { id: "arcs", label: "Career arcs", mode: "then" },
-  { id: "leaders", label: "All-time leaders", mode: "then" },
+  { id: "similar", label: "Similar seasons", mode: "then" },
+  { id: "jumps", label: "Biggest jumps", mode: "then" },
   { id: "compare", label: "First N games", mode: "then" },
   { id: "chart", label: "Chart Studio", mode: "chart" },
 ];
 const MODES = [
-  { id: "now", label: "Now", sub: "This season, live", first: "players" },
-  { id: "then", label: "Then vs Now", sub: "Every Raptors season since 1995", first: "machine" },
+  { id: "now", label: "This season", sub: "Players, lineups, game logs", first: "players" },
+  { id: "then", label: "History", sub: "Every Raptors season since 1995", first: "leaders" },
   { id: "chart", label: "Make a chart", sub: "Turn anything into a shareable image", first: "chart" },
 ];
 
@@ -334,9 +335,17 @@ export default function StatsExplorer({ seasons }: { seasons: Season[] }) {
       {mode !== "chart" ? (
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", margin: "18px 0 24px" }}>
           <div className="tabs" role="tablist" aria-label="Explorer">
-            {TABS.filter((t) => t.mode === mode).map((t) => (
+            {TABS.filter((t) => t.mode === mode && (t.main || t.id === tab)).map((t) => (
               <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} className={tab === t.id ? "tab on" : "tab"} onClick={() => { p.set({ tab: t.id }); track("explorer_tab", { tab: t.id }); }}>{t.label}</button>
             ))}
+            {TABS.some((t) => t.mode === mode && !t.main && t.id !== tab) ? (
+              <label className="ctl" style={{ minWidth: 0 }}>
+                <select value="" aria-label="More views" onChange={(e) => { if (e.target.value) { p.set({ tab: e.target.value }); track("explorer_tab", { tab: e.target.value }); } }}>
+                  <option value="">More…</option>
+                  {TABS.filter((t) => t.mode === mode && !t.main && t.id !== tab).map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                </select>
+              </label>
+            ) : null}
           </div>
           <button type="button" className="btn btn-o" style={{ minHeight: 44, padding: "0 18px", fontSize: 14 }} onClick={share}>{copied ? "Link copied" : "Copy link to this view"}</button>
         </div>
