@@ -380,3 +380,6 @@ table.t.lab-east td:nth-child(2),table.t.lab-east th:nth-child(2){text-align:lef
 .play-how{list-style:none;counter-reset:how;margin:26px 0 0;padding:0;display:grid;gap:12px;max-width:520px}
 .play-how li{counter-increment:how;position:relative;padding-left:44px;font-size:15.5px;line-height:1.45}
 .play-how li::before{content:counter(how);position:absolute;left:0;top:-2px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;color:var(--bg);background:var(--gold)}
+.play-top{display:grid;gap:0 48px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"title picks" "more picks";align-items:start}
+.pt-title{grid-area:title}.pt-more{grid-area:more}.pt-picks{grid-area:picks}
+@media (max-width:900px){.play-top{grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "picks" "more";gap:26px}.pt-more .play-score{margin-top:0}}

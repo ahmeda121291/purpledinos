@@ -48,14 +48,16 @@ export default async function PlayPage() {
     <div style={{ overflow: "hidden" }}>
       <Header active="play" />
       <main className="wrap" style={{ paddingTop: 56 }}>
-        <div style={{ display: "grid", gap: 40, gridTemplateColumns: "repeat(auto-fit,minmax(min(420px,100%),1fr))", alignItems: "start" }}>
-          <section>
+        <div className="play-top">
+          <section className="pt-title">
             <div className="k gold" style={{ marginBottom: 14 }}>Three calls a game</div>
             <h1 style={{ margin: 0, fontWeight: 800, fontSize: "clamp(52px,8vw,112px)", lineHeight: 0.9, letterSpacing: "-.05em" }}>Lab <span className="se" style={{ fontSize: "1.04em" }}>vs</span> You</h1>
             <p className="soft" style={{ margin: "22px 0 0", maxWidth: "32em", fontSize: 19 }}>
               Before every game the Lab makes three calls from the numbers. You see them, you pick your side. After the final we grade both of you.
             </p>
+          </section>
 
+          <section className="pt-more" aria-label="How it works">
             <div className="play-score" aria-label="Season records">
               <div>
                 <span className="k" style={{ fontSize: 10.5, color: "#B9A4F0" }}>The Lab this season</span>
@@ -78,7 +80,7 @@ export default async function PlayPage() {
             {member ? <form action="/api/auth/logout" method="post" className="chip" style={{ margin: "18px 0 0" }}>Signed in as {member.kind === "email" ? member.display_name : `@${member.handle}`} · <button type="submit" style={{ background: "none", border: 0, color: "var(--gold)", cursor: "pointer", font: "inherit", padding: 0 }}>sign out</button></form> : null}
           </section>
 
-          <section aria-label="Tonight's picks">
+          <section className="pt-picks" aria-label="Tonight's picks">
             {slate ? (
               <>
                 <QuickPicks next={toSlate(slate)} last={slates.last} where="play" seed={seed} showBoardLink={false} />
