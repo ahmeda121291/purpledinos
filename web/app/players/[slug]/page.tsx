@@ -139,16 +139,16 @@ export default async function PlayerPage({ params }: { params: Promise<{ slug: s
 
         {recent.length && p.is_active ? (
           <section className="wrap sec">
-            <div className="sechead"><h2 className="h2">Last <span className="se" style={{ fontSize: "1.1em" }}>10 games</span></h2><span className="k muted">With Lab grade and fan consensus</span></div>
+            <div className="sechead"><h2 className="h2">Last <span className="se" style={{ fontSize: "1.1em" }}>10 games</span></h2><span className="k muted">{recent.some((g: any) => g.fan) ? "With Lab grade and fan consensus" : "With the Lab grade"}</span></div>
             <div className="glass scroll" style={{ padding: "8px 22px" }}>
               <table className="t">
-                <thead><tr><th>Game</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>FG</th><th>TS%<Tip term="ts" /></th><th>+/-<Tip term="pm" /></th><th>GmSc<Tip term="gmsc" /></th><th>Lab<Tip term="lab" /></th><th>Consensus<Tip term="fan" /></th></tr></thead>
+                <thead><tr><th>Game</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>FG</th><th>TS%<Tip term="ts" /></th><th>+/-<Tip term="pm" /></th><th>GmSc<Tip term="gmsc" /></th><th>Lab<Tip term="lab" /></th>{recent.some((g: any) => g.fan) ? <th>Consensus<Tip term="fan" /></th> : null}</tr></thead>
                 <tbody>
                   {recent.map((g: any) => (
                     <tr key={g.game_id}>
                       <td><Link className="ul" href={gameHref(g)} style={{ color: "var(--ink)" }}>{day(g.game_date)} {g.is_home ? "vs" : "@"} {g.opponent_abbr}</Link> <span className="muted mono" style={{ fontSize: 12 }}>{g.wl}</span></td>
                       <td>{Math.round(Number(g.minutes))}</td><td><b>{g.pts}</b></td><td>{g.reb}</td><td>{g.ast}</td><td>{g.fgm}/{g.fga}</td><td>{fmt.pct(g.ts_pct)}</td><td>{fmt.signed(g.plus_minus)}</td><td className="gold">{fmt.n1(g.game_score)}</td>
-                      <td style={{ color: "#B9A4F0", fontWeight: 700 }}>{g.lab ?? "—"}</td><td className="gold" style={{ fontWeight: 700 }}>{g.fan ?? "—"}</td>
+                      <td style={{ color: "#B9A4F0", fontWeight: 700 }}>{g.lab ?? "—"}</td>{recent.some((x: any) => x.fan) ? <td className="gold" style={{ fontWeight: 700 }}>{g.fan ?? "—"}</td> : null}
                     </tr>
                   ))}
                 </tbody>

@@ -1,28 +1,29 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @next/next/no-img-element */
 import type { Metadata } from "next";
 import { Header, Footer } from "@/components/Chrome";
-import PlayPicks from "@/components/PlayPicks";
+import QuickPicks from "@/components/QuickPicks";
+import { getPickSlates, toSlate } from "@/lib/picks";
 import { admin } from "@/lib/ingest";
 import { authConfigured, getMember } from "@/lib/auth";
-import { nextSlate, optionsFor, promptFor } from "@/lib/play";
+import { nextSlate } from "@/lib/play";
 import { SHOW_BOARD_FROM } from "@/lib/counts";
 import { sharePreview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Lab vs You · Raptors picks · Purple Dinos",
-  description: "Three calls every Raptors game. Make yours, see if you beat the Lab. Free, sign in with X.",
+  description: "Three calls every Raptors game. Make yours, see if you beat the Lab. Free, no sign-in needed.",
   alternates: { canonical: "/play" }, ...sharePreview("Lab vs You: beat the Lab’s Raptors calls", "Three calls every Raptors game. Make yours, see if you beat the Lab.", "/opengraph-image"),
 };
 
-const tipText = (iso: string) => new Date(iso).toLocaleString("en-CA", { timeZone: "America/Toronto", weekday: "short", hour: "numeric", minute: "2-digit" });
 
 export default async function PlayPage() {
   const db = admin();
-  const [member, slate, { data: board }, { data: lab }] = await Promise.all([
+  const [member, slate, { data: board }, { data: lab }, slates] = await Promise.all([
     getMember(), nextSlate(db),
     db.from("v_play_board").select("*").limit(200),
     db.from("v_lab_record").select("*").maybeSingle(),
+    getPickSlates(db).catch(() => ({ next: null, last: null })),
   ]);
   let mine: any[] = [], myRec: { hits: number; total: number } | null = null;
   if (member) {
@@ -35,10 +36,7 @@ export default async function PlayPage() {
     myRec = { hits: rows.filter((x) => x.hit).length, total: rows.length };
   }
   const ranked = ((board as any[]) ?? []).filter((b) => b.total >= 3).map((b) => ({ ...b, pct: b.hits / b.total })).sort((a, b) => b.hits - a.hits || b.pct - a.pct).slice(0, 25);
-  const picks = slate ? (slate.picks as any[]).slice(0, 3).map((p) => {
-    const m = mine.find((x) => x.pick_id === p.id);
-    return { id: p.id, prompt: promptFor(p), options: optionsFor(p), mine: m?.call ?? null, lab: m ? p.call : null };
-  }) : [];
+  const seed = member ? Object.fromEntries(mine.map((x) => [String(x.pick_id), String(x.call)])) : undefined;
   return (
     <div style={{ overflow: "hidden" }}>
       <Header active="play" />
@@ -57,10 +55,10 @@ export default async function PlayPage() {
             </div>
           </section>
           <section aria-label="Tonight's picks">
-            {slate ? (
+            {slate || slates.last ? (
               <>
-                <div className="k gold" style={{ marginBottom: 12 }}>{slate.is_home ? "vs" : "at"} {slate.opponent} · locks at tip, {tipText(slate.tip)} ET</div>
-                <PlayPicks date={slate.game_date} picks={picks} signedIn={Boolean(member)} authOn={authConfigured()} />
+                <QuickPicks next={toSlate(slate)} last={slates.last} where="play" seed={seed} showBoardLink={false} />
+                {!member && authConfigured() ? <p className="soft" style={{ margin: "12px 0 0", fontSize: 14.5 }}>Picks work without an account. To put your name on the season board, <a className="ul gold" href="/api/auth/x/login?next=/play">sign in with X</a>. We only read your handle and avatar.</p> : null}
                 <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>The Lab&apos;s reasoning is in the <a href="/preview">game preview</a>. Pushes and players who sit don&apos;t count.</p>
               </>
             ) : <div className="glass" style={{ padding: 22, borderRadius: 22 }}><p className="soft" style={{ margin: 0 }}>The next slate opens when the game preview goes up, usually the morning of the game.</p></div>}

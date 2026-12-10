@@ -8,7 +8,7 @@ import HomeTabs from "@/components/HomeTabs";
 import { getSchedule } from "@/lib/schedule";
 import { latestGameClips } from "@/lib/clips";
 import { Header, Footer } from "@/components/Chrome";
-import { fmt, getCurrentSeason, getLastGame, getLineups, getRecordWatch, getTrendReport } from "@/lib/data";
+import { catWord, fmt, getCurrentSeason, getLastGame, getRecordWatch } from "@/lib/data";
 import { getInjuries, getNextGame, getRecentFinal } from "@/lib/feeds";
 import { teamName } from "@/lib/teams";
 import { db } from "@/lib/supabase";
@@ -16,7 +16,9 @@ import { admin } from "@/lib/ingest";
 import { playerHref } from "@/lib/slug";
 import { getLatestGrades } from "@/lib/cards";
 import { GradeBadge } from "@/components/GradeBoard";
-import { getTeamPulse, ordinal } from "@/lib/teamPulse";
+import { getTeamPulse } from "@/lib/teamPulse";
+import QuickPicks from "@/components/QuickPicks";
+import { getPickSlates } from "@/lib/picks";
 import { todayStats } from "@/lib/raptordle";
 import { vibeDelta } from "@/lib/vibeDelta";
 import Tip from "@/components/Tip";
@@ -40,11 +42,11 @@ const ago = (iso: string) => {
 };
 
 export default async function Home() {
-  const [next, injuries, last, trend, watch, lineups, season, grades, schedule, pulse, rd, reel, social] = await Promise.all([
-    getNextGame(), getInjuries(), getLastGame(), getTrendReport(), getRecordWatch(8), getLineups(3, 60, 4),
+  const [next, injuries, last, watch, season, grades, schedule, pulse, rd, reel, social, slates] = await Promise.all([
+    getNextGame(), getInjuries(), getLastGame(), getRecordWatch(8),
     getCurrentSeason(), getLatestGrades().catch(() => null), getSchedule().catch(() => []), getTeamPulse().catch(() => null),
     (async () => todayStats(admin()))().catch(() => null), latestGameClips(10).catch(() => ({ clips: [], game: null })),
-    getSocial().catch(() => ({ pods: [], posts: [] })),
+    getSocial().catch(() => ({ pods: [], posts: [] })), getPickSlates(db).catch(() => ({ next: null, last: null })),
   ]);
   const nextDate = next ? etDay(next.tipISO) : null;
   const [{ data: preview }, { data: vibes }] = await Promise.all([
@@ -91,7 +93,7 @@ export default async function Home() {
   if (rd) S.raptordle = { kind: "raptordle", no: rd.no, played: rd.played, solved: rd.solved };
   if (v) S.vibe = { kind: "vibe", score: Number(v.score), label: v.label, emoji: v.emoji, summary: v.summary, delta: vd?.delta ?? null, since: vd ? `since ${vd.since}` : null };
   if (pulse?.tor) S.pulse = { kind: "pulse", record: `${pulse.tor.wins}–${pulse.tor.losses}`, seed: pulse.tor.seed ?? null, power: pulse.tor.powerRank ?? null, diff: Number(pulse.tor.diff), l10: `${pulse.tor.l10.w}–${pulse.tor.l10.l}`, margins: (pulse.series as any[]).slice(-10).map((g) => ({ m: g.margin, opp: g.opp })) };
-  if (watch.length) S.record = { kind: "record", items: (watch as any[]).slice(0, 4).map((w) => ({ name: w.full_name, gap: Number(w.gap), category: w.category, next: w.next_name, rank: Number(w.rank_now) - 1, href: playerHref(w.full_name) })) };
+  if (watch.length) S.record = { kind: "record", items: (watch as any[]).slice(0, 4).map((w) => ({ name: w.full_name, gap: Number(w.gap), category: catWord(w.category, Number(w.gap)), next: w.next_name, rank: Number(w.rank_now) - 1, href: playerHref(w.full_name) })) };
   const screens = plan.order.map((k) => S[k]).filter(Boolean) as Screen[];
 
   // LED ticker
@@ -101,13 +103,10 @@ export default async function Home() {
   if (pulse?.tor) ticker.push(`Power rank #${pulse.tor.powerRank} · ${pulse.tor.wins}-${pulse.tor.losses}`);
   if (v) ticker.push(`Vibe check ${v.score}/100 · ${v.label}`);
   if (rd && rd.played >= SHOW_COUNTS_FROM) ticker.push(`Raptordle #${rd.no} · ${Math.round((100 * rd.solved) / rd.played)}% solved`);
-  for (const w of (watch as any[]).slice(0, 4)) ticker.push(`Record watch: ${w.full_name} ${fmt.int(w.gap)} ${w.category} from #${Number(w.rank_now) - 1}`);
+  for (const w of (watch as any[]).slice(0, 4)) ticker.push(`Record watch: ${w.full_name} ${fmt.int(w.gap)} ${catWord(w.category, Number(w.gap))} from #${Number(w.rank_now) - 1}`);
 
   const reelFresh = reel.game && Date.now() - Date.parse(`${reel.game.game_date}T23:00:00-05:00`) < 4 * 86400000;
   const star = last?.top?.[0];
-  const risers = trend.filter((t: any) => Number(t.ts_delta) > 0).slice(0, 3);
-  const fallers = [...trend].reverse().filter((t: any) => Number(t.ts_delta) < 0).slice(0, 3);
-  const maxDelta = Math.max(1, ...trend.map((t: any) => Math.abs(Number(t.ts_delta))));
 
   // Game hub tabs
   const tabs: { id: string; label: string; content: React.ReactNode }[] = [];
@@ -158,7 +157,7 @@ export default async function Home() {
       <span className="k gold">{dayLabel(next.tipISO)} · {timeLabel(next.tipISO)} ET{next.tv ? ` · ${next.tv}` : ""}</span>
       <h3 style={{ margin: 0, fontWeight: 800, fontSize: "clamp(26px,3vw,36px)", lineHeight: 1.05, letterSpacing: "-.03em", maxWidth: "24em" }}>{(preview as any).content?.headline ?? `Raptors ${next.isHome ? "vs" : "at"} ${next.opponent}`}</h3>
       {(preview as any).content?.dek ? <p className="soft" style={{ margin: 0, maxWidth: "40em" }}>{(preview as any).content.dek}</p> : null}
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}><Link className="btn btn-g sm" href={`/preview/${(preview as any).game_date}`}>Read the preview →</Link><Link className="btn btn-o sm" href="/play">Beat the Lab&apos;s calls</Link></div>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}><Link className="btn btn-g sm" href={`/preview/${(preview as any).game_date}`}>Read the preview →</Link><Link className="btn btn-o sm" href="#picks">Make your three calls</Link></div>
     </article>
   ) });
 
@@ -166,6 +165,14 @@ export default async function Home() {
     <div style={{ overflow: "hidden" }}>
       <Header active="home" />
       <Jumbotron screens={screens} ticker={ticker} mood={{ score: v ? Number(v.score) : null, surge: Math.abs(vd?.delta ?? 0) >= 10 }} moment={moment} record={season ? `${season.season_id} · ${season.wins}–${season.losses}` : null} />
+
+      {slates.next || slates.last?.graded ? (
+        <section id="picks" className="wrap" aria-labelledby="picks-h" style={{ paddingTop: 28, scrollMarginTop: 90 }}>
+          <div className="k gold" style={{ marginBottom: 10 }}>Lab vs You</div>
+          <h2 id="picks-h" className="h2" style={{ fontSize: "clamp(28px,3.6vw,42px)", marginBottom: 16 }}>Beat the Lab&apos;s <span className="se" style={{ fontSize: "1.08em" }}>calls</span></h2>
+          <QuickPicks next={slates.next} last={slates.last} gradeHref={grades && slates.last && grades.game.game_date === slates.last.game_date ? `${gameHref(grades.game)}#grade` : null} />
+        </section>
+      ) : null}
 
       <ScheduleStrip games={schedule} />
 
@@ -237,66 +244,14 @@ export default async function Home() {
         </section>
       ) : null}
 
-      {/* Team Pulse snapshot */}
-      <section className="wrap sec" aria-labelledby="pulse-h">
-        <div className="sechead" style={{ marginBottom: 18 }}>
-          <div><div className="k gold" style={{ marginBottom: 12 }}>The numbers desk</div><h2 id="pulse-h" className="h2">Where the team <span className="se" style={{ fontSize: "1.1em" }}>really is</span></h2></div>
-          <Link href="/stats-lab" style={{ display: "inline-flex", alignItems: "center", minHeight: 44, fontWeight: 600 }}>Open the Stats Lab →</Link>
-        </div>
-        <div className="swipe three">
-          {pulse?.tor ? (
-            <Link href="/stats-lab" className="glass lift" style={{ display: "flex", flexDirection: "column", gap: 14, padding: 26, color: "var(--ink)", textDecoration: "none" }}>
-              <span className="k muted">Team Pulse</span>
-              <div style={{ display: "flex", gap: 22, flexWrap: "wrap" }}>
-                <div><div className="mono" style={{ fontSize: 44, lineHeight: 1, color: "var(--gold)" }}>#{pulse.tor.powerRank}</div><div className="muted" style={{ fontSize: 13 }}>power rank</div></div>
-                <div><div className="mono" style={{ fontSize: 44, lineHeight: 1 }}>{pulse.tor.wins}–{pulse.tor.losses}</div><div className="muted" style={{ fontSize: 13 }}>{pulse.tor.seed ? `${ordinal(pulse.tor.seed)} in the East` : "record"}</div></div>
-              </div>
-              <p className="soft" style={{ margin: 0, fontSize: 15 }}>Point differential {Number(pulse.tor.diff) > 0 ? "+" : ""}{Number(pulse.tor.diff).toFixed(1)}, last 10 {pulse.tor.l10.w}–{pulse.tor.l10.l}. Power rankings, trends, splits and the road ahead.</p>
-              <span style={{ marginTop: "auto", fontWeight: 600, color: "var(--gold)" }}>See the full pulse →</span>
-            </Link>
-          ) : null}
-          {trend.length ? (
-            <article className="glass" style={{ display: "flex", flexDirection: "column", gap: 14, padding: 26, minWidth: 0 }}>
-              <div style={{ display: "flex", justifyContent: "space-between" }}><span className="k muted">Trend report</span><span className="k gold">Last 5 vs season</span></div>
-              <h3 style={{ margin: 0, fontWeight: 800, fontSize: 30, lineHeight: 1, letterSpacing: "-.035em" }}>The <span className="se" style={{ fontSize: 36 }}>401</span> Report</h3>
-              <TrendList title="Express lane" up rows={risers} max={maxDelta} />
-              <TrendList title="Collectors" rows={fallers} max={maxDelta} />
-            </article>
-          ) : null}
-          {lineups.length ? (
-            <article className="glass" style={{ display: "flex", flexDirection: "column", gap: 12, padding: 26, minWidth: 0 }}>
-              <div style={{ display: "flex", justifyContent: "space-between" }}><span className="k muted">Best 3-man units</span><span className="k gold">Min. 60 min</span></div>
-              <h3 style={{ margin: 0, fontWeight: 800, fontSize: 30, lineHeight: 1, letterSpacing: "-.035em" }}>Lineup <span className="se" style={{ fontSize: 36 }}>Lab</span></h3>
-              {lineups.map((u: any) => (
-                <div key={u.group_id} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 10, alignItems: "center", padding: "10px 4px", borderTop: "1px solid rgba(243,238,230,.08)" }}>
-                  <span style={{ fontSize: 14.5 }}>{u.name}</span><span className="mono gold">{fmt.signed(u.net_rtg)}</span>
-                </div>
-              ))}
-              <Link href="/stats-lab?tab=lineups#explorer" style={{ marginTop: "auto", fontWeight: 600 }}>Every lineup →</Link>
-            </article>
-          ) : null}
-        </div>
-      </section>
-
-      {/* Play with the Lab */}
-      <section className="wrap sec" aria-labelledby="play-h">
-        <div className="sechead" style={{ marginBottom: 18 }}>
-          <div><div className="k gold" style={{ marginBottom: 12 }}>Play with the Lab</div><h2 id="play-h" className="h2">Your turn, <span className="se" style={{ fontSize: "1.1em" }}>Toronto</span></h2></div>
-        </div>
-        <div className="swipe three">
-          {[
-            { href: "/fan", k: "Fan Diagnosis", t: "What kind of fan are you?", d: "Tag @PurpleDinosTO and say \"diagnose me\". The Lab reads your Raptors posts and replies with your archetype.", c: "Get diagnosed →", bg: "linear-gradient(140deg, rgba(107,63,212,.34), rgba(16,13,24,.8))" },
-            { href: "/play", k: "Lab vs You", t: "Beat the Lab's calls", d: "Three calls every game. Make yours, climb the season board.", c: "Make your picks →", bg: "linear-gradient(140deg, rgba(217,184,120,.2), rgba(16,13,24,.8))" },
-            { href: "/ask", k: "Ask the Lab", t: "Any Raptors stat question", d: "Ask in plain English, get the answer from 30 seasons of data, with a card to share.", c: "Ask a question →", bg: "linear-gradient(140deg, rgba(185,164,240,.18), rgba(16,13,24,.8))" },
-          ].map((x) => (
-            <Link key={x.href} href={x.href} className="glass lift" style={{ display: "flex", flexDirection: "column", gap: 10, padding: 26, minHeight: 230, color: "var(--ink)", textDecoration: "none", background: x.bg }}>
-              <span className="k gold">{x.k}</span>
-              <h3 style={{ margin: 0, fontWeight: 800, fontSize: 26, lineHeight: 1.05, letterSpacing: "-.03em" }}>{x.t}</h3>
-              <p className="soft" style={{ margin: 0, fontSize: 15 }}>{x.d}</p>
-              <span style={{ marginTop: "auto", fontWeight: 700, color: "var(--gold)" }}>{x.c}</span>
-            </Link>
-          ))}
-        </div>
+      {/* More from the Lab: one line, the numbers live in the Stats Lab */}
+      <section className="wrap" aria-label="More from the Lab" style={{ paddingTop: 40 }}>
+        <p className="soft" style={{ margin: 0, fontSize: 16, display: "flex", gap: "8px 20px", flexWrap: "wrap" }}>
+          <span className="k gold" style={{ fontSize: 11, alignSelf: "center" }}>More from the Lab</span>
+          <Link className="ul" href="/stats-lab">Stats Lab: where the team really is</Link>
+          <Link className="ul" href="/ask">Ask the Lab any Raptors stat</Link>
+          <Link className="ul" href="/fan">What kind of fan are you?</Link>
+        </p>
       </section>
 
       {/* Email */}
@@ -345,23 +300,4 @@ async function getSocial(): Promise<{ pods: any[]; posts: FeedPost[] }> {
   // A quiet day: top up from the last 36h rather than show an empty strip.
   if (posts.length < 3) posts = [...posts, ...rank(live.filter((p) => ageH(p) > 24)).filter((p) => !posts.some((q) => q.handle === p.handle))].slice(0, 3);
   return { pods: (eps as any[]) ?? [], posts };
-}
-
-function TrendList({ title, rows, max, up = false }: { title: string; rows: any[]; max: number; up?: boolean }) {
-  if (!rows.length) return null;
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 4, paddingTop: up ? 0 : 12, borderTop: up ? "none" : "1px solid rgba(243,238,230,.12)" }}>
-      <span className="k" style={{ display: "flex", alignItems: "center", gap: 8, color: up ? "var(--gold)" : "#B9A4F0", fontWeight: 700, fontSize: 11 }}>
-        <svg aria-hidden="true" viewBox="0 0 16 16" style={{ width: 13, height: 13 }}><path d={up ? "M8 14V2M3 7l5-5 5 5" : "M8 2v12M3 9l5 5 5-5"} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        {title}
-      </span>
-      {rows.map((r) => (
-        <div key={r.full_name} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,.7fr) auto", gap: 10, alignItems: "center", padding: "6px 4px" }}>
-          <Link className="ul" href={playerHref(r.full_name)} style={{ color: "var(--ink)", fontWeight: 600, fontSize: 14.5 }}>{r.full_name}</Link>
-          <span className="track"><span className="bar" style={{ width: `${Math.max(8, (Math.abs(Number(r.ts_delta)) / max) * 100)}%`, background: up ? undefined : "var(--purple)" }} /></span>
-          <span className="mono" style={{ color: up ? "var(--gold)" : "#B9A4F0", fontSize: 14 }}>{fmt.signed(r.ts_delta)}</span>
-        </div>
-      ))}
-    </div>
-  );
 }

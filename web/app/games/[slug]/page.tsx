@@ -52,6 +52,7 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
   const url = `${SITE}/games/${p.slug}`;
   const vs = `${game.is_home ? "vs" : "at"} ${oppName}`;
   const fanRows = box.filter((r: any) => r.fan && r.lab && r.lab !== "INC");
+  const anyFan = box.some((r: any) => r.fan);
   const beef = [...fanRows].sort((a: any, b: any) => Math.abs(GR.indexOf(b.fan) - GR.indexOf(b.lab)) - Math.abs(GR.indexOf(a.fan) - GR.indexOf(a.lab)))
     .filter((r: any) => Math.abs(GR.indexOf(r.fan) - GR.indexOf(r.lab)) >= 2).slice(0, 3);
   const fanFav = [...fanRows].sort((a: any, b: any) => Number(b.fan_avg) - Number(a.fan_avg))[0];
@@ -147,14 +148,14 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
           <div className="k gold" style={{ marginBottom: 10 }}>Box score + report card</div>
           <h2 id="box-h" className="h2" style={{ fontSize: "clamp(30px,4vw,48px)" }}>Raptors box score, <span className="se" style={{ fontSize: "1.08em" }}>graded</span></h2>
           <p className="soft" style={{ margin: "12px 0 18px", maxWidth: "44em" }}>
-            Every Raptor&apos;s line next to his <b style={{ color: "#B9A4F0" }}>Lab grade</b><Tip term="lab" /> (pure numbers, per minute, so role players are judged on their role) and the <b className="gold">fan grade</b><Tip term="fan" /> (shown once five fans grade a player). Under each name: how the night compares with his own season averages.
+            Every Raptor&apos;s line next to his <b style={{ color: "#B9A4F0" }}>Lab grade</b><Tip term="lab" /> (pure numbers, per minute, so role players are judged on their role){anyFan ? <> and the <b className="gold">fan grade</b><Tip term="fan" /> (shown once five fans grade a player)</> : null}. Under each name: how the night compares with his own season averages.
           </p>
           {box.length ? (
             <div className="scroll">
               <table className="bx" aria-label={`Toronto Raptors box score ${vs}, ${shortDay(game.game_date)}`}>
                 <thead>
                   <tr>
-                    <th scope="col" className="pl">Player</th><th scope="col">Lab</th><th scope="col">Fans</th>
+                    <th scope="col" className="pl">Player</th><th scope="col">Lab</th>{anyFan ? <th scope="col">Fans</th> : null}
                     <th scope="col">MIN</th><th scope="col">PTS</th><th scope="col">REB</th><th scope="col">AST</th><th scope="col">STL</th><th scope="col">BLK</th><th scope="col">TO</th>
                     <th scope="col">FG</th><th scope="col">3PT</th><th scope="col">FT</th><th scope="col">+/-</th>
                   </tr>
@@ -167,7 +168,7 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
                         {r.normal?.line ? <div style={{ fontSize: 11.5, fontWeight: 500, marginTop: 2, whiteSpace: "nowrap", color: r.normal.rank ? "var(--gold, #d9b878)" : "var(--muted, #9a93a8)" }}>{r.normal.line}</div> : null}
                       </th>
                       <td><GradeBadge g={r.lab === "INC" ? "INC" : r.lab ?? null} kind="lab" size={34} /></td>
-                      <td>{r.fan ? <GradeBadge g={r.fan} kind="fan" size={34} /> : <span className="muted">–</span>}</td>
+                      {anyFan ? <td>{r.fan ? <GradeBadge g={r.fan} kind="fan" size={34} /> : <span className="muted">–</span>}</td> : null}
                       <td>{Math.round(r.minutes)}</td><td><b>{r.pts}</b></td><td>{r.reb}</td><td>{r.ast}</td><td>{r.stl}</td><td>{r.blk}</td><td>{r.tov}</td>
                       <td>{r.fgm}-{r.fga}</td><td>{r.fg3m}-{r.fg3a}</td><td>{r.ftm}-{r.fta}</td><td>{pm(r.plus_minus)}</td>
                     </tr>
@@ -176,10 +177,10 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
                 {tor ? (
                   <tfoot>
                     <tr>
-                      <th scope="row" className="pl">Team</th><td /><td /><td>240</td><td><b>{T("PTS")}</b></td><td>{T("REB")}</td><td>{T("AST")}</td><td>{T("STL")}</td><td>{T("BLK")}</td><td>{T("TOV")}</td>
+                      <th scope="row" className="pl">Team</th><td />{anyFan ? <td /> : null}<td>240</td><td><b>{T("PTS")}</b></td><td>{T("REB")}</td><td>{T("AST")}</td><td>{T("STL")}</td><td>{T("BLK")}</td><td>{T("TOV")}</td>
                       <td>{T("FGM")}-{T("FGA")}</td><td>{T("FG3M")}-{T("FG3A")}</td><td>{T("FTM")}-{T("FTA")}</td><td />
                     </tr>
-                    <tr className="muted"><th scope="row" className="pl">Shooting</th><td /><td /><td /><td /><td /><td /><td /><td /><td /><td>{pct(T("FGM"), T("FGA"))}</td><td>{pct(T("FG3M"), T("FG3A"))}</td><td>{pct(T("FTM"), T("FTA"))}</td><td /></tr>
+                    <tr className="muted"><th scope="row" className="pl">Shooting</th><td />{anyFan ? <td /> : null}<td /><td /><td /><td /><td /><td /><td /><td>{pct(T("FGM"), T("FGA"))}</td><td>{pct(T("FG3M"), T("FG3A"))}</td><td>{pct(T("FTM"), T("FTA"))}</td><td /></tr>
                   </tfoot>
                 ) : null}
               </table>

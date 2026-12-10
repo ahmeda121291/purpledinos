@@ -2,7 +2,7 @@
 import { SHOW_COUNTS_FROM } from "./counts";
 import { db } from "./supabase";
 import { vibeDelta } from "./vibeDelta";
-import { fmt, getLastGame, getLegendComps, getLineups, getOnThisDay, getRecordWatch, getSeasonPulse, getTrendReport } from "./data";
+import { catWord, fmt, getLastGame, getLegendComps, getLineups, getOnThisDay, getRecordWatch, getSeasonPulse, getTrendReport } from "./data";
 import { getInjuries, getNextGame } from "./feeds";
 import { teamName } from "./teams";
 import { timeMachine, tracker, growth, trivia, triviaReveal } from "./social";
@@ -112,7 +112,7 @@ export async function getCard(type: CardType): Promise<Card> {
       const rows = await getRecordWatch(3);
       if (!rows.length) return null;
       const r = rows[0];
-      const caption = `RECORD WATCH 👀 ${r.full_name} is ${fmt.int(r.gap)} ${r.category} from passing ${r.next_name} for #${Number(r.rank_now) - 1} on the Raptors' all-time list.`;
+      const caption = `RECORD WATCH 👀 ${r.full_name} is ${fmt.int(r.gap)} ${catWord(r.category, Number(r.gap))} from passing ${r.next_name} for #${Number(r.rank_now) - 1} on the Raptors' all-time list.`;
       return { type, caption, data: { lead: r, rest: rows.slice(1) } };
     }
     case "raptordle": {

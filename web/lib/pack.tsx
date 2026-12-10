@@ -5,6 +5,7 @@ import { vibeDelta } from "./vibeDelta";
 import { GOLD, INK, MUTED, SOFT, PURPLE, LILAC, MONO, SANS, K, Serif, Logo } from "./cardkit";
 import { pickCompany, headline as companyHeadline, LABEL as COMPANY_LABEL } from "./company";
 import { oneBig } from "@/lib/oneNumber";
+import { catWord, outPlayers } from "@/lib/data";
 
 export const FORMATS = {
   post: { w: 1080, h: 1350, name: "Post", ratio: "4:5", use: "X, Instagram" },
@@ -20,7 +21,6 @@ const todayET = () => new Date().toLocaleDateString("en-CA", { timeZone: TZ });
 const longDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" }).replace(/\./g, "");
 const tipLabel = (iso: string) => new Date(iso).toLocaleString("en-CA", { timeZone: TZ, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).replace(/\./g, "");
 const short = (full: string) => { const p = String(full).split(" "); return p.length > 1 ? `${p[0][0]}. ${p.slice(1).join(" ")}` : full; };
-const CAT: Record<string, string> = { points: "points", rebounds: "rebounds", assists: "assists", steals: "steals", blocks: "blocks", threes: "threes" };
 
 export type PackCard = { slot: PackSlot; kind: string; label: string; kicker: string; title: string; serif?: string; blurb: string; caption: string; data: any };
 
@@ -87,11 +87,11 @@ async function historyCard(db: any): Promise<PackCard | null> {
         data: { c, label: COMPANY_LABEL[c.tmpl](c.stats), head: h, game: lg } };
     }
   }
-  const { data } = await db.rpc("record_watch", { p_limit: 4 });
-  const rows = (data as any[]) ?? [];
+  const [{ data }, out] = await Promise.all([db.rpc("record_watch", { p_limit: 12 }), outPlayers()]);
+  const rows = ((data as any[]) ?? []).filter((w) => !out.has(w.full_name)).slice(0, 4);
   if (!rows.length) return null;
   return { slot: "history", kind: "watch", label: "Record watch", kicker: "Franchise all-time leaderboards", title: "Record", serif: "watch",
-    blurb: `${rows[0].full_name} is ${rows[0].gap} ${CAT[rows[0].category] ?? rows[0].category} from passing ${rows[0].next_name}.`, caption: "Raptors records about to fall 👀", data: { rows } };
+    blurb: `${rows[0].full_name} is ${rows[0].gap} ${catWord(rows[0].category, Number(rows[0].gap))} from passing ${rows[0].next_name}.`, caption: "Raptors records about to fall 👀", data: { rows } };
 }
 
 function vibesCard(vr: any): PackCard | null {
@@ -284,7 +284,7 @@ function Body({ card }: { card: PackCard }) {
             <div key={i} style={{ display: "flex", alignItems: "center", gap: 26, padding: "24px 0", borderTop: i ? "1.5px solid rgba(243,238,230,.1)" : "none" }}>
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 120 }}>
                 <span style={{ fontFamily: MONO, fontSize: 60, color: GOLD, lineHeight: 1 }}>{r.gap}</span>
-                <span style={{ fontFamily: MONO, fontSize: 15, color: MUTED, letterSpacing: 2 }}>{`${String(CAT[r.category] ?? r.category).toUpperCase()} AWAY`}</span>
+                <span style={{ fontFamily: MONO, fontSize: 15, color: MUTED, letterSpacing: 2 }}>{`${catWord(r.category, Number(r.gap)).toUpperCase()} AWAY`}</span>
               </div>
               <span style={{ fontSize: 30, lineHeight: 1.3, flex: 1 }}>{`${r.full_name} passes ${r.next_name} for #${Number(r.rank_now) - 1} all-time`}</span>
             </div>
