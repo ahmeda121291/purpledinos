@@ -242,17 +242,17 @@ export default function LabDesk({ d }: { d: any }) {
             </div>
             <div className="glass lab-card">
               <div className="k muted" style={{ marginBottom: 8 }}>The East race</div>
-              <table className="t" style={{ width: "100%" }}>
+              <table className="t lab-east" style={{ width: "100%" }}>
                 <thead><tr><th>#</th><th>Team</th><th>W-L</th><th>L10</th><th>Diff</th><th>Power</th></tr></thead>
                 <tbody>
-                  {east.map((t: Team) => (
+                  {east.filter((t: Team) => t.seed <= 10 || t.abbr === "TOR").map((t: Team) => (
                     <tr key={t.abbr} style={t.abbr === "TOR" ? { background: "rgba(107,63,212,.28)" } : undefined}>
                       <td>{t.seed}</td><td style={{ fontWeight: t.abbr === "TOR" ? 800 : 500 }}>{t.short}</td><td>{t.wins}-{t.losses}</td><td>{t.l10.w}-{t.l10.l}</td><td>{sign(t.diff)}</td><td>#{t.powerRank}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              <p className="muted" style={{ margin: "10px 0 0", fontSize: 12.5 }}>Seeds 1–6 make the playoffs, 7–10 the play-in. Power is our rank of all 30 teams.</p>
+              <p className="muted" style={{ margin: "10px 0 0", fontSize: 12.5 }}>The top 10: seeds 1–6 make the playoffs, 7–10 the play-in. Power is our rank of all 30 teams.</p>
               <details style={{ marginTop: 10 }}>
                 <summary className="k muted" style={{ cursor: "pointer", fontSize: 11 }}>Power rankings, all 30 teams</summary>
                 <ol className="lab-power">{power.map((t: Team) => <li key={t.abbr} className={t.abbr === "TOR" ? "me" : ""}><span className="mono muted">{t.powerRank}</span><span>{t.short}</span><span className="mono muted">{t.wins}-{t.losses}</span><span className="mono">{sign(t.power)}</span></li>)}</ol>

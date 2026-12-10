@@ -298,10 +298,10 @@ tr.cmp-row td{background:rgba(107,63,212,.14)}
 .smini-b:hover,.smini-b:focus-visible{color:var(--gold);border-color:rgba(217,184,120,.55);transform:translateY(-2px)}
 
 /* ---- Stats Lab v3: one column, every section the same shape (headline, then one list or table) ---- */
-.lab-jump{max-width:1180px;display:flex;gap:8px;flex-wrap:wrap;padding-top:28px;padding-bottom:4px}
+.lab-jump{display:flex;gap:8px;flex-wrap:wrap;padding-top:28px;padding-bottom:4px}
 .lab-jump .chip{text-decoration:none;color:var(--soft);min-height:40px;padding:0 16px;font-size:14px;background:rgba(20,17,26,.6)}
 .lab-jump .chip:hover{color:var(--ink);border-color:var(--gold)}
-.lab-sec{padding-top:80px;max-width:1180px;scroll-margin-top:80px}
+.lab-sec{padding-top:80px;scroll-margin-top:80px}
 .lab-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 40px;flex-wrap:wrap;margin-bottom:24px}
 .lab-h2{margin:0;font-weight:800;font-size:clamp(32px,4vw,52px);line-height:1;letter-spacing:-.035em}
 .lab-h2 .se{font-size:1.1em}
@@ -333,8 +333,11 @@ tr.cmp-row td{background:rgba(107,63,212,.14)}
 .lab-units li{display:grid;grid-template-columns:minmax(0,1fr) auto 64px;gap:12px;align-items:center;padding:9px 0;border-top:1px solid rgba(243,238,230,.08)}
 .lab-unit-name{font-size:15px}
 .lab-tape{width:100%}
-.lab-tape th,.lab-tape td{text-align:center}
-.lab-tape td:first-child,.lab-tape td:last-child{font-size:16px}
+table.t.lab-tape th,table.t.lab-tape td{text-align:center}
+table.t.lab-tape td:first-child,table.t.lab-tape td:last-child{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:16px;color:var(--ink)}
+table.t.lab-tape td:first-child,table.t.lab-tape th:first-child{text-align:left}table.t.lab-tape td:last-child,table.t.lab-tape th:last-child{text-align:right}
+table.t.lab-tape td:nth-child(2){font-family:inherit;font-size:13.5px}
+table.t.lab-east td:nth-child(2),table.t.lab-east th:nth-child(2){text-align:left;font-family:inherit;font-size:15px}
 .lab-facts{display:grid;gap:16px;align-content:start}
 .lab-facts p{margin:6px 0 0;font-size:15.5px;line-height:1.45}
 .lab-strip{display:grid;gap:0;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid rgba(243,238,230,.12);border-radius:22px;background:linear-gradient(160deg,rgba(255,255,255,.065),rgba(255,255,255,.02))}
