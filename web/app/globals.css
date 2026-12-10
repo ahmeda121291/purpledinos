@@ -419,8 +419,10 @@ a.gs-cell:hover{background:rgba(243,238,230,.04)}
 .clip-grid{display:grid;gap:22px 18px;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr))}
 
 /* Player page: career tiles in even rows (8 = 4x2, never a lone tile), best nights as a list */
-.stat-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media (max-width:640px){.stat-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat-tiles{grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}
+.stat-tiles>div{padding:14px 16px!important}
+@media (max-width:1100px){.stat-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:560px){.stat-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .best-list{list-style:none;margin:0;padding:6px 22px;border-radius:22px}
 .best-list li{display:flex;align-items:center;gap:16px;padding:14px 0;border-top:1px solid rgba(243,238,230,.08)}
 .best-list li:first-child{border-top:0}

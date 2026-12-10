@@ -149,7 +149,7 @@ export default async function Home() {
         {lastHref ? <Link className="btn btn-o sm" href={lastHref} style={{ alignSelf: "flex-start" }}>Full recap and box score →</Link> : null}
       </article>
       {grades ? (
-        <article className="glass" style={{ display: "flex", flexDirection: "column", gap: 12, padding: 28, minWidth: 0, background: "linear-gradient(150deg, rgba(74,42,168,.45), rgba(16,13,24,.8))" }}>
+        <article className="glass" style={{ alignSelf: "start", display: "flex", flexDirection: "column", gap: 12, padding: 28, minWidth: 0, background: "linear-gradient(150deg, rgba(74,42,168,.45), rgba(16,13,24,.8))" }}>
           <span className="k gold">Jurassic Park Grades</span>
           <h3 style={{ margin: 0, fontWeight: 800, fontSize: 32, lineHeight: 1, letterSpacing: "-.03em" }}>Grade the squad. <span className="se">Argue with the numbers.</span></h3>
           {[...grades.rows].filter((r: any) => r.lab !== "INC").sort((x: any, y: any) => Number(y.lab_score) - Number(x.lab_score)).slice(0, 4).map((r: any) => (
@@ -159,7 +159,7 @@ export default async function Home() {
               {r.fan ? <GradeBadge g={r.fan} kind="fan" size={38} /> : null}
             </div>
           ))}
-          <Link className="btn btn-g sm" href={`${gameHref(grades.game)}#grade`} style={{ alignSelf: "flex-start", marginTop: "auto" }}>{grades.voters >= SHOW_COUNTS_FROM ? `Join ${grades.voters} fans grading →` : "Grade every Raptor →"}</Link>
+          <Link className="btn btn-g sm" href={`${gameHref(grades.game)}#grade`} style={{ alignSelf: "flex-start", marginTop: 8 }}>{grades.voters >= SHOW_COUNTS_FROM ? `Join ${grades.voters} fans grading →` : "Grade every Raptor →"}</Link>
         </article>
       ) : null}
     </div>
