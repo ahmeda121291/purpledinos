@@ -88,8 +88,13 @@ export const getLabDesk = cache(async () => {
   };
 
   const { tor, teams, splits, ups, downs, ahead } = pulse as any;
-  const hot = form.filter((f) => f.recent >= 3 && f.delta >= 1.5).slice(0, 3);
-  const cold = [...form].reverse().filter((f) => f.recent >= 3 && f.delta <= -1.5).slice(0, 3);
+  // Players listed as out don't belong in form talk or milestone watch for the next game.
+  const outNames = new Set(injuries.filter((x) => /^out$/i.test(String(x.status))).map((x) => x.name));
+  const out = form.filter((f) => f.recent === 0 || outNames.has(f.name));
+  const playing = form.filter((f) => !out.includes(f));
+  const watchable = (watch as any[]).filter((w) => !outNames.has(w.full_name));
+  const hot = playing.filter((f) => f.recent >= 3 && f.delta >= 1.5).slice(0, 3);
+  const cold = [...playing].reverse().filter((f) => f.recent >= 3 && f.delta <= -1.5).slice(0, 3);
 
   // ---- Talking points: a fixed order of the most useful angles, first five that the data supports.
   const points: Point[] = [];
@@ -122,7 +127,7 @@ export const getLabDesk = cache(async () => {
   } else if (close && close.w + close.l >= 4) {
     points.push({ id: "split", kicker: "Close games", text: `The Raptors are ${wl(close.w, close.l)} in games decided by 5 points or fewer.`, big: wl(close.w, close.l), sub: "in games decided by 5 points or fewer" });
   }
-  const m = (watch as any[]).filter((w) => CAT[w.category] && Number(w.gap) > 0).sort((a, b) => a.gap - b.gap)[0];
+  const m = watchable.filter((w) => CAT[w.category] && Number(w.gap) > 0).sort((a, b) => a.gap - b.gap)[0];
   if (m) {
     const [one, many] = CAT[m.category];
     points.push({ id: "milestone", kicker: "Milestone watch", text: `${m.full_name} is ${m.gap} ${m.gap === 1 ? one : many} from passing ${m.next_name} for ${ordinal(m.rank_now - 1)} on the Raptors' all-time ${many} list.`, big: String(m.gap), sub: `${m.gap === 1 ? one : many} for ${m.full_name} to pass ${m.next_name}` });
@@ -165,12 +170,12 @@ export const getLabDesk = cache(async () => {
       us: tor ? { record: wl(tor.wins, tor.losses), seed: tor.seed, conf: "East", diff: tor.diff, l10: wl(tor.l10.w, tor.l10.l), streak: tor.streak, power: tor.powerRank, ppg: tor.ppg, oppg: tor.oppg } : null,
       meetings: meetings.map((g) => ({ date: g.dateET, home: g.home, wl: g.wl, us: g.us, them: g.them })),
       injuries: injuries.slice(0, 8),
-      watch: (watch as any[]).filter((w) => CAT[w.category] && Number(w.gap) > 0 && Number(w.gap) <= 25).slice(0, 4).map((w) => {
+      watch: watchable.filter((w) => CAT[w.category] && Number(w.gap) > 0 && Number(w.gap) <= 25).slice(0, 4).map((w) => {
         const [one, many] = CAT[w.category];
         return { text: `${w.full_name} needs ${w.gap} ${w.gap === 1 ? one : many} to pass ${w.next_name} for ${ordinal(w.rank_now - 1)} all-time` };
       }),
     };
   }
 
-  return { season: sid, points: points.slice(0, 5), form, hot, cold, lineups, nextGame, pulse };
+  return { season: sid, points: points.slice(0, 5), form: playing, out: out.map((f) => f.name), hot, cold, lineups, nextGame, pulse };
 });

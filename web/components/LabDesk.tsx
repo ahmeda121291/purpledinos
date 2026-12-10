@@ -69,7 +69,7 @@ function UnitList({ title, units, tone }: { title: string; units: Unit[]; tone: 
 }
 
 export default function LabDesk({ d }: { d: any }) {
-  const { points, form, hot, cold, lineups, nextGame: ng, pulse } = d;
+  const { points, form, out, hot, cold, lineups, nextGame: ng, pulse } = d;
   const { tor, ranks, series, east, teams, ahead } = pulse;
   const allText = points.map((p: any, i: number) => `${i + 1}. ${p.text}`).join("\n") + `\n\nvia purpledinos.ca/stats-lab`;
   const power = [...teams].sort((a: Team, b: Team) => a.powerRank - b.powerRank);
@@ -145,6 +145,7 @@ export default function LabDesk({ d }: { d: any }) {
                 </tbody>
               </table>
             </div>
+            {out?.length ? <p className="muted" style={{ margin: "10px 0 0", fontSize: 13 }}>Not playing right now: {out.join(", ")}.</p> : null}
           </div>
         </section>
       ) : null}
