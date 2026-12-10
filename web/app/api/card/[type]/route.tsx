@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ImageResponse } from "next/og";
 import { CARD_META, CARD_TYPES, CardType, getCard } from "@/lib/cards";
-import { fmt } from "@/lib/data";
+import { catWord, fmt } from "@/lib/data";
 
 import { W, H, GOLD, INK, MUTED, SOFT, LILAC, PURPLE, MONO, SANS, fonts, fallbackCard, K, Serif, Frame } from "@/lib/cardkit";
 
@@ -146,7 +146,7 @@ function render(type: CardType, d: any) {
           <div style={{ display: "flex", alignItems: "center", gap: 48 }}>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 330 }}>
               <span style={{ fontFamily: MONO, fontSize: 230, lineHeight: 0.9, color: GOLD }}>{fmt.int(r.gap)}</span>
-              <K size={24} color={SOFT}>{r.category} to go</K>
+              <K size={24} color={SOFT}>{catWord(r.category, Number(r.gap))} to go</K>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 18, flex: 1 }}>
               <div style={{ display: "flex", flexWrap: "wrap", fontSize: 54, fontWeight: 800, lineHeight: 1.05, letterSpacing: -2 }}>

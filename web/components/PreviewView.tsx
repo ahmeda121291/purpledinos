@@ -5,6 +5,8 @@ import { playerHref } from "@/lib/slug";
 import { ShareActions, ShareKit } from "./ShareCard";
 import { availableCards, shareText, PREVIEW_CARD_NAMES, type PreviewCardKind } from "@/lib/previewCards";
 import { oneBig } from "@/lib/oneNumber";
+import { PickRow } from "./QuickPicks";
+import { toSlate, type PickSlate } from "@/lib/picks";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-CA", { timeZone: "America/Toronto", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).replace(/\./g, "");
 const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" }).replace(/\./g, "");
@@ -30,7 +32,7 @@ function Form({ team, games }: { team: string; games: any[] }) {
   );
 }
 
-function Call({ p, res }: { p: any; res?: any }) {
+function Call({ p, res, slate }: { p: any; res?: any; slate?: PickSlate | null }) {
   const big = p.line == null ? (p.call === "yes" ? "YES" : "NO") : `${p.call === "over" ? "OVER" : "UNDER"} ${p.line}`;
   const graded = res && res.hit !== null && res.hit !== undefined;
   return (
@@ -44,6 +46,7 @@ function Call({ p, res }: { p: any; res?: any }) {
       <div className="mono" style={{ fontSize: 34, fontWeight: 600, color: "var(--gold)", letterSpacing: "-.02em", lineHeight: 1 }}>{big}</div>
       <div style={{ fontWeight: 700, fontSize: 18, letterSpacing: "-.015em" }}>{p.text}</div>
       {p.why ? <p className="soft" style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>{p.why}</p> : null}
+      {slate ? (() => { const item = slate.picks.find((x) => x.id === String(p.id)); return item ? <div style={{ marginTop: "auto" }}><PickRow slate={slate} p={item} /></div> : null; })() : null}
     </article>
   );
 }
@@ -52,6 +55,7 @@ export default function PreviewView({ pv }: { pv: any }) {
   const f = pv.facts, c = pv.content, g = f.game;
   const opp = g.opponent;
   const graded = pv.graded;
+  const slate = toSlate(pv);
   const resById = new Map(((graded?.results as any[]) ?? []).map((r) => [r.id, r]));
   const torForm = (f.last5 as any[]).find((t) => t.team === "TOR")?.games ?? [];
   const oppForm = (f.last5 as any[]).find((t) => t.team !== "TOR")?.games ?? [];
@@ -182,10 +186,10 @@ export default function PreviewView({ pv }: { pv: any }) {
             <div className="k gold" style={{ marginBottom: 12 }}>{graded ? `Graded · ${graded.hits}/${graded.total}` : "On the record"}</div>
             <h2 id="calls-h" className="h2">The Lab&apos;s <span className="se" style={{ fontSize: "1.1em" }}>three calls</span></h2>
           </div>
-          <p className="soft" style={{ margin: 0, maxWidth: "26em" }}>{graded ? "Checked against the box score the morning after. No take-backs." : "Graded the morning after against the box score. We keep score on ourselves."}</p>
+          <p className="soft" style={{ margin: 0, maxWidth: "26em" }}>{graded ? "Checked against the box score after the final. No take-backs." : "Make your own call on each one before tip. No sign-in. We grade the Lab and you after the final."}</p>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(280px,100%),1fr))", gap: 20 }}>
-          {((pv.picks as any[]) ?? []).map((p) => <Call key={p.id} p={p} res={resById.get(p.id)} />)}
+          {((pv.picks as any[]) ?? []).map((p) => <Call key={p.id} p={p} res={resById.get(p.id)} slate={slate} />)}
         </div>
         {(pv.picks as any[])?.length ? share("calls") : null}
       </section>

@@ -217,7 +217,7 @@ function NextScreen({ s }: { s: Extract<Screen, { kind: "next" }> }) {
           </div>
         ) : null}
         <Ctas>
-          <Link className="btn btn-g sm" href="/play" onClick={() => track("hero_action", { screen: "next", action: "picks" })}>Beat the Lab&apos;s calls →</Link>
+          <Link className="btn btn-g sm" href="/#picks" onClick={() => track("hero_action", { screen: "next", action: "picks" })}>Make your three calls →</Link>
           {s.previewHref ? <Link className="btn btn-o sm" href={s.previewHref}>Read the preview</Link> : null}
         </Ctas>
       </div>

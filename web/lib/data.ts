@@ -1,4 +1,5 @@
 import { db } from "./supabase";
+import { getInjuries } from "./feeds";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Row = Record<string, any>;
@@ -31,7 +32,21 @@ export async function getLastGame() {
 
 export const getSeasonPulse = () => rpc("season_pulse");
 export const getTrendReport = () => rpc("trend_report");
-export const getRecordWatch = (limit = 8) => rpc("record_watch", { p_limit: limit });
+// Record watch, minus anyone ESPN lists as out: a milestone he can't reach tonight isn't one to watch.
+export async function getRecordWatch(limit = 8): Promise<Row[]> {
+  const [rows, out] = await Promise.all([rpc("record_watch", { p_limit: limit + 8 }), outPlayers()]);
+  return rows.filter((w) => !out.has(w.full_name)).slice(0, limit);
+}
+
+/** Names ESPN lists as "Out" for Toronto right now. */
+export async function outPlayers(): Promise<Set<string>> {
+  const inj = await getInjuries().catch(() => []);
+  return new Set(inj.filter((x) => /^out$/i.test(String(x.status))).map((x) => x.name));
+}
+
+const CAT_ONE: Record<string, string> = { points: "point", rebounds: "rebound", assists: "assist", steals: "steal", blocks: "block", threes: "three", games: "game" };
+/** "1 three", "2 threes": the stat word to go with a count. */
+export const catWord = (category: string, n: number) => (Math.abs(Number(n)) === 1 ? CAT_ONE[String(category).toLowerCase()] ?? category : String(category).toLowerCase());
 export const getOnThisDay = async () => (await rpc("on_this_day"))[0] ?? null;
 
 export async function getCurrentSeason(): Promise<Row | null> {

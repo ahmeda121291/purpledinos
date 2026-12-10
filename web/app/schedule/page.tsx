@@ -6,6 +6,7 @@ import { getSchedule, fmtDay, fmtTime, type Game } from "@/lib/schedule";
 import { db } from "@/lib/supabase";
 import { sharePreview } from "@/lib/seo";
 import { gameHref } from "@/lib/gameHref";
+import CalendarSubscribe from "@/components/CalendarSubscribe";
 
 export const revalidate = 300;
 export const metadata: Metadata = {
@@ -42,6 +43,7 @@ export default async function SchedulePage() {
             <span className="chip">Record {w}–{l}</span><span className="chip">Home {rec(home)}</span><span className="chip">Road {rec(away)}</span><span className="chip">Last 10 {rec(done.slice(-10))}</span>
           </div>
         ) : null}
+        <div style={{ marginTop: 24 }}><CalendarSubscribe /></div>
         {[...byMonth.entries()].map(([m, list]) => (
           <section key={m} className="sec" style={{ paddingTop: 40 }} aria-label={m}>
             <h2 className="k gold" style={{ margin: "0 0 12px", fontSize: 13 }}>{m}</h2>
