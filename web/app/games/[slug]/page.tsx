@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Header, Footer, X_URL } from "@/components/Chrome";
 import GradeBoard, { GradeBadge } from "@/components/GradeBoard";
-import { ClipRail } from "@/components/Highlight";
+import { ClipCard } from "@/components/Highlight";
 import { ShareActions } from "@/components/ShareCard";
 import Tip from "@/components/Tip";
 import { gameClips } from "@/lib/clips";
@@ -103,7 +103,7 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
     <div style={{ overflow: "hidden" }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <Header active="schedule" />
-      <main className="wrap" style={{ paddingTop: 48, maxWidth: 1080 }}>
+      <main className="wrap" style={{ paddingTop: 48 }}>
         <nav aria-label="Breadcrumb" className="k muted" style={{ fontSize: 11, marginBottom: 22 }}>
           <Link href="/" className="ul muted">Home</Link> <span aria-hidden>/</span> <Link href="/schedule" className="ul muted">Schedule</Link> <span aria-hidden>/</span> <span className="soft">{shortDay(game.game_date)} {game.is_home ? "vs" : "at"} {game.opponent_abbr}</span>
         </nav>
@@ -355,7 +355,7 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
           <section style={{ paddingTop: 64 }} aria-labelledby="plays-h">
             <div className="k gold" style={{ marginBottom: 10 }}>The tape</div>
             <h2 id="plays-h" className="h2" style={{ fontSize: "clamp(30px,4vw,48px)", marginBottom: 18 }}>The plays behind <span className="se" style={{ fontSize: "1.08em" }}>the grades</span></h2>
-            <ClipRail clips={clips.slice(0, 10)} width={320} />
+            <div className="clip-grid">{clips.slice(0, 8).map((c) => <ClipCard key={c.id} c={c} width="100%" />)}</div>
           </section>
         ) : null}
 

@@ -1,4 +1,4 @@
-import { ClipRail, type Clip } from "./Highlight";
+import { ClipCard, type Clip } from "./Highlight";
 import { GradeBadge } from "./GradeBoard";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
@@ -98,32 +98,30 @@ export default function GradesView({ g, history, latestId, jerseys = {}, clips =
             <div className="k gold" style={{ marginBottom: 12 }}>The tape</div>
             <h2 id="plays-h" className="h2" style={{ marginBottom: 8 }}>The plays behind <span className="se" style={{ fontSize: "1.1em" }}>the grades</span></h2>
             <p className="soft" style={{ margin: "0 0 28px", maxWidth: "36em" }}>Official clips from this game, filed under the player. Tap to watch, then decide if the Lab got it right.</p>
-            {(g.rows as any[]).map((r) => {
-              const mine = clips.filter((c) => c.players?.[0] === r.full_name);
-              if (!mine.length) return null;
-              return (
-                <div key={r.full_name} style={{ padding: "22px 0 6px", borderTop: "1px solid rgba(243,238,230,.1)" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 14 }}>
-                    <GradeBadge g={r.lab} kind="lab" size={44} />
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: 20, letterSpacing: "-.02em" }}>{r.full_name}</div>
-                      <div className="mono muted" style={{ fontSize: 12.5 }}>{r.pts} PTS · {r.reb} REB · {r.ast} AST · {mine.length} {mine.length === 1 ? "clip" : "clips"}</div>
+            {/* One even grid of clips, each filed under its player with his Lab grade: no one-clip rows. */}
+            <div className="clip-grid">
+              {(g.rows as any[]).flatMap((r) => clips.filter((c) => c.players?.[0] === r.full_name).map((c) => (
+                <div key={c.id} style={{ display: "grid", gap: 10, minWidth: 0, alignContent: "start" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                    <GradeBadge g={r.lab} kind="lab" size={34} />
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 700, fontSize: 16, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.full_name}</div>
+                      <div className="mono muted" style={{ fontSize: 12 }}>{r.pts} PTS · {r.reb} REB · {r.ast} AST</div>
                     </div>
                   </div>
-                  <ClipRail clips={mine} width={340} />
+                  <ClipCard c={c} width="100%" />
                 </div>
-              );
-            })}
-            {(() => {
-              const named = new Set((g.rows as any[]).map((r) => r.full_name));
-              const team = clips.filter((c) => !c.players?.length || !named.has(c.players[0]));
-              return team.length ? (
-                <div style={{ padding: "22px 0 6px", borderTop: "1px solid rgba(243,238,230,.1)" }}>
-                  <div style={{ fontWeight: 700, fontSize: 20, letterSpacing: "-.02em", marginBottom: 14 }}>Team plays &amp; pressers</div>
-                  <ClipRail clips={team} width={340} />
-                </div>
-              ) : null;
-            })()}
+              )))}
+              {(() => {
+                const named = new Set((g.rows as any[]).map((r) => r.full_name));
+                return clips.filter((c) => !c.players?.length || !named.has(c.players[0])).map((c) => (
+                  <div key={c.id} style={{ display: "grid", gap: 10, minWidth: 0, alignContent: "start" }}>
+                    <div style={{ fontWeight: 700, fontSize: 16, minHeight: 34, display: "flex", alignItems: "center" }}>Team plays &amp; pressers</div>
+                    <ClipCard c={c} width="100%" />
+                  </div>
+                ));
+              })()}
+            </div>
           </section>
         ) : null}
       </main>
