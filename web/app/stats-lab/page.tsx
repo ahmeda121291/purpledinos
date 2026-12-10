@@ -29,7 +29,7 @@ export default async function StatsLab() {
         <div className="wrap rise" style={{ position: "relative", paddingTop: 72, paddingBottom: 48 }}>
           <div className="k gold" style={{ marginBottom: 14 }}>Stats Lab · {season?.season_id} · updated after every game</div>
           <h1 style={{ margin: 0, fontWeight: 800, lineHeight: 0.92, letterSpacing: "-.05em", fontSize: "clamp(52px, 8vw, 112px)" }}>The Raptors, <span className="se">in numbers</span></h1>
-          <p className="soft" style={{ margin: "18px 0 0", fontSize: 19, maxWidth: "36em" }}>What to say about this team right now, who&apos;s playing well, which lineups work and what to watch next game. Every number has a copy button and a share image.</p>
+          <p className="soft" style={{ margin: "18px 0 0", fontSize: 19, maxWidth: "36em" }}>What to say about the Raptors today, who&apos;s playing well and what to watch next game. Copy any line, or post it as an image.</p>
         </div>
       </section>
 
@@ -38,7 +38,7 @@ export default async function StatsLab() {
       <section id="explorer" className="wrap lab-sec" style={{ paddingBottom: 40 }}>
         <div className="sechead">
           <div><div className="k gold" style={{ marginBottom: 10 }}>Dig in</div><h2 className="lab-h2">Look anything <span className="se">up</span></h2></div>
-          <span className="lab-note">Every player, lineup and game since 1995. Every view has its own link, and any table can become a chart.</span>
+          <span className="lab-note">Every player, lineup and game since 1995. Look up the number you need, then share the link or make it a chart.</span>
         </div>
         <Suspense fallback={<p className="soft">Loading the explorer…</p>}>
           <StatsExplorer seasons={seasons} />

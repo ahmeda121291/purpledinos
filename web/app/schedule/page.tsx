@@ -65,12 +65,12 @@ export default async function SchedulePage() {
                           {id ? (
                             <Link href={id} className="mono ul" style={{ color: g.wl === "W" ? "var(--gold)" : "var(--soft)" }} aria-label={`${g.wl === "W" ? "Win" : "Loss"} ${g.us}–${g.them} ${g.home ? "vs" : "at"} ${g.opp}: box score and grades`}>{g.wl} {g.us}–{g.them}</Link>
                           ) : <span className="mono" style={{ color: g.wl === "W" ? "var(--gold)" : "var(--soft)" }}>{g.wl} {g.us}–{g.them}</span>}
-                          {id ? <Link href={id} className="k gold" style={{ fontSize: 11 }}>Box score</Link> : null}
+                          {id ? <Link href={id} className="k gold" style={{ fontSize: 11 }}>Grades and box score</Link> : null}
                         </>
                       ) : g.live ? <span className="mono">{g.us}–{g.them}</span> : (
                         <>
                           <span className="mono soft">{g.tbd ? "TBD" : fmtTime(g.tipISO)}{g.tv ? ` · ${g.tv}` : ""}</span>
-                          {pv.has(g.dateET) ? <Link href={`/preview/${g.dateET}`} className="k gold" style={{ fontSize: 11 }}>Preview</Link> : null}
+                          {pv.has(g.dateET) ? <Link href={`/preview/${g.dateET}`} className="k gold" style={{ fontSize: 11 }}>Make your picks</Link> : null}
                         </>
                       )}
                     </span>

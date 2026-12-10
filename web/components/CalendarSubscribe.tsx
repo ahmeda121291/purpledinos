@@ -15,7 +15,7 @@ export default function CalendarSubscribe({ compact = false }: { compact?: boole
     <div className="glass" style={{ padding: compact ? "14px 18px" : "18px 22px", borderRadius: 20, display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
       <span style={{ flex: "1 1 260px", minWidth: 0 }}>
         <span className="k gold" style={{ display: "block", fontSize: 10.5 }}>Every game in your calendar</span>
-        <span className="soft" style={{ fontSize: 14.5 }}>Tip times update on their own. Each game links to the preview before tip and the grades after.</span>
+        <span className="soft" style={{ fontSize: 14.5 }}>Each game links to the Lab&apos;s calls before tip and the grades after.</span>
       </span>
       <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <a className="btn btn-g sm" href={`webcal://${FEED}`} onClick={() => track("calendar_subscribe", { how: "webcal" })}>iPhone / Mac / Outlook</a>

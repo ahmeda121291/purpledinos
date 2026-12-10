@@ -60,7 +60,7 @@ export default function GradeBoard({ gameId, rows: initial, open, jerseys = {}, 
     <div>
       {open ? (
         <div className="k muted" style={{ marginBottom: 16, fontSize: 11 }} aria-live="polite">
-          {done ? <><span className="gold">{done}/{total}</span> graded · change any grade until voting closes</> : "Tap a grade under each player. Lab = the numbers. You = yours. The fan consensus appears once five fans have graded a player."}
+          {done ? <><span className="gold">{done}/{total}</span> graded · {done >= 3 ? "your report card is ready" : `${3 - done} more and your report card is ready`}</> : "Tap a grade under each player. Grade three and your report card is ready to post."}
           {msg ? <span style={{ color: "#E5484D", marginLeft: 10 }}>{msg}</span> : null}
         </div>
       ) : null}
@@ -125,14 +125,14 @@ export default function GradeBoard({ gameId, rows: initial, open, jerseys = {}, 
         <div className="glass" role="region" aria-label="Share your report card" style={{ position: "sticky", bottom: 12, zIndex: 20, marginTop: 18, padding: "12px 16px", borderRadius: 20, display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", background: "rgba(18,15,24,.96)", borderColor: "rgba(217,184,120,.5)", boxShadow: "0 18px 50px rgba(0,0,0,.55)" }}>
           <div style={{ flex: "1 1 180px", minWidth: 0 }}>
             <div style={{ fontWeight: 800 }}>Your report card is ready</div>
-            <div className="muted" style={{ fontSize: 13 }}>{done}/{total} graded · posts as an image with your grades next to the Lab&apos;s</div>
+            <div className="muted" style={{ fontSize: 13 }}>{done}/{total} graded · post it and see who agrees with you</div>
           </div>
           <ShareActions src={card} filename={`raptors-report-card-${gameId}.png`} text={`My report card for ${title} 🦖 Agree?`} url={link} />
         </div>
       ) : null}
       {open && done >= 1 ? (
         <div className="glass" style={{ marginTop: 14, padding: "18px 20px", borderRadius: 20 }}>
-          <EmailSignup source={emailSource} pitch="Get the grades link after every game" />
+          <EmailSignup source={emailSource} pitch="Grade the next game too. We'll email you the link the morning after." />
         </div>
       ) : null}
     </div>

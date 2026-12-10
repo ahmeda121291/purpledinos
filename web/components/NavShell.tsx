@@ -20,7 +20,7 @@ const PAGES: { label: string; href: string; hint: string }[] = [
   { label: "Previews", href: "/preview", hint: "Game previews" }, { label: "Lab vs You", href: "/play", hint: "Picks" },
   { label: "The Feed", href: "/feed", hint: "Raptors Twitter + Vibe Check" }, { label: "Pods", href: "/pods", hint: "Podcasts" },
   { label: "Chart Studio", href: "/stats-lab?tab=chart#explorer", hint: "Make a chart" },
-  { label: "Weekly email", href: "/email", hint: "Grades link + Monday recap" }, { label: "Archives", href: "/#archives", hint: "On this day, record book" },
+  { label: "Weekly email", href: "/email", hint: "Grades link + Monday recap" },
 ];
 const slug = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/['’.]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -91,7 +91,7 @@ export default function NavShell({ active }: { active: Active }) {
   useEffect(() => { document.body.style.overflow = sheet || search ? "hidden" : ""; return () => { document.body.style.overflow = ""; }; }, [sheet, search]);
 
   const chip = status?.chip;
-  const chipText = chip?.kind === "tip" && chip.tipISO ? `Tip-off in ${untilTip(chip.tipISO)}` : chip?.label;
+  const chipText = chip?.kind === "tip" && chip.tipISO ? `Picks lock in ${untilTip(chip.tipISO)}` : chip?.label;
   const showChip = chip && chip.kind !== "none" && chipText;
   const rdBadge = streak.n > 0 ? `🔥${streak.n}` : null;
   const rdDot = !streak.playedToday;
@@ -165,19 +165,18 @@ function Sheet({ status, streak, active, onClose, onSearch }: { status: any; str
   // The three habits first, then everything else.
   const groups: { title: string; items: { href: string; label: string; sub: string; big?: string; tone?: string; key?: Active }[] }[] = [
     { title: "Play · Pick · Grade", items: [
-      { href: "/raptordle", key: "raptordle", label: "Play Raptordle", sub: rd ? (rd.pct != null ? `#${rd.no} · ${rd.pct}% solved today` : `#${rd.no} is live`) : "The daily game", big: streak.n ? `🔥${streak.n}` : rd ? `#${rd.no}` : undefined, tone: "#3E9B5C" },
+      { href: "/raptordle", key: "raptordle", label: "Play Raptordle", sub: rd ? (rd.pct != null ? `#${rd.no} · ${rd.pct}% solved today` : "Guess today's mystery Raptor") : "Guess today's mystery Raptor", big: streak.n ? `🔥${streak.n}` : rd ? `#${rd.no}` : undefined, tone: "#3E9B5C" },
       { href: "/play", key: "play", label: "Pick", sub: nx ? `Beat the Lab's three calls ${nx.home ? "vs" : "at"} ${nx.opp}` : "Beat the Lab's three calls", tone: "var(--gold)" },
-      { href: last ? (last.href ?? `/grades/${last.id}`) : "/grades", key: "grades", label: "Grade", sub: last ? `${last.line} · grade them` : "Jurassic Park Grades", tone: "#B9A4F0" },
+      { href: last ? (last.href ?? `/grades/${last.id}`) : "/grades", key: "grades", label: "Grade", sub: last ? `${last.line} · grade the players` : "Grade every Raptor after every game", tone: "#B9A4F0" },
     ] },
     { title: "More", items: [
-      { href: "/stats-lab", key: "lab", label: "Stats Lab", sub: "Talking points, form, lineups" },
-      { href: "/schedule", key: "schedule", label: "Schedule", sub: nextLine ?? "The season", tone: "var(--gold)" },
-      { href: "/players", key: "players", label: "Players", sub: "Every Raptor since 1995" },
-      { href: "/preview", label: "Previews", sub: "The one number and the Lab's calls" },
+      { href: "/stats-lab", key: "lab", label: "Stats Lab", sub: "Five things to say about the team today" },
+      { href: "/schedule", key: "schedule", label: "Schedule", sub: nextLine ?? "Every game, in your calendar", tone: "var(--gold)" },
+      { href: "/players", key: "players", label: "Players", sub: "Look up any Raptor since 1995" },
+      { href: "/preview", label: "Previews", sub: "Read the Lab's calls, then make yours" },
       { href: "/feed", key: "feed", label: "The Feed", sub: v ? `Vibe ${v.score}/100 · ${v.label} ${v.emoji ?? ""}` : "Raptors Twitter, live", big: v ? String(v.score) : undefined, tone: "var(--gold)" },
-      { href: "/pods", key: "pods", label: "Pods", sub: "Raptors podcasts" },
-      { href: "/#archives", label: "Archives", sub: "On this day, record book" },
-      { href: "/email", key: "email", label: "Email", sub: "Grades link + Monday recap" },
+      { href: "/pods", key: "pods", label: "Pods", sub: "Every new Raptors episode" },
+      { href: "/email", key: "email", label: "Email", sub: "Get the grades link after every game" },
     ] },
   ];
   return (
