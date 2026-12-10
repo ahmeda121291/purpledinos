@@ -4,7 +4,7 @@ import Raptordle from "@/components/Raptordle";
 import { authConfigured } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
-const desc = "A daily Raptors Wordle: guess today's mystery Raptor from his numbers in Toronto. Eight tries, a new player every midnight, every Raptor since 1995. Free, no sign-up.";
+const desc = "A daily Raptors Wordle: guess today's mystery Raptor from his numbers in Toronto. Eight tries, a new player every midnight, every Raptor since 1995. Free to play.";
 export const metadata: Metadata = {
   title: "Raptordle: the daily Raptors Wordle, guess the mystery Raptor · Purple Dinos",
   description: desc,

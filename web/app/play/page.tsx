@@ -14,7 +14,7 @@ import { sharePreview } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Lab vs You · Raptors picks · Purple Dinos",
-  description: "Three calls every Raptors game. Make yours, see if you beat the Lab. See if you can beat the Lab.",
+  description: "Three calls every Raptors game. Make yours and see if you can beat the Lab.",
   alternates: { canonical: "/play" }, ...sharePreview("Lab vs You: beat the Lab’s Raptors calls", "Three calls every Raptors game. Make yours, see if you beat the Lab.", "/opengraph-image"),
 };
 
