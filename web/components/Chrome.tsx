@@ -27,19 +27,15 @@ export function Footer({ email = true }: { email?: boolean } = {}) {
           <span className="muted" style={{ fontSize: 13 }}>Spot an error? <a href={`mailto:${SUPPORT_EMAIL}?subject=Spotted%20an%20error`} style={{ color: "var(--soft)" }}>{SUPPORT_EMAIL}</a> or DM <a href={X_URL} style={{ color: "var(--soft)" }}>@PurpleDinosTO</a></span>
         </div>
         <nav aria-label="Footer" style={{ display: "flex", gap: "4px 8px", flexWrap: "wrap", fontWeight: 500 }}>
-          <Link className="nl" href="/schedule">Schedule</Link>
+          <Link className="nl" href="/raptordle">Play Raptordle</Link>
+          <Link className="nl" href="/play">Pick</Link>
+          <Link className="nl" href="/grades">Grade</Link>
           <Link className="nl" href="/stats-lab">Stats Lab</Link>
+          <Link className="nl" href="/schedule">Schedule</Link>
           <Link className="nl" href="/players">Players</Link>
-          <Link className="nl" href="/grades">Grades</Link>
-          <Link className="nl" href="/raptordle">Raptordle</Link>
-          <Link className="nl" href="/#archives">Archives</Link>
           <Link className="nl" href="/feed">Feed</Link>
-          <Link className="nl" href="/fan">Fan Diagnosis</Link>
-          <Link className="nl" href="/pack">6ix Pack</Link>
-          <Link className="nl" href="/play">Lab vs You</Link>
-          <Link className="nl" href="/ask">Ask the Lab</Link>
-          <Link className="nl" href="/wire">Get on the Wire</Link>
           <Link className="nl" href="/pods">Pods</Link>
+          <Link className="nl" href="/#archives">Archives</Link>
           <Link className="nl" href="/email">Weekly email</Link>
           <Link className="nl" href="/privacy">Privacy</Link>
         </nav>

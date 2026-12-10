@@ -15,8 +15,9 @@ export async function GET() {
 > Independent Toronto Raptors fan site (purpledinos.ca), made in Toronto. Raptors stats, game previews, player grades, lineups, highlights and franchise history going back to 1995. Not affiliated with the Raptors, MLSE or the NBA.
 
 ## Key pages
-- [Home](https://www.purpledinos.ca/): next game, last game decoded, highlight reel, record watch.
-- [Fan Diagnosis](https://www.purpledinos.ca/fan): Raptors fans tag @PurpleDinosTO on X with "diagnose me"; the Lab reads their public Raptors posts and replies with one of twelve fan archetypes, a Raptors player comparison and a doom meter. Also a weekly Raptors Twitter Mood Index.
+- [Home](https://www.purpledinos.ca/): leads with whatever you can do right now: make your three picks on game day, grade the players after the game, or play Raptordle on off days.
+- [Raptordle](https://www.purpledinos.ca/raptordle): a daily game. Guess the mystery Raptor from his stats in eight guesses.
+- [Lab vs You](https://www.purpledinos.ca/play): three picks before every game, graded after the final against the Lab's calls.
 - [Game preview](https://www.purpledinos.ca/preview): the next game previewed from the numbers, with three calls graded after the game.${pv ? `\n- [Latest preview: Raptors ${pv.is_home ? "vs" : "at"} ${pv.opponent}, ${pv.game_date}](https://www.purpledinos.ca/preview/${pv.game_date}): ${(pv as any).content?.headline ?? ""}` : ""}
 - [Jurassic Park Grades](https://www.purpledinos.ca/grades): a letter grade for every Raptor after every game, from the Lab (numbers) and from fans.${g ? `\n- [Latest game: ${g.wl} ${g.team_pts}-${g.opp_pts} ${g.is_home ? "vs" : "at"} ${g.opponent_abbr}, ${g.game_date}](https://www.purpledinos.ca${gameHref(g as any)}): box score, recap, Lab and fan grades` : ""}
 - [Schedule and results](https://www.purpledinos.ca/schedule): every Raptors game this season. Each result links to a game page at /games/{date}-raptors-{vs|at}-{opponent} with a plain recap, the box score with a Lab and fan grade for every Raptor, what decided the game, game flow and new highs.

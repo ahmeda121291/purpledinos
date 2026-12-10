@@ -5,6 +5,9 @@ import type { Game } from "@/lib/schedule";
 export type HeroKind = "live" | "next" | "grades" | "raptordle" | "vibe" | "pulse" | "record";
 export type Moment = "live" | "gameday" | "postgame" | "eve" | "break" | "offseason";
 export type Phase = "preseason" | "season" | "stretch" | "playoffs" | "offseason";
+// The one habit the home page leads with: the picks before a game, the grades after it,
+// Raptordle on the days in between. During a game the live scoreboard leads.
+export type Habit = "live" | "pick" | "grade" | "play";
 
 export type HeroPlan = {
   moment: Moment;
@@ -14,6 +17,7 @@ export type HeroPlan = {
   daysToNext: number | null;      // calendar days in Toronto, 0 = today
   gamesLeft: number;              // regular season
   showRecap: boolean;             // last game's recap still worth showing
+  habit: Habit;                   // what the home hero asks you to do right now
 };
 
 const TZ = "America/Toronto";
@@ -80,7 +84,17 @@ export function heroPlan(schedule: Game[], now: number, fallback?: { lastDate?: 
     offseason: ["raptordle", "record", "pulse", "vibe"],
   };
 
-  return { moment, phase, order: ORDER[moment], hoursSinceFinal, daysToNext, gamesLeft, showRecap: tail };
+  const HABIT: Record<Moment, Habit> = { live: "live", gameday: "pick", postgame: "grade", eve: "play", break: "play", offseason: "play" };
+  return { moment, phase, order: ORDER[moment], hoursSinceFinal, daysToNext, gamesLeft, showRecap: tail, habit: HABIT[moment] };
+}
+
+/** The habit the page can actually show: falls back to Raptordle (then to the scoreboard) when the data for it is missing. */
+export function leadHabit(plan: HeroPlan, has: { picks: boolean; grades: boolean; raptordle: boolean }): Habit | null {
+  const want = plan.habit;
+  if (want === "live") return "live";
+  if (want === "pick" && has.picks) return "pick";
+  if (want === "grade" && has.grades) return "grade";
+  return has.raptordle ? "play" : null;
 }
 
 export const MOMENT_LABEL: Record<Moment, string> = {

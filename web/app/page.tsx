@@ -25,7 +25,7 @@ import Tip from "@/components/Tip";
 import { SHOW_COUNTS_FROM } from "@/lib/counts";
 import PostCard, { type FeedPost } from "@/components/PostCard";
 import { getGamePage, gameHref, gameSlug, statLine } from "@/lib/game";
-import { heroPlan } from "@/lib/heroPlan";
+import { heroPlan, leadHabit, MOMENT_LABEL } from "@/lib/heroPlan";
 import { oneBig } from "@/lib/oneNumber";
 
 export const revalidate = 60;
@@ -94,7 +94,15 @@ export default async function Home() {
   if (v) S.vibe = { kind: "vibe", score: Number(v.score), label: v.label, emoji: v.emoji, summary: v.summary, delta: vd?.delta ?? null, since: vd ? `since ${vd.since}` : null };
   if (pulse?.tor) S.pulse = { kind: "pulse", record: `${pulse.tor.wins}–${pulse.tor.losses}`, seed: pulse.tor.seed ?? null, power: pulse.tor.powerRank ?? null, diff: Number(pulse.tor.diff), l10: `${pulse.tor.l10.w}–${pulse.tor.l10.l}`, margins: (pulse.series as any[]).slice(-10).map((g) => ({ m: g.margin, opp: g.opp })) };
   if (watch.length) S.record = { kind: "record", items: (watch as any[]).slice(0, 4).map((w) => ({ name: w.full_name, gap: Number(w.gap), category: catWord(w.category, Number(w.gap)), next: w.next_name, rank: Number(w.rank_now) - 1, href: playerHref(w.full_name) })) };
-  const screens = plan.order.map((k) => S[k]).filter(Boolean) as Screen[];
+  // The lead: one habit, the thing to do right now. Picks on game day, grades after a final, Raptordle otherwise.
+  const lead = leadHabit(plan, { picks: !!slates.next, grades: !!grades, raptordle: !!rd });
+  const gradeNow = grades ? `${gameHref(grades.game)}#grade` : null;
+  const lastIsGraded = !!(grades && slates.last?.graded && grades.game.game_date === slates.last.game_date);
+  // The scoreboard follows the lead, without repeating it.
+  const skip = lead === "grade" ? "grades" : lead === "play" ? "raptordle" : null;
+  const screens = plan.order.filter((k) => k !== skip).map((k) => S[k]).filter(Boolean) as Screen[];
+  const topGrades = grades ? [...grades.rows].filter((r: any) => r.lab !== "INC").sort((x: any, y: any) => Number(y.lab_score) - Number(x.lab_score)).slice(0, 4) : [];
+  const pickWhen = slates.next ? `${slates.next.is_home ? "vs" : "at"} ${slates.next.opponent} · ${timeLabel(slates.next.tip)} ET` : "";
 
   // LED ticker
   const ticker: string[] = [];
@@ -164,13 +172,55 @@ export default async function Home() {
   return (
     <div style={{ overflow: "hidden" }}>
       <Header active="home" />
-      <Jumbotron screens={screens} ticker={ticker} mood={{ score: v ? Number(v.score) : null, surge: Math.abs(vd?.delta ?? 0) >= 10 }} moment={moment} record={season ? `${season.season_id} · ${season.wins}–${season.losses}` : null} />
 
-      {slates.next || slates.last?.graded ? (
+      {lead === "pick" && slates.next ? (
+        <section id="picks" className="wrap lead" aria-labelledby="lead-h" style={{ scrollMarginTop: 90 }}>
+          <div className="k gold lead-k">Game day · {pickWhen}</div>
+          <h1 id="lead-h" className="lead-h">Make your three calls. <span className="se">Beat the Lab.</span></h1>
+          <p className="soft lead-p">Ten seconds, no sign-in. Picks lock at tip-off, and after the final this spot shows your score next to the Lab&apos;s.</p>
+          <div style={{ maxWidth: 760 }}><QuickPicks next={slates.next} last={null} where="home_lead" /></div>
+        </section>
+      ) : lead === "grade" && grades ? (
+        <section className="wrap lead" aria-labelledby="lead-h">
+          <div className="k gold lead-k">Final · {grades.game.wl} {grades.game.team_pts}–{grades.game.opp_pts} {grades.game.is_home ? "vs" : "at"} {teamName(grades.game.opponent_abbr)} · {shortDate(grades.game.game_date)}</div>
+          <h1 id="lead-h" className="lead-h">Grade the squad. <span className="se">Argue with the Lab.</span></h1>
+          {last?.game.game_id === grades.game.game_id && recap ? <p className="soft lead-p">{recap}</p> : null}
+          <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(min(340px,100%), 1fr))", alignItems: "start" }}>
+            <article className="glass" style={{ display: "grid", gap: 10, padding: "20px 22px", borderRadius: 22 }}>
+              <span className="k gold" style={{ fontSize: 11 }}>The Lab&apos;s top grades</span>
+              {topGrades.map((r: any) => (
+                <div key={r.player_id} className="row" style={{ display: "flex", alignItems: "center", gap: 12, padding: "4px 2px" }}>
+                  <Link className="ul" href={playerHref(r.full_name)} style={{ flex: 1, color: "var(--ink)", fontWeight: 600 }}>{r.full_name}</Link>
+                  <GradeBadge g={r.lab} kind="lab" size={38} />
+                </div>
+              ))}
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 6 }}>
+                <Link className="btn btn-g" href={gradeNow ?? "/grades"}>{grades.voters >= SHOW_COUNTS_FROM ? `Join ${grades.voters} fans grading →` : "Grade every Raptor →"}</Link>
+                <Link className="btn btn-o sm" href={gameHref(grades.game)}>Recap and box score</Link>
+              </div>
+            </article>
+            {lastIsGraded ? <QuickPicks next={null} last={slates.last} where="home_lead" /> : null}
+          </div>
+        </section>
+      ) : lead === "play" && rd ? (
+        <section className="wrap lead" aria-labelledby="lead-h">
+          <div className="k gold lead-k">{MOMENT_LABEL[moment]} · Raptordle #{rd.no}</div>
+          <h1 id="lead-h" className="lead-h">Guess today&apos;s mystery Raptor. <span className="se">Eight guesses.</span></h1>
+          <p className="soft lead-p">{rd.played >= SHOW_COUNTS_FROM ? `${rd.played} played today and ${Math.round((100 * rd.solved) / rd.played)}% got him.` : "His stats as a Raptor are the only clues. A new one every midnight, so keep the streak going."}</p>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <Link className="btn btn-g" href="/raptordle">Play Raptordle #{rd.no} →</Link>
+            {slates.next ? <Link className="btn btn-o" href="#picks">Picks are open {slates.next.is_home ? "vs" : "at"} {slates.next.opponent}</Link> : null}
+          </div>
+        </section>
+      ) : null}
+
+      <Jumbotron screens={screens} ticker={ticker} mood={{ score: v ? Number(v.score) : null, surge: Math.abs(vd?.delta ?? 0) >= 10 }} moment={moment} record={season ? `${season.season_id} · ${season.wins}–${season.losses}` : null} second={!!lead && lead !== "live"} />
+
+      {lead !== "pick" && (slates.next || (lead !== "grade" && slates.last?.graded)) ? (
         <section id="picks" className="wrap" aria-labelledby="picks-h" style={{ paddingTop: 28, scrollMarginTop: 90 }}>
           <div className="k gold" style={{ marginBottom: 10 }}>Lab vs You</div>
           <h2 id="picks-h" className="h2" style={{ fontSize: "clamp(28px,3.6vw,42px)", marginBottom: 16 }}>Beat the Lab&apos;s <span className="se" style={{ fontSize: "1.08em" }}>calls</span></h2>
-          <QuickPicks next={slates.next} last={slates.last} gradeHref={grades && slates.last && grades.game.game_date === slates.last.game_date ? `${gameHref(grades.game)}#grade` : null} />
+          <QuickPicks next={slates.next} last={lead === "grade" ? null : slates.last} gradeHref={lastIsGraded ? gradeNow : null} />
         </section>
       ) : null}
 
@@ -179,7 +229,7 @@ export default async function Home() {
       {/* Your daily three: the habit loop */}
       <section className="wrap" aria-label="Today" style={{ paddingTop: 28, paddingBottom: 8 }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px,100%), 1fr))", gap: 14 }}>
-          {rd ? (
+          {rd && lead !== "play" ? (
             <Link href="/raptordle" className="glass lift" style={{ display: "flex", alignItems: "center", gap: 16, padding: "18px 22px", color: "var(--ink)", textDecoration: "none", borderRadius: 22 }}>
               <span className="mono" style={{ fontSize: 30, color: "#3E9B5C" }}>#{rd.no}</span>
               <span><span className="k gold" style={{ fontSize: 10.5 }}>Today&apos;s Raptordle</span><span style={{ display: "block", fontWeight: 700 }}>{rd.played >= SHOW_COUNTS_FROM ? `${rd.played} played · ${Math.round((100 * rd.solved) / rd.played)}% got him` : "Guess the mystery Raptor"}</span></span>
@@ -249,8 +299,8 @@ export default async function Home() {
         <p className="soft" style={{ margin: 0, fontSize: 16, display: "flex", gap: "8px 20px", flexWrap: "wrap" }}>
           <span className="k gold" style={{ fontSize: 11, alignSelf: "center" }}>More from the Lab</span>
           <Link className="ul" href="/stats-lab">Stats Lab: where the team really is</Link>
-          <Link className="ul" href="/ask">Ask the Lab any Raptors stat</Link>
-          <Link className="ul" href="/fan">What kind of fan are you?</Link>
+          <Link className="ul" href="/players">Every Raptor since 1995</Link>
+          <Link className="ul" href="/schedule">The schedule, on your calendar</Link>
         </p>
       </section>
 

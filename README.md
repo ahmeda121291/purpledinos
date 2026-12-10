@@ -6,6 +6,9 @@ Owner: Ahmed Awad (ahmed@purpledinos.ca). Last updated: Dec 5, 2026.
 
 ---
 
+
+**Dec 10 2026 refocus: Play, Pick, Grade.** The site has three habits: Raptordle (daily), picks (game day) and grades (after the game). The main nav is those three verbs (Play = `/raptordle`, Pick = `/play`, Grade = `/grades`); Stats Lab, Schedule, Players, Previews, Feed, Pods, Archives and Email live under More. The home page leads with whichever habit is live (`lib/heroPlan.ts` `habit` + `leadHabit`): picks on game day, grade it plus your score against the Lab after a final, Raptordle on other days; during a game the live scoreboard leads. Fan Diagnosis, Ask the Lab, Get on the Wire and the 6ix Pack were cut: their pages are gone and old URLs 308 (`/fan` → `/`, `/ask` and `/pack` → `/stats-lab`, `/wire` → `/feed`, set in `next.config.ts`). Their X jobs (mention replies for diagnose me / ask / wire, the fan Mood Index post, the pack post) no longer run in `/api/cron/fan`. Tables and `lib/fan.ts`, `lib/ask.ts`, `lib/wire.ts` are kept; `/api/fan/mood` stays because link cards use it.
+
 ## Contents
 
 1. [Where everything lives](#1-where-everything-lives)
@@ -75,13 +78,9 @@ supabase/   schema migration (core tables); later changes were applied live
 | `/grades/[gameId]/mine` | A fan's own report card (shareable image) |
 | `/raptordle` | **Raptordle**, the daily guessing game (see 5.1) |
 | `/play` | **Lab vs You**: three calls per game, a season leaderboard (sign in with X or email) |
-| `/fan`, `/fan/[handle]` | **Fan Diagnosis**: mention @PurpleDinosTO and the Lab diagnoses your Raptors-fan archetype from your posts. Cool by default; "roast me" gets the roast version. Result pages with superpower, signature move, game-night habits and stats; share cards in three sizes (`/api/fan/card/{handle}?f=wide|square|story`, `&dl=1` downloads); Mood Index. Only people who asked are ever diagnosed |
 | `/preview`, `/preview/[date]` | Game previews: fact sheet, the one number, the Lab's three graded calls, shareable 4:5 cards |
-| `/ask` | **Ask the Lab**: stats questions answered from our database (on X or the site), with an answer card |
 | `/feed` | Raptors Twitter: 19 beat/team accounts, follows the schedule (live, post-game, game day, off day) |
 | `/pods` | Raptors podcast directory (submit a feed; Raptors episodes only) |
-| `/pack` | **The 6ix Pack**: six daily creator cards in three sizes, free to post |
-| `/wire` | **Get on the Wire**: apply to be featured; admin review at `/wire/review` |
 | `/email` | "Grade every game" signup (game-night grades link + Monday recap) |
 | `/c/[type]`, `/v` | Public share pages for post cards and Chart Studio images |
 | `/cards`, `/cards/queue` | Private: every card type and the post queue (preview) |
@@ -89,7 +88,7 @@ supabase/   schema migration (core tables); later changes were applied live
 | `/privacy` | Privacy policy (linked in the footer). Also the Meta app's privacy URL; `/privacy#delete` is its data deletion URL |
 | ~~`/cards/engage`~~ | Retired Dec 5, 2026 (PR #19). Replies and quote posts for @PurpleDinosTO now live in the **Purple Dinos Desk** artifact (see 4.3). `engage_drafts` and `engage_log` tables are kept (read-only history) |
 
-**Image endpoints** (1200x675 unless noted, built with `next/og`): `/api/card/[type]` (post cards), `/api/pulse-card/[kind]` (Team Pulse), `/api/grades/card/[gameId]` (report cards), `/api/ingame/[kind]/[id]` (halftime, end-of-3rd), `/api/preview-card/...`, `/api/fan/card/...`, `/api/ask/card/...`, `/api/wire/card/...`, `/api/viz` (charts/tables), `/api/raptordle/og`. Add `?dl=1` to download where supported.
+**Image endpoints** (1200x675 unless noted, built with `next/og`): `/api/card/[type]` (post cards), `/api/pulse-card/[kind]` (Team Pulse), `/api/grades/card/[gameId]` (report cards), `/api/ingame/[kind]/[id]` (halftime, end-of-3rd), `/api/preview-card/...`, `/api/viz` (charts/tables), `/api/raptordle/og`. Add `?dl=1` to download where supported.
 
 ---
 
@@ -99,7 +98,7 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 
 | Job | Schedule | Route | Runs |
 |---|---|---|---|
-| purpledinos-fan | every 2 min | `/api/cron/fan` | **In-game posts** (halftime, end-of-3rd) first, then Vibe Check, 6ix Pack post, Fan Diagnosis queue, Ask the Lab, the Wire, pods refresh, reply-to-grade, weekly email, game-night grades email |
+| purpledinos-fan | every 2 min | `/api/cron/fan` | **In-game posts** (halftime, end-of-3rd) first, then Vibe Check, pods refresh, reply-to-grade, weekly email, game-night grades email |
 | purpledinos-feed | every 5 min | `/api/cron/feed` | Fast post-game sync from ESPN, then the feed, highlights and the voices lane (hourly, every 30 min after games) |
 | purpledinos-poster | every 15 min | `/api/cron/posts` | The X posting engine (section 4) |
 | purpledinos-preview | :07 :22 :37 :52 | `/api/cron/preview` | Game previews and grading the Lab's calls |
@@ -109,7 +108,7 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 | Vercel cron | 10:30 UTC daily | `/api/cron/social-stats` | Social snapshot for the stats hub: followers per account (X, IG, FB) into `social_stats`, views/likes per post from the last 3 days into `social_post_stats` (`lib/socialStats.ts`). Read only. X reads logged to `x_usage` as `social_stats` (~$0.10/day) |
 | Vercel cron | 9:00 UTC daily | `/api/cron/nightly` | Full NBA ingest (box scores, play-by-play, lineups, tracking) through the residential proxy |
 
-**After every game** (the moment ESPN shows a final): the game is filed, the box score is filled, the record updates, these pages refresh (`/`, `/grades`, `/stats-lab`, `/players`, `/preview`, `/schedule`, `/pack`, `/play`), and Bing gets an IndexNow ping.
+**After every game** (the moment ESPN shows a final): the game is filed, the box score is filled, the record updates, these pages refresh (`/`, `/grades`, `/stats-lab`, `/players`, `/preview`, `/schedule`, `/play`), and Bing gets an IndexNow ping.
 
 ---
 
@@ -145,7 +144,7 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 | On This Day | Evenings from 19:00, non-game days | |
 | Highlights / reposts | Official clips (reposts; X blocks automated quotes) | |
 
-**Replies:** the bot only replies to people who mention or reply to us (X rules). That covers Fan Diagnosis, Ask the Lab, the Wire, and **reply-to-grade** (reply to a grades post with grades and the Lab replies with your report card; cap `grade_replies_cap`, default 40).
+**Replies:** the bot only replies to people who mention or reply to us (X rules). Since Dec 10 2026 that is only **reply-to-grade** (reply to a grades post with grades and the Lab replies with your report card; cap `grade_replies_cap`, default 40).
 
 ### 4.1 Instagram and Facebook (built Dec 5, 2026; live since Dec 5)
 - Code: `web/lib/meta/` (`build.ts` what each post says, `render.tsx` the images, `graph.ts` the Meta Graph API, `run.ts` when things post). Runs inside the 15-minute poster cron, after X; a crash there never stops the X run.
@@ -274,7 +273,7 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 
 - **Resend**, from `lab@purpledinos.ca`. Contact and replies: ahmed@purpledinos.ca.
 - **Game-night grades email:** the morning after each game (from 8:30), the Lab's top 3 + "Grade the Raptors" button. Once per game (`grades_email_for`).
-- **The Week in Purple:** Mondays from 9:00. Last week's results, vibe, this week's games, fan diagnoses, Ask the Lab, pods, **Raptordle leaders**.
+- **The Week in Purple:** Mondays from 9:00. Last week's results, vibe, this week's games, pods, **Raptordle leaders**.
 - Double opt-in; one-click unsubscribe (headers); separate "stop game-night" and "unsubscribe from everything" links. Signup boxes: footer, homepage, after grading 3+ players, after picks, fan result pages.
 
 ---
@@ -327,7 +326,7 @@ All admin routes need `?token=` (the job token; never put it in emails or public
 | `/api/admin/ingame?event=<espnId>&date=YYYYMMDD` | Builds both in-game cards for a past game (never posts) |
 | `/api/admin/weekly` | Preview the weekly email |
 | `/api/admin/probe`, `/api/admin/nbaping` | Data source diagnostics |
-| `/api/admin/history`, `/api/admin/fan`, `/api/admin/wire` | Feature ops |
+| `/api/admin/history`, `/api/admin/fan` | Feature ops |
 | `/cards`, `/cards/queue` | Every card and the post queue |
 | `/api/admin/social?check=1` / `&build=1` / `&run=1` / `&launch=1` | Instagram + Facebook: token check, today's captions, one run, save the launch burst (4.1) |
 | GitHub Actions → Render videos → Run workflow | Renders sample Reels by hand as a 7-day run artifact (nothing uploaded or posted) |
