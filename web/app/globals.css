@@ -292,6 +292,19 @@ tr.cmp-row td{background:rgba(107,63,212,.14)}
 .sdock-live{box-shadow:0 0 0 0 rgba(62,155,92,.6);animation:sdock-pulse 2.4s ease-out infinite}
 @keyframes sdock-pulse{0%{box-shadow:0 0 0 0 rgba(62,155,92,.55)}70%{box-shadow:0 0 0 7px rgba(62,155,92,0)}100%{box-shadow:0 0 0 0 rgba(62,155,92,0)}}
 @media (max-width:760px){.sdock-row{grid-template-columns:1fr}.sdock-cell+.sdock-cell{border-left:0;border-top:1px solid rgba(243,238,230,.08)}.sdock-cell{grid-template-areas:"g id a" "g l l";gap:2px 14px;padding:14px 16px}.sdock-line{padding-top:2px;border-top:0}}
+.ostrip{margin-top:14px;border:1px solid rgba(243,238,230,.09);border-radius:24px;padding:16px 20px;background:rgba(255,255,255,.02)}
+.ostrip-head{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
+.ostrip-who{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ostrip-name{font-size:15px;color:var(--soft)}
+.ostrip-name b{color:var(--ink)}
+.ostrip-follow{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.ostrip-follow svg{width:15px;height:15px}
+.ostrip-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.ostrip-post{display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:16px;border:1px solid rgba(243,238,230,.08);color:var(--ink);text-decoration:none;transition:border-color .3s,background .3s}
+.ostrip-post:hover,.ostrip-post:focus-visible{border-color:rgba(217,184,120,.45);background:rgba(107,63,212,.1);color:var(--ink)}
+.ostrip-text{font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.ostrip-ago{font-size:11px}
+@media (max-width:760px){.ostrip-row{grid-template-columns:1fr}.ostrip{padding:14px 16px}}
 @media (prefers-reduced-motion:reduce){.sdock-live{animation:none}.sdock-cell::after,.sdock-glyph,.sdock-arrow{transition:none}}
 .smini{display:flex;align-items:center;gap:8px;margin-top:4px}
 .smini .k{margin-right:6px}

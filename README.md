@@ -346,7 +346,7 @@ Names only; values live in Vercel (never in code, chat or email).
 ## 13. House rules
 
 - Secrets only in Vercel env vars. Never in chat, code, emails or links.
-- Ahmed's personal X gets zero automation and isn't linked from the site.
+- Ahmed's personal X (@ahmedawad) gets zero automation: nothing posts, replies, likes or reposts from or as it. Amended 2026-12-14: it is linked from the footer ("The person behind it" strip, follow link) and his Raptors posts are read into owner_posts (lib/owner.ts, 20 reads a day max, every 30 min; Raptors posts only, posts with swearing left off) to show there. Those posts never enter feed_posts, so the bot never reposts them.
 - No unsolicited automated replies or mentions on X: the bot replies only to people who mention or reply to us; tag only people who opted in.
 - Hand-posted engagement (amended 2026-12-02): a person may reply to or quote-post public posts from the team, the league, media and large public accounts (10k+), by hand, within the Purple Dinos Desk caps (game day 8 replies + 2 quotes, morning after 3 + 2, off day 3 + 2; max 2 per account on game days, 1 otherwise; caps raised Dec 5). No links, no @tags of people not in the conversation, no replies to small personal accounts that haven't engaged with us. The bot never does this.
 - Automated = our own posts from our own data. By hand = any reply to or quote of someone else's post.

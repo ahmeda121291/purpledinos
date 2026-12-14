@@ -1,5 +1,5 @@
 // The site's own social accounts. One place, so the footer, menu, JSON-LD and llms.txt agree.
-// The owner's personal accounts never go here.
+// The owner's personal X is OWNER below, kept apart: it is linked and read, never automated.
 export type SocialKey = "x" | "ig" | "fb";
 
 export const SOCIALS: { key: SocialKey; name: string; handle: string; url: string; verb: string }[] = [
@@ -10,6 +10,10 @@ export const SOCIALS: { key: SocialKey; name: string; handle: string; url: strin
 ];
 
 export const SOCIAL_URLS = SOCIALS.map((s) => s.url);
+
+// Ahmed, who runs Purple Dinos. Owner asked Dec 14 2026 to link it and show his Raptors posts.
+// Linked and read only: nothing ever posts, replies or acts from this account.
+export const OWNER = { name: "Ahmed", handle: "@ahmedawad", url: "https://x.com/ahmedawad" };
 
 // One short line from a post's caption: first line, no emoji, cut at a clean point.
 export function teaser(caption: string | null | undefined, max = 44) {

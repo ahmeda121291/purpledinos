@@ -3,6 +3,7 @@ import { admin, tokenOk } from "@/lib/ingest";
 import { runFeed, feedMode } from "@/lib/feed";
 import { runHighlights } from "@/lib/highlights";
 import { runVoices } from "@/lib/voices";
+import { runOwner } from "@/lib/owner";
 import { runClips } from "@/lib/nativeClips";
 import { fastSync } from "@/lib/sync";
 import { keepShareImagesWarm } from "@/lib/linkCard";
@@ -40,7 +41,7 @@ export async function GET(req: Request) {
     const sync = await fastSync(db).catch((e: any) => [`sync failed: ${String(e?.message).slice(0, 100)}`]);
     const hero = await heroCheck(db).catch((e: any) => `hero failed: ${String(e?.message).slice(0, 80)}`);
     const cards = await keepShareImagesWarm(SITE).catch((e: any) => `share images failed: ${e?.message ?? e}`);
-    const log = [...sync, hero, cards, ...(await runFeed(db, mode)), ...(await runHighlights(db, mode)), ...(await runVoices(db, mode)), ...(await runClips(db).catch((e: any) => [`clips: ${e?.message ?? e}`]))];
+    const log = [...sync, hero, cards, ...(await runFeed(db, mode)), ...(await runHighlights(db, mode)), ...(await runVoices(db, mode)), ...(await runOwner(db)), ...(await runClips(db).catch((e: any) => [`clips: ${e?.message ?? e}`]))];
     if (run?.id) await db.from("job_runs").update({ status: "ok", finished_at: new Date().toISOString(), detail: log.join(" | ").slice(0, 900) }).eq("id", run.id);
     return Response.json({ ok: true, log });
   } catch (e: any) {

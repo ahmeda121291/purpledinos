@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Wordmark } from "./Logo";
 import EmailSignup from "./EmailSignup";
 import SocialDock from "./SocialDock";
+import OwnerStrip from "./OwnerStrip";
 
 export const SUPPORT_EMAIL = "ahmed@purpledinos.ca";
 
@@ -19,7 +20,7 @@ export function Footer({ email = true }: { email?: boolean } = {}) {
   return (
     <footer style={{ marginTop: 104, borderTop: "1px solid rgba(243,238,230,.1)" }}>
       {email ? <div className="wrap" style={{ paddingTop: 44, paddingBottom: 20 }}><EmailSignup source="footer" compact pitch="Wake up to the Lab's grades after every game, and grade them yourself in one tap." /></div> : null}
-      <div className="wrap" style={{ paddingTop: email ? 20 : 44 }}><SocialDock /></div>
+      <div className="wrap" style={{ paddingTop: email ? 20 : 44 }}><SocialDock /><OwnerStrip /></div>
       <div className="wrap" style={{ paddingTop: 28, paddingBottom: 52, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 24, flexWrap: "wrap" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <Wordmark size={30} />
