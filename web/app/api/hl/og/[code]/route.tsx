@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { W, H, fonts, Frame, K, Serif, GOLD, SOFT, INK, fallbackCard } from "@/lib/cardkit";
-import { STATS, dayNo, dayOf, decode, extend, fmt, short, val, type Round } from "@/lib/hl/engine";
+import { STATS, dayNo, dayOf, decode, fmt, replay, short, val } from "@/lib/hl/engine";
 
 export const runtime = "nodejs";
 
@@ -9,9 +9,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ code: s
   const { code } = await params;
   const r = decode(code);
   if (!r) return fallbackCard();
-  let rs: Round[] = [];
-  for (let i = 0; i <= r.streak; i++) rs = extend(r.seed, rs);
-  const m = rs[r.streak];
+  const m = replay(r.seed, r.streak, r.v)[r.streak];
   const boxes = Math.min(r.streak, 30);
   const side = (k: "a" | "b") => {
     const p = m[k], win = m.answer === k;

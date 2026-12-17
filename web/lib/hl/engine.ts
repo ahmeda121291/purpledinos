@@ -67,6 +67,8 @@ function eligible(p: P, k: StatKey) {
 const CAREER: Record<number, number> = {};
 for (const p of POOL) CAREER[p.id] = (CAREER[p.id] ?? 0) + p.gp * p.mpg;
 const fame = (p: P) => Math.pow(p.gp * p.mpg, 1.2) * Math.pow(CAREER[p.id], 0.9);
+// v2: the fame pull fades as a run goes deep (k from 1 down to 0.35), so long streaks reach the role players.
+const fameK = (k: number) => (p: P) => Math.pow(p.gp * p.mpg, 1.2 * k) * Math.pow(CAREER[p.id], 0.9 * k);
 
 // ---- seeded randomness (same generator as Champs) ------------------------------------------
 function hash(s: string) {
@@ -88,17 +90,42 @@ function weighted<T>(r: () => number, xs: T[], w: (x: T) => number) {
 // ---- rounds ---------------------------------------------------------------------------------
 export type Round = { n: number; stat: StatKey; dir: "hi" | "lo"; a: P; b: P; answer: "a" | "b"; surprise: boolean };
 
-function makeRound(seed: string, n: number, prev: Round[]): Round {
+// Engine versions. v1 ran on launch day (Dec 17): its daily run and shared results must rebuild
+// exactly, so its numbers never change. v2 (from Dec 18) gets about 2% harder every round, with no cap:
+// `ease` = 0.98^n is 1 on round 1, 0.67 by round 20, 0.36 by round 50 and 0.13 by round 100.
+export type Version = 1 | 2;
+const V1_LAST_DAY = "20261217";
+export function versionOf(seed: string): Version { return seed.startsWith("d") && seed.slice(1) <= V1_LAST_DAY ? 1 : 2; }
+export const ease = (n: number) => Math.pow(0.98, n);
+
+type Knobs = { weight: (k: StatKey) => number; lo: number; hi: number; surpriseP: number; fame: (p: P) => number };
+function knobs(n: number, v: Version): Knobs {
+  if (v === 1) {
+    return { weight: (k) => STATS[k].weight, lo: Math.max(0.15, 1.0 - n * 0.055), hi: Math.max(0.9, 2.6 - n * 0.09), surpriseP: Math.min(0.5, 0.25 + n * 0.015), fame };
+  }
+  const e = ease(n), hard = 1 - e;
+  const lo = 0.1 + 0.95 * e;
+  return {
+    // Advanced stats and season counts come up more the deeper you go.
+    weight: (k) => STATS[k].weight * (STATS[k].kind === "box" ? 1 : 1 + 1.2 * hard),
+    lo, hi: Math.max(lo * 1.6 + 0.2, 0.45 + 2.2 * e),
+    surpriseP: 0.2 + 0.45 * hard,
+    fame: fameK(0.35 + 0.65 * e),
+  };
+}
+
+function makeRound(seed: string, n: number, prev: Round[], v: Version = versionOf(seed)): Round {
   const r = rng(`hl:${seed}:${n}`);
   const last = prev[prev.length - 1];
+  const K = knobs(n, v), fame = K.fame;
   const keys = n < 3 ? EASY : KEYS;
-  const stat = weighted(r, keys.filter((k) => k !== last?.stat), (k) => STATS[k].weight);
+  const stat = weighted(r, keys.filter((k) => k !== last?.stat), K.weight);
   const dir: "hi" | "lo" = n >= 3 && r() < 0.25 ? "lo" : "hi";
-  // Early rounds: a clear gap. Later: closer calls.
-  const lo = Math.max(0.15, 1.0 - n * 0.055), hi = Math.max(0.9, 2.6 - n * 0.09);
+  // The gap between the two numbers, in units of that stat's spread: wide early, closer later.
+  const lo = K.lo, hi = K.hi;
   // Surprise rounds: the player with the smaller role has the bigger number. These are the
   // "wait, really?" ones, like Danny Green's plus-minus beating Kawhi's.
-  const surprise = n >= 2 && r() < Math.min(0.5, 0.25 + n * 0.015);
+  const surprise = n >= 2 && r() < K.surpriseP;
   const recent = new Set(prev.slice(-3).flatMap((x) => [x.a.id, x.b.id]));
   const pool = POOL.filter((p) => eligible(p, stat) && !recent.has(p.id));
   const sd = SD[stat], gapMin = Math.max(STATS[stat].minGap, sd * lo), gapMax = Math.max(gapMin * 1.5, sd * hi);
@@ -131,13 +158,13 @@ function makeRound(seed: string, n: number, prev: Round[]): Round {
 }
 
 // Rounds 0..count-1 for a seed. Each round depends only on the seed and the three before it.
-export function rounds(seed: string, count: number): Round[] {
+export function rounds(seed: string, count: number, v: Version = versionOf(seed)): Round[] {
   const out: Round[] = [];
-  for (let n = 0; n < count; n++) out.push(makeRound(seed, n, out));
+  for (let n = 0; n < count; n++) out.push(makeRound(seed, n, out, v));
   return out;
 }
 // One more round on the end of a run (the browser builds rounds as you go).
-export function extend(seed: string, prev: Round[]): Round[] { return [...prev, makeRound(seed, prev.length, prev)]; }
+export function extend(seed: string, prev: Round[], v: Version = versionOf(seed)): Round[] { return [...prev, makeRound(seed, prev.length, prev, v)]; }
 export const MAX_STREAK = 250;
 
 // ---- the day ---------------------------------------------------------------------------------
@@ -147,14 +174,23 @@ export const dailySeed = (day: string) => `d${day.replaceAll("-", "")}`;
 export const dayOf = (seed: string) => `${seed.slice(1, 5)}-${seed.slice(5, 7)}-${seed.slice(7, 9)}`;
 export function dayNo(day: string) { return Math.max(1, Math.round((Date.parse(`${day}T12:00:00Z`) - Date.parse(`${LAUNCH}T12:00:00Z`)) / 864e5) + 1); }
 
-// ---- codes: a finished run in one URL-safe string, "<seed>~<streak>" ------------------------------
-export const encode = (seed: string, streak: number) => `${seed}~${streak}`;
-export function decode(code: string): { seed: string; streak: number } | null {
-  const m = /^([df][a-z0-9]{4,12})~(\d{1,3})$/.exec(code);
+// ---- codes: a finished run in one URL-safe string, "<seed>~<streak>[~<version>]" --------------------
+// Daily codes need no version (the date sets it). Free-play codes from v2 on carry "~2"; old ones are v1.
+export const encode = (seed: string, streak: number, v: Version = versionOf(seed)) =>
+  `${seed}~${streak}${seed.startsWith("f") && v === 2 ? "~2" : ""}`;
+export function decode(code: string): { seed: string; streak: number; v: Version } | null {
+  const m = /^([df][a-z0-9]{4,12})~(\d{1,3})(?:~([12]))?$/.exec(code);
   if (!m) return null;
   const streak = Number(m[2]);
   if (streak > MAX_STREAK) return null;
-  return { seed: m[1], streak };
+  const v: Version = m[3] ? (Number(m[3]) as Version) : m[1].startsWith("f") ? 1 : versionOf(m[1]);
+  return { seed: m[1], streak, v };
+}
+// Build a run's rounds up to and including the miss.
+export function replay(seed: string, streak: number, v: Version): Round[] {
+  let rs: Round[] = [];
+  for (let i = 0; i <= streak; i++) rs = extend(seed, rs, v);
+  return rs;
 }
 
 // ---- labels ---------------------------------------------------------------------------------------

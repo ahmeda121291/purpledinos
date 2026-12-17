@@ -1,9 +1,12 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { track } from "./Analytics";
+import { BadgeResult, BadgeShelf } from "./Badges";
+import { badgeLine, bests, record as recordBadge } from "@/lib/badges";
+import type { Tier } from "@/lib/badges";
 import {
-  MAX_STREAK, STATS, dailySeed, dayNo, encode, extend, fmt, record, reveal, shareText, short, torontoDay, val,
-  type P, type Round,
+  MAX_STREAK, STATS, dailySeed, dayNo, decode, encode, extend, fmt, record, replay, reveal, shareText, short, torontoDay, val, versionOf,
+  type P, type Round, type Version,
 } from "@/lib/hl/engine";
 
 const SITE = "https://www.purpledinos.ca";
@@ -20,6 +23,8 @@ function newSeed() { return `f${Math.random().toString(36).slice(2, 9)}`; }
 const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 // From the day's histogram of streaks: how many runs reached round n, and how many got it right.
+const withBadge = (text: string, n: number) => { const b = badgeLine("hl", n); return b ? `${text}\n${b}` : text; };
+
 function survival(h: number[], n: number) {
   let reached = 0, passed = 0;
   h.forEach((c, s) => { if (s >= n) reached += c; if (s > n) passed += c; });
@@ -44,12 +49,14 @@ export default function HigherLower({ initialSeed }: { initialSeed?: string | nu
   const [doneToday, setDoneToday] = useState<string | null>(null);
   const [best, setBest] = useState(0);
   const [copied, setCopied] = useState<"" | "share" | "link">("");
+  const [ver, setVer] = useState<Version>(versionOf(todaySeed));
+  const [badge, setBadge] = useState<{ best: number; fresh: Tier | null } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const top = useRef<HTMLDivElement>(null);
 
   const daily = seed === todaySeed;
   const round = rs[n];
-  const code = phase === "over" ? encode(seed, n) : null;
+  const code = phase === "over" ? encode(seed, n, ver) : null;
   const challengeSeed = initialSeed && /^[df][a-z0-9]{4,12}$/.test(initialSeed) && initialSeed !== todaySeed ? initialSeed : null;
 
   useEffect(() => {
@@ -62,25 +69,25 @@ export default function HigherLower({ initialSeed }: { initialSeed?: string | nu
 
   function start(s: string) {
     if (timer.current) clearTimeout(timer.current);
-    setSeed(s); setRs(extend(s, [])); setN(0); setPicked(null); setPhase("play");
+    const v = versionOf(s);
+    setSeed(s); setVer(v); setRs(extend(s, [], v)); setN(0); setPicked(null); setPhase("play"); setBadge(null);
     track("hl_start", { daily: s === todaySeed, challenge: Boolean(challengeSeed) && s === challengeSeed });
     top.current?.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" });
   }
 
   function showSaved(c: string) {
-    const m = /^([df][a-z0-9]{4,12})~(\d{1,3})$/.exec(c);
-    if (!m) return;
-    const s = m[1], k = Number(m[2]);
-    let r: Round[] = [];
-    for (let i = 0; i <= k; i++) r = extend(s, r);
-    setSeed(s); setRs(r); setN(k); setPicked(r[k].answer === "a" ? "b" : "a"); setPhase("over");
+    const d = decode(c);
+    if (!d) return;
+    const r = replay(d.seed, d.streak, d.v), k = d.streak;
+    setSeed(d.seed); setVer(d.v); setRs(r); setN(k); setPicked(r[k].answer === "a" ? "b" : "a"); setPhase("over");
+    setBadge({ best: bests().hl, fresh: null });
   }
 
   const next = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
-    setRs((prev) => (prev.length <= n + 1 ? extend(seed, prev) : prev));
+    setRs((prev) => (prev.length <= n + 1 ? extend(seed, prev, ver) : prev));
     setN((k) => k + 1); setPicked(null);
-  }, [n, seed]);
+  }, [n, seed, ver]);
 
   const pick = useCallback((side: "a" | "b") => {
     if (phase !== "play" || picked || !round) return;
@@ -92,8 +99,11 @@ export default function HigherLower({ initialSeed }: { initialSeed?: string | nu
       return;
     }
     // The run is over: n right answers in a row.
-    const c = encode(seed, n);
+    const c = encode(seed, n, ver);
     track("hl_finish", { daily, streak: n, stat: round.stat });
+    const b = recordBadge("hl", n);
+    setBadge(b);
+    if (b.fresh) track("badge_earned", { game: "hl", badge: b.fresh.name });
     timer.current = setTimeout(() => setPhase("over"), reduced() ? 300 : 900);
     if (daily) { save(today, c); setDoneToday(c); }
     else if (n > bestFree()) { setBestFree(n); setBest(n); }
@@ -101,7 +111,7 @@ export default function HigherLower({ initialSeed }: { initialSeed?: string | nu
       fetch("/api/hl/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: c }) })
         .then((r) => r.json()).then((r) => { if (r?.stats) setStats(r.stats); }).catch(() => {});
     }
-  }, [phase, picked, round, n, daily, seed, today, next]);
+  }, [phase, picked, round, n, daily, seed, today, next, ver]);
 
   useEffect(() => {
     if (phase !== "play") return;
@@ -117,7 +127,7 @@ export default function HigherLower({ initialSeed }: { initialSeed?: string | nu
 
   async function share() {
     if (!code) return;
-    const text = `${shareText(seed, n, round ?? null)}\nBeat it: ${SITE}/higher-lower/r/${code}`;
+    const text = `${withBadge(shareText(seed, n, round ?? null), n)}\nBeat it: ${SITE}/higher-lower/r/${code}`;
     track("hl_share", { how: "share", daily, streak: n });
     try {
       if (navigator.share) { await navigator.share({ text }); return; }
@@ -134,7 +144,7 @@ export default function HigherLower({ initialSeed }: { initialSeed?: string | nu
   }
 
   const surv = daily && stats && round && picked ? survival(stats.hist, n) : null;
-  const xHref = code ? `https://x.com/intent/post?text=${encodeURIComponent(`${shareText(seed, n, round ?? null)}\nBeat it:`)}&url=${encodeURIComponent(`${SITE}/higher-lower/r/${code}`)}` : "";
+  const xHref = code ? `https://x.com/intent/post?text=${encodeURIComponent(`${withBadge(shareText(seed, n, round ?? null), n)}\nBeat it:`)}&url=${encodeURIComponent(`${SITE}/higher-lower/r/${code}`)}` : "";
 
   return (
     <div ref={top} style={{ display: "grid", gap: 16, scrollMarginTop: 90 }}>
@@ -173,7 +183,7 @@ export default function HigherLower({ initialSeed }: { initialSeed?: string | nu
       ) : null}
 
       {phase === "over" && round ? (
-        <Over n={n} r={round} daily={daily} day={today} stats={stats} copied={copied} best={best}
+        <Over n={n} r={round} daily={daily} day={today} stats={stats} copied={copied} best={best} badge={badge}
           onShare={share} onChallenge={challenge} xHref={xHref}
           onAgain={() => { track("hl_replay", { from: daily ? "daily" : "free" }); start(newSeed()); }} />
       ) : null}
@@ -233,6 +243,7 @@ function Intro({ day, stats, doneToday, best, challengeSeed, onDaily, onChalleng
   const mine = doneToday ? Number(doneToday.split("~")[1]) : null;
   return (
     <section className="glass" style={{ padding: "22px clamp(16px,3vw,28px)", display: "grid", gap: 16 }}>
+      <BadgeShelf />
       <Sample />
       {challengeSeed ? (
         <div style={{ display: "grid", gap: 8 }}>
@@ -262,14 +273,14 @@ function Sample() {
   return (
     <div style={{ display: "grid", gap: 10 }}>
       <span className="k gold">How it works</span>
-      <p style={{ margin: 0, fontSize: 16 }}>Two Raptors seasons. One stat, numbers hidden. Tap the player who&apos;s <strong>higher</strong>, or <strong>lower</strong> when the round says so. Stats rotate every round, from points to plus-minus. Get one wrong and the run is over.</p>
+      <p style={{ margin: 0, fontSize: 16 }}>Two Raptors seasons. One stat, numbers hidden. Tap the player who&apos;s <strong>higher</strong>, or <strong>lower</strong> when the round says so. Stats rotate every round, from points to plus-minus. Every round gets a little harder. Get one wrong and the run is over.</p>
       <p className="soft" style={{ margin: 0, fontSize: 14.5 }}>Warm-up: in 2018-19, who had the better plus-minus, Kawhi Leonard or Danny Green? <span className="muted">(Answer when you finish your run.)</span></p>
     </div>
   );
 }
 
-function Over({ n, r, daily, day, stats, copied, best, onShare, onChallenge, xHref, onAgain }: {
-  n: number; r: Round; daily: boolean; day: string; stats: Stats | null; copied: string; best: number;
+function Over({ n, r, daily, day, stats, copied, best, badge, onShare, onChallenge, xHref, onAgain }: {
+  n: number; r: Round; daily: boolean; day: string; stats: Stats | null; copied: string; best: number; badge: { best: number; fresh: Tier | null } | null;
   onShare: () => void; onChallenge: () => void; xHref: string; onAgain: () => void;
 }) {
   const pct = daily && stats && stats.runs >= 5 ? beatPct(stats.hist, n) : null;
@@ -284,6 +295,7 @@ function Over({ n, r, daily, day, stats, copied, best, onShare, onChallenge, xHr
         <p className="soft" style={{ margin: 0, fontSize: 16 }}>{line}{pct !== null ? ` Better than ${pct}% of today's ${stats!.runs.toLocaleString()} runs.` : ""}{!daily && best && n >= best && n > 0 ? " New personal best." : ""}</p>
       </div>
       <p style={{ margin: 0, fontSize: 15 }}><span className="muted">Out on {STATS[r.stat].label}:</span> {reveal(r)}</p>
+      {badge ? <BadgeResult game="hl" best={badge.best} fresh={badge.fresh} /> : null}
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
         <button type="button" className="btn btn-g" onClick={onShare}>{copied === "share" ? "Copied ✓" : "Share your streak"}</button>
         <a className="btn btn-o" href={xHref} target="_blank" rel="noopener" onClick={() => track("hl_share", { how: "x", daily, streak: n })}>Post on X</a>
