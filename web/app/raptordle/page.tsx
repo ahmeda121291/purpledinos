@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Header, Footer } from "@/components/Chrome";
 import Raptordle from "@/components/Raptordle";
-import { GameSwitch } from "@/components/Champs";
+import { GameSwitch } from "@/components/GameSwitch";
 import { authConfigured } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";

@@ -353,20 +353,14 @@ function Result({ series, shown, done, daily, day, stats, five, copied, onShare,
             <button type="button" className="btn btn-o" onClick={onAgain}>Play again (free play)</button>
             <a href="#how" className="muted" style={{ fontSize: 14 }}>How the sim works</a>
           </div>
+          <a href="/higher-lower" onClick={() => track("champs_to_hl")} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 16, border: "1px solid rgba(217,184,120,.4)", background: "rgba(217,184,120,.06)", textDecoration: "none", color: "var(--ink)" }}>
+            <span style={{ display: "grid", gap: 2 }}><strong>Now play Higher or Lower</strong><span className="soft" style={{ fontSize: 14 }}>Two Raptors, one hidden stat. Pick who&rsquo;s higher until you miss.</span></span>
+            <span aria-hidden className="gold" style={{ fontSize: 22 }}>→</span>
+          </a>
         </>
       ) : null}
     </section>
   );
 }
 
-export function GameSwitch({ on }: { on: "raptordle" | "champs" }) {
-  return (
-    <nav aria-label="Games" style={{ display: "inline-flex", gap: 4, padding: 4, borderRadius: 999, border: "1px solid rgba(243,238,230,.14)", background: "rgba(10,9,12,.4)", marginBottom: 18 }}>
-      {([["raptordle", "/raptordle", "Raptordle"], ["champs", "/champs", "Beat the '19 Champs"]] as const).map(([k, href, label]) => (
-        <a key={k} href={href} aria-current={on === k ? "page" : undefined} onClick={() => track("game_switch", { to: k })}
-          style={{ minHeight: 38, display: "inline-flex", alignItems: "center", padding: "0 14px", borderRadius: 999, fontSize: 14, fontWeight: on === k ? 700 : 500, textDecoration: "none",
-            background: on === k ? "var(--gold)" : "transparent", color: on === k ? "var(--bg)" : "var(--soft)" }}>{label}</a>
-      ))}
-    </nav>
-  );
-}
+export { GameSwitch } from "./GameSwitch";
