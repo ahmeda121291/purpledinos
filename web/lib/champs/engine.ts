@@ -202,7 +202,7 @@ export function validRun(seed: string, five: Pick[]) {
 }
 
 // ---- the day --------------------------------------------------------------------------
-export const LAUNCH = "2026-12-18";
+export const LAUNCH = "2026-12-17";
 export function torontoDay(d = new Date()) { return d.toLocaleDateString("en-CA", { timeZone: "America/Toronto" }); }
 export const dailySeed = (day: string) => `d${day.replaceAll("-", "")}`;
 export function dayNo(day: string) { return Math.max(1, Math.round((Date.parse(`${day}T12:00:00Z`) - Date.parse(`${LAUNCH}T12:00:00Z`)) / 864e5) + 1); }
