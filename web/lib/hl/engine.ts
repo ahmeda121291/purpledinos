@@ -141,7 +141,7 @@ export function extend(seed: string, prev: Round[]): Round[] { return [...prev, 
 export const MAX_STREAK = 250;
 
 // ---- the day ---------------------------------------------------------------------------------
-export const LAUNCH = "2026-12-18";
+export const LAUNCH = "2026-12-17";
 export function torontoDay(d = new Date()) { return d.toLocaleDateString("en-CA", { timeZone: "America/Toronto" }); }
 export const dailySeed = (day: string) => `d${day.replaceAll("-", "")}`;
 export const dayOf = (seed: string) => `${seed.slice(1, 5)}-${seed.slice(5, 7)}-${seed.slice(7, 9)}`;

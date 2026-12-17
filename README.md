@@ -359,7 +359,7 @@ Names only; values live in Vercel (never in code, chat or email).
 
 ## 14. Changelog
 
-**Dec 17, 2026** (Raptors Higher or Lower, on preview)
+**Dec 17, 2026** (Raptors Higher or Lower, live; daily #1 = Dec 17)
 - New game at `/higher-lower`: two Raptors player-seasons, one hidden stat, tap who's higher (or lower when the round says so). One miss ends the run. Daily run (same rounds for everyone, seeded by Toronto date, first run counts) plus endless free play and friend links (`?s=<seed>`).
 - 12 stats: points, rebounds, assists, steals, blocks, threes made (per game); 30-point games, double-doubles (season); plus-minus per game, PER, true shooting %, usage rate. No win shares or BPM in our data. Rounds 1-3 use points/rebounds/assists/threes; later rounds get closer, ~25% ask "lower", ~35% are same-season teammates, and up to half are "surprise" rounds where the smaller role has the bigger number.
 - Engine: `lib/hl/engine.ts` (pure, browser + server). Pool: `lib/hl/pool.json`, static snapshot of `v_player_seasons` (20+ games, 15+ mpg, 1995-96 to 2025-26). Players weighted by season and career Raptors minutes so known names come up most.
