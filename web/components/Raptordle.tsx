@@ -172,6 +172,10 @@ export default function Raptordle({ authOn }: { authOn: boolean }) {
             <button className="btn btn-g sm" onClick={share}>{copied ? "Copied ✓" : "Share your grid"}</button>
             <a className="btn btn-o sm" href={xIntent} target="_blank" rel="noopener" onClick={() => track("raptordle_share_x")}>Post on X</a>
           </div>
+          <a href="/champs" onClick={() => track("raptordle_to_champs")} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 16, border: "1px solid rgba(217,184,120,.4)", background: "rgba(217,184,120,.06)", textDecoration: "none", color: "var(--ink)" }}>
+            <span style={{ display: "grid", gap: 2 }}><strong>Now beat the &rsquo;19 champs</strong><span className="soft" style={{ fontSize: 14 }}>Spin five Raptors seasons and build a team to take on Kawhi&rsquo;s.</span></span>
+            <span aria-hidden className="gold" style={{ fontSize: 22 }}>→</span>
+          </a>
           <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>{st.signedIn && board?.me ? `Streak: ${board.me.streak ?? 0} day${board.me.streak === 1 ? "" : "s"} · best ${board.me.best_streak ?? 0}` : `Your streak: ${streak} day${streak === 1 ? "" : "s"}`}. Come back at midnight to keep it going.</p>
         </section>
       ) : null}

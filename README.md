@@ -359,6 +359,12 @@ Names only; values live in Vercel (never in code, chat or email).
 
 ## 14. Changelog
 
+**Dec 17, 2026** (Beat the '19 Champs, on preview)
+- New game at `/champs`: spin five Raptors seasons (1995-96 to 2025-26, 2018-19 left out), draft one player per spot (guard, guard, wing, forward, big), play the 2019 champs in a best-of-seven. One re-spin. Daily wheel (same for everyone, seeded by Toronto date) plus unlimited free play.
+- Engine: `lib/champs/engine.ts` (pure, runs in browser and server). Pool: `lib/champs/pool.json`, a static snapshot of `v_player_seasons` (20+ games, 15+ mpg). Rating = Game Score per 36, pace- and league-TS-adjusted, small credit for team win%, shrunk for small samples. Team = sum + star bonus − fit penalties (no playmaker, no size, usage over 118, out of position −3). Champs use the same formula (82.5). Tuned so perfect picks win ~48% and casual picks ~12%.
+- Results: `/champs/r/[code]` (rebuilt from the code, no DB) with share image `/api/champs/og/[code]`. Runs saved to `champs_runs` via `/api/champs/run` (series re-played server-side; daily counts once per browser); `/api/champs/stats` gives today's beat % and pick %.
+- Placement: Play tab still opens Raptordle; a Raptordle / Beat the '19 Champs switch sits at the top of both games, Raptordle's result links to it, and it's in the More sheet and search.
+
 **Dec 6, 2026** (chart Reels)
 - **Daily chart Reel** on Instagram (15:00) and Facebook (13:00), and on X Tue/Thu/Sun evenings: Mon leader race, Tue Record Watch, Wed Duel, Thu Countdown, Fri Trend, Sat Count-up, Sun stat race (4.2.1). Five new compositions, six new SQL functions.
 - Cut: Instagram take of the day, Instagram static This or That poll; Facebook take of the day to off days only. Instagram and Facebook may now share a video.
