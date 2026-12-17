@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Header, Footer } from "@/components/Chrome";
-import { GameSwitch } from "@/components/Champs";
+import { GameSwitch } from "@/components/GameSwitch";
 import { CHAMPS_STRENGTH, SLOTS, dayNo, decode, play, short, validRun } from "@/lib/champs/engine";
 
 // One shared result. Everything is rebuilt from the code in the URL, so the page needs no database.

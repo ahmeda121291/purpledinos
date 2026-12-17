@@ -359,6 +359,13 @@ Names only; values live in Vercel (never in code, chat or email).
 
 ## 14. Changelog
 
+**Dec 17, 2026** (Raptors Higher or Lower, live; daily #1 = Dec 17)
+- New game at `/higher-lower`: two Raptors player-seasons, one hidden stat, tap who's higher (or lower when the round says so). One miss ends the run. Daily run (same rounds for everyone, seeded by Toronto date, first run counts) plus endless free play and friend links (`?s=<seed>`).
+- 12 stats: points, rebounds, assists, steals, blocks, threes made (per game); 30-point games, double-doubles (season); plus-minus per game, PER, true shooting %, usage rate. No win shares or BPM in our data. Rounds 1-3 use points/rebounds/assists/threes; later rounds get closer, ~25% ask "lower", ~35% are same-season teammates, and up to half are "surprise" rounds where the smaller role has the bigger number.
+- Engine: `lib/hl/engine.ts` (pure, browser + server). Pool: `lib/hl/pool.json`, static snapshot of `v_player_seasons` (20+ games, 15+ mpg, 1995-96 to 2025-26). Players weighted by season and career Raptors minutes so known names come up most.
+- Results: `/higher-lower/r/[code]` (code = `seed~streak`, rebuilt without DB) + image `/api/hl/og/[code]`. Daily runs saved to `hl_runs` (once per browser per day) via `/api/hl/run`; `/api/hl/stats` gives best, average and a streak histogram (used for "better than X%" and "X% of fans got this one").
+- Game switch is now three-way (`components/GameSwitch.tsx`): Raptordle · '19 Champs · Higher or Lower. Play tab still opens Raptordle. Champs result links to Higher or Lower; Higher or Lower result links to Raptordle. In the More sheet, search and sitemap.
+
 **Dec 17, 2026** (Beat the '19 Champs, on preview)
 - New game at `/champs`: spin five Raptors seasons (1995-96 to 2025-26, 2018-19 left out), draft one player per spot (guard, guard, wing, forward, big), play the 2019 champs in a best-of-seven. One re-spin. Daily wheel (same for everyone, seeded by Toronto date) plus unlimited free play.
 - Engine: `lib/champs/engine.ts` (pure, runs in browser and server). Pool: `lib/champs/pool.json`, a static snapshot of `v_player_seasons` (20+ games, 15+ mpg). Rating = Game Score per 36, pace- and league-TS-adjusted, small credit for team win%, shrunk for small samples. Team = sum + star bonus − fit penalties (no playmaker, no size, usage over 118, out of position −3). Champs use the same formula (82.5). Tuned so perfect picks win ~48% and casual picks ~12%.

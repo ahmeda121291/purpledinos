@@ -15,7 +15,7 @@ export type Active = "home" | "raptordle" | "schedule" | "lab" | "players" | "gr
 // The three habits. Raptordle every day, picks before a game, grades after it.
 const DESK: [Active, string, string, string][] = [["raptordle", "/raptordle", "Play", "Raptordle"], ["play", "/play", "Pick", "Lab vs You"], ["grades", "/grades", "Grade", "Grades"]];
 const PAGES: { label: string; href: string; hint: string }[] = [
-  { label: "Tonight", href: "/", hint: "Home" }, { label: "Raptordle", href: "/raptordle", hint: "Daily game" }, { label: "Beat the '19 Champs", href: "/champs", hint: "Game: build a five vs the 2019 champs" }, { label: "Grades", href: "/grades", hint: "Jurassic Park Grades" },
+  { label: "Tonight", href: "/", hint: "Home" }, { label: "Raptordle", href: "/raptordle", hint: "Daily game" }, { label: "Beat the '19 Champs", href: "/champs", hint: "Game: build a five vs the 2019 champs" }, { label: "Higher or Lower", href: "/higher-lower", hint: "Game: who had the better stat?" }, { label: "Grades", href: "/grades", hint: "Jurassic Park Grades" },
   { label: "Stats Lab", href: "/stats-lab", hint: "Team Pulse, explorer" }, { label: "Players", href: "/players", hint: "Every Raptor since 1995" }, { label: "Schedule", href: "/schedule", hint: "Season schedule" },
   { label: "Previews", href: "/preview", hint: "Game previews" }, { label: "Lab vs You", href: "/play", hint: "Picks" },
   { label: "The Feed", href: "/feed", hint: "Raptors Twitter + Vibe Check" }, { label: "Pods", href: "/pods", hint: "Podcasts" },
@@ -167,6 +167,7 @@ function Sheet({ status, streak, active, onClose, onSearch }: { status: any; str
     { title: "Play · Pick · Grade", items: [
       { href: "/raptordle", key: "raptordle", label: "Play Raptordle", sub: rd ? (rd.pct != null ? `#${rd.no} · ${rd.pct}% solved today` : "Guess today's mystery Raptor") : "Guess today's mystery Raptor", big: streak.n ? `🔥${streak.n}` : rd ? `#${rd.no}` : undefined, tone: "#3E9B5C" },
       { href: "/champs", label: "Beat the '19 Champs", sub: "Spin five seasons, draft a five, play the title team", tone: "#9A72F5" },
+      { href: "/higher-lower", label: "Higher or Lower", sub: "Two Raptors, one hidden stat. How long can you go?", tone: "#7FD69A" },
       { href: "/play", key: "play", label: "Pick", sub: nx ? `Beat the Lab's three calls ${nx.home ? "vs" : "at"} ${nx.opp}` : "Beat the Lab's three calls", tone: "var(--gold)" },
       { href: last ? (last.href ?? `/grades/${last.id}`) : "/grades", key: "grades", label: "Grade", sub: last ? `${last.line} · grade the players` : "Grade every Raptor after every game", tone: "#B9A4F0" },
     ] },

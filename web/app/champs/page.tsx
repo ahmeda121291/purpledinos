@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Header, Footer } from "@/components/Chrome";
-import Champs, { GameSwitch } from "@/components/Champs";
+import Champs from "@/components/Champs";
+import { GameSwitch } from "@/components/GameSwitch";
 
 const desc = "Spin five Raptors seasons, draft one player from each, and play the 2019 champions in a best-of-seven. Same wheel for everyone each day. Free to play.";
 export const metadata: Metadata = {
