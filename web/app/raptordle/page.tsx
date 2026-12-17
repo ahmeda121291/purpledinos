@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Header, Footer } from "@/components/Chrome";
 import Raptordle from "@/components/Raptordle";
+import { GameSwitch } from "@/components/Champs";
 import { authConfigured } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,8 @@ export default async function RaptordlePage({ searchParams }: { searchParams: Pr
     <div style={{ overflow: "hidden" }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <Header active="raptordle" />
-      <main className="wrap" style={{ paddingTop: 56, paddingBottom: 72, maxWidth: 720 }}>
+      <main className="wrap" style={{ paddingTop: 40, paddingBottom: 72, maxWidth: 720 }}>
+        <GameSwitch on="raptordle" />
         <div className="k gold" style={{ marginBottom: 12 }}>The daily game</div>
         <h1 style={{ margin: "0 0 10px", fontSize: "clamp(44px,9vw,76px)", letterSpacing: -3, lineHeight: 0.95 }}>Raptordle</h1>
         <p className="soft" style={{ margin: "0 0 26px", fontSize: 17, maxWidth: "34em" }}>One mystery Raptor a day and eight guesses to get him. Your only clues are his numbers as a Raptor. Get him, keep your streak going, and send your grid to friends.</p>
