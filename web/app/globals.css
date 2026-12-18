@@ -439,3 +439,62 @@ a.gs-cell:hover{background:rgba(243,238,230,.04)}
 /* Schedule: full width, games two across within each month */
 .sched-grid{list-style:none;margin:0;padding:0;display:grid;gap:8px 12px;grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:900px){.sched-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Home: news-led front page (Dec 18). The lead is a sentence, not a slogan, so it runs smaller. */
+.news-h{font-size:clamp(30px,4.4vw,58px);line-height:1.02;letter-spacing:-.035em;max-width:17em}
+.news-src{margin:0 0 16px;font-size:15px}
+.news-src a{font-weight:600}
+.news-mean{margin:0 0 20px;max-width:40em;padding:14px 18px;border-radius:16px;background:rgba(107,63,212,.18);border:1px solid rgba(154,114,245,.32);font-size:clamp(15.5px,1.5vw,17.5px)}
+.news-mean b{color:var(--gold)}
+.lead-2col{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.tonight{display:grid;gap:10px;padding:20px 22px;border-radius:22px}
+.tonight-h{font-weight:800;font-size:clamp(20px,2vw,24px);line-height:1.12;letter-spacing:-.02em}
+.lead-facts{display:flex;gap:12px 28px;flex-wrap:wrap;margin:0 0 22px}
+.lead-facts div{display:grid;gap:4px}
+.lead-facts .k{font-size:11px}
+.lead-facts span:last-child{font-weight:700;font-size:17px}
+.rundown{list-style:none;margin:0;padding:0;display:grid;border-top:1px solid rgba(243,238,230,.12)}
+.rundown li{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:12px;padding:12px 2px;border-bottom:1px solid rgba(243,238,230,.12);font-size:16px;line-height:1.45}
+.rundown a{color:var(--ink);text-decoration:none}
+.rundown a:hover{text-decoration:underline}
+.rd-when{font-size:13.5px;padding-top:2px;font-variant-numeric:tabular-nums}
+.play-row{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.play-row a{display:grid;gap:4px;padding:16px 18px;border-radius:20px;color:var(--ink);text-decoration:none}
+.play-row b{font-size:17px}
+.play-row span{font-size:14px}
+@media(max-width:820px){.lead-2col{grid-template-columns:minmax(0,1fr)}.play-row{grid-template-columns:minmax(0,1fr)}}
+
+/* Home v2 (Dec 18): pictures. Player photo beside breaking news, coverage cards, drawn game emblems. */
+.news-top{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:end}
+.news-face{position:relative;align-self:stretch;display:flex;align-items:flex-end;justify-content:center;min-height:220px}
+.news-face::before{content:"";position:absolute;inset:12% 6% 0;border-radius:50% 50% 28px 28px;background:radial-gradient(closest-side,rgba(107,63,212,.55),rgba(107,63,212,0));z-index:-1}
+.news-face img{width:100%;max-width:460px;height:auto;display:block;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
+.lead-logos{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.lead-logos img{width:56px;height:56px;object-fit:contain}
+.lead-chip{width:96px;height:70px;object-fit:cover;object-position:top;border-radius:16px;background:rgba(107,63,212,.25);margin-bottom:14px}
+.say-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+.say{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border-radius:20px;color:var(--ink);text-decoration:none;min-width:0}
+.say>span:last-child{display:grid;gap:5px;min-width:0}
+.say .k{font-size:10.5px}
+.say b{font-size:15.5px;line-height:1.3}
+.say-pod img{width:76px;height:76px;border-radius:14px;object-fit:cover;flex:none}
+.say-post img{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}
+.say-ico{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:12px;background:rgba(217,184,120,.14);color:var(--gold);font-weight:800}
+.say-text{font-size:14.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.play-row .game{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:16px;padding:16px 18px}
+.play-row .game>span{display:grid;gap:4px}
+.gart{width:62px;height:62px;flex:none}
+.g-rd{background:linear-gradient(150deg,rgba(107,63,212,.32),rgba(16,13,24,.6))}
+.g-ch{background:linear-gradient(150deg,rgba(217,184,120,.22),rgba(16,13,24,.6))}
+.g-hl{background:linear-gradient(150deg,rgba(154,114,245,.25),rgba(16,13,24,.6))}
+@media(max-width:820px){.news-top{grid-template-columns:minmax(0,1fr)}.news-face{order:-1;min-height:0;justify-content:flex-start}.news-face img{max-width:170px}}
+/* Home v3 */
+.news-also{margin:-4px 0 14px;font-size:15.5px;color:var(--soft)}
+.news-also b{color:var(--ink)}
+.rundown-2{display:grid;gap:22px 34px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.rd-label{display:block;font-size:11px;margin-bottom:8px}
+.play-row .game{grid-template-columns:auto minmax(0,1fr) auto}
+.play-row .game .play-go{font-size:13px;font-weight:700;color:var(--gold);white-space:nowrap}
+.play-row .game.done{opacity:.78}
+.play-row .game.done .soft{color:#7FD69A}
+@media(max-width:820px){.play-row .game .play-go{display:none}.play-row .game{grid-template-columns:auto minmax(0,1fr)}}

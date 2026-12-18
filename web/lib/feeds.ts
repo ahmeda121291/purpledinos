@@ -102,10 +102,10 @@ function decode(s: string) {
     .replace(/&gt;/g, ">");
 }
 
-export async function getHeadlines(limit = 6): Promise<Headline[]> {
+export async function getHeadlines(limit = 6, query = '"Toronto Raptors"'): Promise<Headline[]> {
   try {
     const res = await fetch(
-      "https://news.google.com/rss/search?q=%22Toronto+Raptors%22&hl=en-CA&gl=CA&ceid=CA:en",
+      `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-CA&gl=CA&ceid=CA:en`,
       TEN_MIN,
     );
     if (!res.ok) return [];
