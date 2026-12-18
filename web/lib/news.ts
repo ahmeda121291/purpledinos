@@ -54,7 +54,7 @@ const firstAt = (text: string, full: string) => {
   return i.length ? Math.min(...i) : Infinity;
 };
 /** The player a post is about: the first Raptor it names. "Barnes OUT; Battle questionable" is a Barnes post. */
-const subject = (text: string, roster: string[]) => roster.filter((r) => mentions(text, r)).sort((a, b) => firstAt(text, a) - firstAt(text, b))[0] ?? null;
+export const subject = (text: string, roster: string[]) => roster.filter((r) => mentions(text, r)).sort((a, b) => firstAt(text, a) - firstAt(text, b))[0] ?? null;
 
 /** First sentence of a post, without links, hashtags or a trailing "per ..." source line. Never reworded. */
 export function firstSentence(text: string) {
@@ -64,8 +64,32 @@ export function firstSentence(text: string) {
   return s.length > 220 ? s.slice(0, 217).replace(/\s+\S*$/, "") + "…" : s;
 }
 
+/** The headline, shorter: the lead sentence cut at its main clause, still the reporter's own words.
+ *  "Kawhi Leonard underwent arthroscopic surgery on his left knee to address..." -> "...surgery on his left knee." */
+export function shortHeadline(sentence: string, max = 90) {
+  if (sentence.length <= max) return sentence;
+  const cuts = [" to address", " to repair", " to remove", " to clean", " after ", " and will ", " and is ", "; ", " — ", " – ", ", "];
+  let best = -1;
+  for (const c of cuts) {
+    const i = sentence.indexOf(c);
+    if (i >= 28 && i <= max + 30 && (best < 0 || i < best)) best = i;
+  }
+  return best > 0 ? sentence.slice(0, best).replace(/[,;:\s]+$/, "") + "." : sentence;
+}
+
+/** True when two posts say nearly the same thing (a repost of the headline in other words doesn't count as new). */
+export function sameNews(a: string, b: string) {
+  const words = (t: string) => new Set(t.toLowerCase().replace(/https?:\/\/\S+/g, "").match(/[a-z0-9']{3,}/g) ?? []);
+  const A = words(a), B = words(b);
+  if (!A.size || !B.size) return false;
+  let both = 0; for (const w of A) if (B.has(w)) both++;
+  return both / Math.min(A.size, B.size) >= 0.6;
+}
+
+const outNow = (t: string) => /tonight|ruled out|will not play|won['’]t play/i.test(t) || /\bOUT\b/.test(t);
+
 /** The top story right now, or null. `roster` = this season's Raptors (full names). */
-export function findNews(posts: NewsPost[], roster: string[], now = Date.now(), holdHours = 24): NewsStory | null {
+export function findNews(posts: NewsPost[], roster: string[], now = Date.now(), holdHours = 24, gameDay = false): NewsStory | null {
   const fresh = posts
     .filter((p) => SOURCES.has(p.handle.toLowerCase()) && now - Date.parse(p.created_at) < holdHours * 3600000)
     .sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -74,8 +98,11 @@ export function findNews(posts: NewsPost[], roster: string[], now = Date.now(), 
     const hits = fresh.map((p) => ({ p, kind: subject(p.text, roster) === player ? kindOf(p.text) : null })).filter((x) => x.kind);
     if (!hits.length) continue;
     // Group by kind: an "out tonight" report and a trade rumour about the same player are different stories.
-    for (const kind of new Set(hits.map((h) => h.kind as NewsKind))) {
-      const same = hits.filter((h) => h.kind === kind).map((h) => h.p);
+    // On game day an "OUT tonight" report is its own story, apart from the MRI news that came before it.
+    const key = (h: { p: NewsPost; kind: NewsKind | null }) => `${h.kind}${gameDay && h.kind === "injury" && outNow(h.p.text) ? ":t" : ""}`;
+    for (const k of new Set(hits.map(key))) {
+      const kind = k.split(":")[0] as NewsKind;
+      const same = hits.filter((h) => key(h) === k).map((h) => h.p);
       const handles = new Set(same.map((p) => p.handle.toLowerCase()));
       const solo = same.some((p) => SOLO.some((h) => h.toLowerCase() === p.handle.toLowerCase()));
       if (handles.size < 2 && !solo) continue;
@@ -88,8 +115,12 @@ export function findNews(posts: NewsPost[], roster: string[], now = Date.now(), 
   }
   if (!stories.length) return null;
   // Bigger stories first: surgery, trades and signings beat a one-night absence; then more sources; then newer.
-  const weight = (s: NewsStory) => ({ trade: 4, coach: 4, signing: 3, suspension: 3, release: 2,
-    injury: /surg|fractur|torn|tear|indefinite|season/i.test(s.lead.text) ? 4 : /MRI|week/i.test(s.lead.text) ? 2 : 1 }[s.kind]);
+  // On game day, who's out tonight matters more as the day goes on: a fresh "out tonight" report
+  // outranks a bigger story once that one is 4+ hours old (the bigger one stays in the rundown).
+  const tonight = (s: NewsStory) => gameDay && s.kind === "injury" && outNow(s.lead.text);
+  const weight = (s: NewsStory) => (tonight(s) ? 3 : { trade: 4, coach: 4, signing: 3, suspension: 3, release: 2,
+    injury: /surg|fractur|torn|tear|indefinite|season/i.test(s.lead.text) ? 4 : /MRI|week/i.test(s.lead.text) ? 2 : 1 }[s.kind])
+    - (gameDay && !tonight(s) && now - Date.parse(s.firstAt) > 4 * 3600000 ? 2 : 0);
   return stories.sort((a, b) => weight(b) - weight(a) || b.others.length - a.others.length || b.firstAt.localeCompare(a.firstAt))[0];
 }
 
