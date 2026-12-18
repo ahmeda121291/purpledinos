@@ -4,13 +4,13 @@ export type Game = "hl" | "raptordle" | "champs";
 export type Tier = { i: number; name: string; color: string };
 
 export const TIERS: Tier[] = [
-  { i: 0, name: "Rookie", color: "#A8A29A" },
-  { i: 1, name: "Rotation", color: "#7FD69A" },
-  { i: 2, name: "Starter", color: "#6FB4F0" },
-  { i: 3, name: "All-Star", color: "#B9A4F0" },
-  { i: 4, name: "All-NBA", color: "#9A72F5" },
-  { i: 5, name: "MVP", color: "#D9B878" },
-  { i: 6, name: "Hall of Fame", color: "#F3D9A0" },
+  { i: 0, name: "Hatchling", color: "#A8A29A" },
+  { i: 1, name: "905 Call-Up", color: "#7FD69A" },
+  { i: 2, name: "Jurassic Park", color: "#6FB4F0" },
+  { i: 3, name: "Purple Era", color: "#B9A4F0" },
+  { i: 4, name: "We The North", color: "#9A72F5" },
+  { i: 5, name: "Four Bounces", color: "#D9B878" },
+  { i: 6, name: "Larry O'B", color: "#F3D9A0" },
 ];
 
 export const GAMES: Record<Game, { title: string; at: number[]; unit: (n: number) => string; what: string }> = {
@@ -31,7 +31,7 @@ export function nextFor(game: Game, n: number): { tier: Tier; at: number; left: 
 }
 export const badgeLine = (game: Game, n: number) => {
   const t = tierFor(game, n);
-  return t ? `🏅 ${t.name} badge (${GAMES[game].unit(GAMES[game].at[t.i])})` : "";
+  return t ? `🏅 ${t.name} (${GAMES[game].unit(GAMES[game].at[t.i])})` : "";
 };
 
 const LS = "pd_badges";
