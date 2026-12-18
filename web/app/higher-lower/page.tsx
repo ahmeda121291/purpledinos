@@ -36,7 +36,9 @@ export default async function HigherLowerPage({ searchParams }: { searchParams: 
             <li><strong className="ink">Per game:</strong> points, rebounds, assists, steals, blocks, threes made.</li>
             <li><strong className="ink">Season counts:</strong> 30-point games and double-doubles.</li>
             <li><strong className="ink">Advanced:</strong> plus-minus per game (how much Toronto won his minutes by), PER, true shooting % and usage rate.</li>
-            <li>The first three rounds stick to points, rebounds, assists and threes. After that, any stat can come up, rounds get closer, and some ask who&apos;s <strong className="ink">lower</strong>.</li>
+            <li>The first three rounds stick to points, rebounds, assists and threes. After that, any stat can come up and some rounds ask who&apos;s <strong className="ink">lower</strong>.</li>
+            <li><strong className="ink">Every round is about 2% harder than the last</strong>, with no ceiling: the numbers get closer, the advanced stats and the &ldquo;wait, really?&rdquo; matchups come up more, and lesser-known Raptors start to show up. Long streaks are for the experts.</li>
+            <li><strong className="ink">Badges</strong> at 5, 10, 15, 25, 40, 60 and 100 in a row: Hatchling, 905 Call-Up, Jurassic Park, Purple Era, We The North, Four Bounces, Larry O&apos;B. They stay even when a streak ends.</li>
             <li>About a third of rounds are teammates from the same season.</li>
           </ul>
           <p className="muted" style={{ margin: "14px 0 0", fontSize: 13.5 }}>Every Raptors regular season from 1995-96 to 2025-26 with 20+ games and 15+ minutes a night, as a Raptor only, from the NBA&apos;s official stats. Plus-minus and PER start in 1996-97. The daily run is the same for everyone and your first try counts. Free play is endless.</p>

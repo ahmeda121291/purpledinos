@@ -359,6 +359,10 @@ Names only; values live in Vercel (never in code, chat or email).
 
 ## 14. Changelog
 
+**Dec 17, 2026** (Higher or Lower ramp + badges, live)
+- Higher or Lower engine v2 (daily runs from Dec 18, and new free play): every round is ~2% harder (`ease = 0.98^n`, no cap). The gap between numbers shrinks, surprise rounds rise from 20% to ~60%, advanced stats and counts come up more, and the fame pull fades so deep runs reach role players. v1 stays exact for Dec 17's daily and old codes (`versionOf`, codes `seed~streak[~2]`).
+- Streak badges in all three games (`lib/badges.ts`, `components/Badges.tsx`). Same seven names everywhere, a walk through Raptors history: Hatchling, 905 Call-Up, Jurassic Park, Purple Era, We The North, Four Bounces, Larry O'B. Higher or Lower best streak 5/10/15/25/40/60/100; Raptordle daily streak 3/7/14/30/60/100/200; Champs daily titles 1/2/3/5/10/20/40. Earned for good, kept in the browser (`pd_badges`), shown on results with the next target, in share text, and as a shelf on the Higher or Lower and Champs intros.
+
 **Dec 17, 2026** (Raptors Higher or Lower, live; daily #1 = Dec 17)
 - New game at `/higher-lower`: two Raptors player-seasons, one hidden stat, tap who's higher (or lower when the round says so). One miss ends the run. Daily run (same rounds for everyone, seeded by Toronto date, first run counts) plus endless free play and friend links (`?s=<seed>`).
 - 12 stats: points, rebounds, assists, steals, blocks, threes made (per game); 30-point games, double-doubles (season); plus-minus per game, PER, true shooting %, usage rate. No win shares or BPM in our data. Rounds 1-3 use points/rebounds/assists/threes; later rounds get closer, ~25% ask "lower", ~35% are same-season teammates, and up to half are "surprise" rounds where the smaller role has the bigger number.

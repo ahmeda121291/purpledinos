@@ -2,6 +2,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { track } from "./Analytics";
+import { BadgeResult } from "./Badges";
+import { badgeLine, record as recordBadge, type Tier } from "@/lib/badges";
 import { SHOW_BOARD_FROM } from "@/lib/counts";
 
 type Cell = { v: string; hit: "exact" | "close" | "miss"; dir: "up" | "down" | null };
@@ -48,6 +50,7 @@ export default function Raptordle({ authOn }: { authOn: boolean }) {
   const [board, setBoard] = useState<{ week: BoardRow[]; season: BoardRow[]; me: any } | null>(null);
   const [tab, setTab] = useState<"week" | "season">("week");
   const [clock, setClock] = useState("");
+  const [badge, setBadge] = useState<{ best: number; fresh: Tier | null } | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   const loadBoard = () => fetch("/api/raptordle/board", { cache: "no-store" }).then((r) => r.json()).then(setBoard).catch(() => {});
@@ -85,9 +88,19 @@ export default function Raptordle({ authOn }: { authOn: boolean }) {
     setQ(""); setHi(0); input.current?.focus();
   }
 
+  // Badges go by the streak you're on (signed-in players: the server's, which follows them across devices).
+  const liveStreak = st?.signedIn && board?.me ? Number(board.me.streak ?? 0) : streak;
+  useEffect(() => {
+    if (!st?.done) return;
+    const b = recordBadge("raptordle", Math.max(liveStreak, st.signedIn && board?.me ? Number(board.me.best_streak ?? 0) : 0));
+    setBadge((prev) => ({ best: b.best, fresh: b.fresh ?? prev?.fresh ?? null }));
+    if (b.fresh) track("badge_earned", { game: "raptordle", badge: b.fresh.name });
+  }, [st?.done, st?.signedIn, liveStreak, board?.me]);
+  const shareBody = st?.share ? (badgeLine("raptordle", liveStreak) ? `${st.share}\n${badgeLine("raptordle", liveStreak)}` : st.share) : "";
+
   async function share() {
     if (!st?.share) return;
-    const text = `${st.share}\npurpledinos.ca/r`;
+    const text = `${shareBody}\npurpledinos.ca/r`;
     track("raptordle_share", { solved: st.solved });
     try {
       if ((navigator as any).share && /Mobi|Android|iPhone/i.test(navigator.userAgent)) { await (navigator as any).share({ text }); return; }
@@ -98,7 +111,7 @@ export default function Raptordle({ authOn }: { authOn: boolean }) {
   if (!st) return <div className="glass" style={{ padding: 28 }}><p className="soft" style={{ margin: 0 }}>{err || "Loading today's Raptor…"}</p></div>;
 
   const left = st.max - st.rows.length;
-  const xIntent = st.share ? `https://x.com/intent/post?text=${encodeURIComponent(`${st.share}\n\nvia @PurpleDinosTO`)}&url=${encodeURIComponent(`${SITE}?utm_source=x&utm_medium=share&utm_campaign=raptordle`)}` : "";
+  const xIntent = st.share ? `https://x.com/intent/post?text=${encodeURIComponent(`${shareBody}\n\nvia @PurpleDinosTO`)}&url=${encodeURIComponent(`${SITE}?utm_source=x&utm_medium=share&utm_campaign=raptordle`)}` : "";
 
   return (
     <div style={{ display: "grid", gap: 22 }}>
@@ -172,6 +185,7 @@ export default function Raptordle({ authOn }: { authOn: boolean }) {
             <button className="btn btn-g sm" onClick={share}>{copied ? "Copied ✓" : "Share your grid"}</button>
             <a className="btn btn-o sm" href={xIntent} target="_blank" rel="noopener" onClick={() => track("raptordle_share_x")}>Post on X</a>
           </div>
+          {badge ? <BadgeResult game="raptordle" best={badge.best} fresh={badge.fresh} /> : null}
           <a href="/champs" onClick={() => track("raptordle_to_champs")} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 16, border: "1px solid rgba(217,184,120,.4)", background: "rgba(217,184,120,.06)", textDecoration: "none", color: "var(--ink)" }}>
             <span style={{ display: "grid", gap: 2 }}><strong>Now beat the &rsquo;19 champs</strong><span className="soft" style={{ fontSize: 14 }}>Spin five Raptors seasons and build a team to take on Kawhi&rsquo;s.</span></span>
             <span aria-hidden className="gold" style={{ fontSize: 22 }}>→</span>

@@ -3,15 +3,13 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Header, Footer } from "@/components/Chrome";
 import { GameSwitch } from "@/components/GameSwitch";
-import { STATS, dayNo, dayOf, decode, extend, fmt, record, short, val, type Round } from "@/lib/hl/engine";
+import { STATS, dayNo, dayOf, decode, fmt, replay, record, short, val } from "@/lib/hl/engine";
 
 // One shared result. Rebuilt from the code in the URL (seed + streak), no database.
 function load(code: string) {
   const r = decode(code);
   if (!r) return null;
-  let rs: Round[] = [];
-  for (let i = 0; i <= r.streak; i++) rs = extend(r.seed, rs);
-  return { ...r, miss: rs[r.streak] };
+  return { ...r, miss: replay(r.seed, r.streak, r.v)[r.streak] };
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {

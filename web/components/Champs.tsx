@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { track } from "./Analytics";
+import { BadgeResult, BadgeShelf } from "./Badges";
+import { badgeLine, bests, record as recordBadge, type Tier } from "@/lib/badges";
 import {
   CHAMPS, CHAMPS_STRENGTH, SEASON_INFO, SEASONS, SLOTS, dailySeed, dayNo, decode, encode, play, roster, shareText, short, torontoDay, wheel,
   type P, type Pick, type Series, type Slot,
@@ -16,6 +18,10 @@ const fitLabel = (p: P) => [...new Set(p.fits.map((s) => SLOTS[s]))].join(" / ")
 
 function saved(): Record<string, string> { try { return JSON.parse(localStorage.getItem(LS) || "{}"); } catch { return {}; } }
 function save(day: string, code: string) { try { const m = saved(); m[day] = code; localStorage.setItem(LS, JSON.stringify(m)); } catch { /* private mode */ } }
+// Daily wheels won, counted from the runs saved in this browser.
+function titles() {
+  return Object.values(saved()).filter((c) => { const r = decode(c); return r && r.seed.startsWith("d") && play(r.seed, r.five).won; }).length;
+}
 function newSeed() { return `f${Math.random().toString(36).slice(2, 9)}`; }
 
 export default function Champs({ initialSeed }: { initialSeed?: string | null }) {
@@ -33,6 +39,7 @@ export default function Champs({ initialSeed }: { initialSeed?: string | null })
   const [stats, setStats] = useState<Stats | null>(null);
   const [copied, setCopied] = useState<"" | "share" | "link">("");
   const [doneToday, setDoneToday] = useState<string | null>(null);
+  const [badge, setBadge] = useState<{ best: number; fresh: Tier | null } | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const top = useRef<HTMLDivElement>(null);
 
@@ -105,7 +112,12 @@ export default function Champs({ initialSeed }: { initialSeed?: string | null })
     if (!series || !code) return;
     setPhase("series"); setShown(0);
     track("champs_finish", { daily, won: series.won, wins: series.wins, losses: series.losses });
-    if (daily) { save(today, code); setDoneToday(code); }
+    if (daily) {
+      save(today, code); setDoneToday(code);
+      const b = recordBadge("champs", titles());
+      setBadge(b);
+      if (b.fresh) track("badge_earned", { game: "champs", badge: b.fresh.name });
+    } else setBadge({ best: bests().champs, fresh: null });
     fetch("/api/champs/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) })
       .then((r) => r.json()).then((r) => { if (r?.stats) setStats(r.stats); }).catch(() => {});
     if (reduced()) { setShown(series.games.length); setPhase("done"); return; }
@@ -123,12 +135,14 @@ export default function Champs({ initialSeed }: { initialSeed?: string | null })
     const arr: (Pick | null)[] = [null, null, null, null, null];
     r.five.forEach((x) => { arr[x.slot] = x; });
     setSeed(r.seed); setPicks(arr); setShown(7); setPhase("done");
+    setBadge({ best: Math.max(bests().champs, titles()), fresh: null });
   }
 
   async function share() {
     if (!series || !code) return;
     const url = `${SITE}/champs/r/${code}`;
-    const text = `${shareText(seed, five, series)}\nCan your five? ${url}`;
+    const b = daily ? badgeLine("champs", titles()) : "";
+    const text = `${shareText(seed, five, series)}${b ? `\n${b}` : ""}\nCan your five? ${url}`;
     track("champs_share", { how: "share", daily, won: series.won });
     try {
       if (navigator.share) { await navigator.share({ text }); return; }
@@ -146,7 +160,8 @@ export default function Champs({ initialSeed }: { initialSeed?: string | null })
     } catch { /* closed */ }
   }
 
-  const xText = series ? encodeURIComponent(`${shareText(seed, five, series)}\nCan your five?`) : "";
+  const xBadge = series && daily && phase === "done" ? badgeLine("champs", badge?.best ?? 0) : "";
+  const xText = series ? encodeURIComponent(`${shareText(seed, five, series)}${xBadge ? `\n${xBadge}` : ""}\nCan your five?`) : "";
   const xUrl = code ? encodeURIComponent(`${SITE}/champs/r/${code}`) : "";
   const filled = five.length;
   const info = season ? SEASON_INFO[season] : null;
@@ -237,7 +252,7 @@ export default function Champs({ initialSeed }: { initialSeed?: string | null })
       {(phase === "series" || phase === "done") && series ? (
         <Result
           series={series} shown={shown} done={phase === "done"} daily={daily} day={today} stats={stats} five={[...five].sort((a, b) => a.slot - b.slot)}
-          copied={copied} onShare={share} onChallenge={challenge} xHref={`https://x.com/intent/post?text=${xText}&url=${xUrl}`}
+          copied={copied} badge={badge} onShare={share} onChallenge={challenge} xHref={`https://x.com/intent/post?text=${xText}&url=${xUrl}`}
           onAgain={() => { track("champs_replay", { from: daily ? "daily" : "free" }); start(newSeed()); }}
         />
       ) : null}
@@ -269,6 +284,7 @@ function Intro({ daily, day, stats, doneToday, challengeSeed, onDaily, onFree, o
 }) {
   return (
     <section className="glass" style={{ padding: "22px clamp(16px,3vw,28px)", display: "grid", gap: 16 }}>
+      <BadgeShelf />
       <div style={{ display: "grid", gap: 8 }}>
         <span className="k gold">The opponent</span>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0,1fr))", gap: 8 }}>
@@ -304,8 +320,8 @@ function Intro({ daily, day, stats, doneToday, challengeSeed, onDaily, onFree, o
   );
 }
 
-function Result({ series, shown, done, daily, day, stats, five, copied, onShare, onChallenge, xHref, onAgain }: {
-  series: Series; shown: number; done: boolean; daily: boolean; day: string; stats: Stats | null; five: Pick[]; copied: string;
+function Result({ series, shown, done, daily, day, stats, five, copied, badge, onShare, onChallenge, xHref, onAgain }: {
+  series: Series; shown: number; done: boolean; daily: boolean; day: string; stats: Stats | null; five: Pick[]; copied: string; badge: { best: number; fresh: Tier | null } | null;
   onShare: () => void; onChallenge: () => void; xHref: string; onAgain: () => void;
 }) {
   const g = series.games.slice(0, shown);
@@ -330,6 +346,7 @@ function Result({ series, shown, done, daily, day, stats, five, copied, onShare,
       </ol>
       {done ? (
         <>
+          {badge ? <BadgeResult game="champs" best={badge.best} fresh={badge.fresh} /> : null}
           <p style={{ margin: 0, fontSize: 16 }}>Series MVP: <strong>{series.mvp.name}</strong> <span className="muted">({short(series.mvp.season)})</span>, {series.mvp.ppg} points a game.</p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <button type="button" className="btn btn-g" onClick={onShare}>{copied === "share" ? "Copied ✓" : "Share your five"}</button>
