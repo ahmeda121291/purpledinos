@@ -108,7 +108,7 @@ export default async function Home() {
   // The lead: the Raptors' story of the moment. A live game, else breaking news (reporters' own words,
   // see lib/news), else tonight's game, else last night's result, else what fans are talking about.
   const story = wire.on && moment !== "live" ? findNews(wire.posts, wire.roster, now) : null;
-  const [meaning, coverage] = story ? await Promise.all([playerImpact(db, story.player).catch(() => null), getCoverage(story.player).catch(() => ({ pods: [], articles: [], posts: [] }))]) : [null, null];
+  const [meaning, coverage] = story ? await Promise.all([playerImpact(db, story.player).catch(() => null), getCoverage(story.player, story.firstAt).catch(() => ({ pods: [], articles: [], posts: [] }))]) : [null, null];
   const storyFace = story && wire.ids[story.player] ? headshot(wire.ids[story.player]) : null;
   const notes = wire.on ? otherNotes(wire.posts, wire.roster, story, now).slice(0, 3) : [];
   const lead: "live" | "news" | "tonight" | "result" | "talk" | "play" | null =
@@ -140,7 +140,7 @@ export default async function Home() {
   if (isTonight && outTonight.length && !tonightUp) rundown.push({ when: "Tonight", text: `Out: ${outTonight.join(", ")}.`, href: previewHref });
   if (last && lastFresh && lead !== "result") rundown.push({ when: shortDate(last.game.game_date).split(",")[0], text: `${resultLine}.${topGrade ? ` The Lab's top grade: ${topGrade.full_name}, ${topGrade.lab}.` : ""}`, href: lastHref ?? "/grades" });
   const pod = (social.pods as any[]).find((e) => e.published_at && now - Date.parse(e.published_at) < 30 * 3600000);
-  if (pod) rundown.push({ when: clock(pod.published_at), text: `New from ${pod.show}: ${pod.title}`, href: pod.link ?? "/pods", out: !!pod.link });
+  if (pod && lead !== "news") rundown.push({ when: clock(pod.published_at), text: `New from ${pod.show}: ${pod.title}`, href: pod.link ?? "/pods", out: !!pod.link });
   const talkTop = lead === "talk" ? social.posts[0] : null;
 
   // LED ticker
@@ -372,7 +372,7 @@ const headshot = (id: number) => `https://cdn.nba.com/headshots/nba/latest/1040x
 
 type Coverage = { pods: any[]; articles: Headline[]; posts: FeedPost[] };
 // What's out about the story right now: new pods, articles and posts that name the player.
-async function getCoverage(player: string): Promise<Coverage> {
+async function getCoverage(player: string, since: string): Promise<Coverage> {
   const now = Date.now();
   const [{ data: eps }, articles, { data: feed }] = await Promise.all([
     db.from("v_pod_episodes").select("*").gte("published_at", new Date(now - 48 * 3600000).toISOString()).order("published_at", { ascending: false }).limit(40),
@@ -380,9 +380,11 @@ async function getCoverage(player: string): Promise<Coverage> {
     db.from("v_feed").select("*").eq("raptors", true).gte("created_at", new Date(now - 30 * 3600000).toISOString()).order("score", { ascending: false }).limit(300),
   ]);
   const about = (t: string) => mentions(t ?? "", player);
-  const pods = ((eps as any[]) ?? []).filter((e) => about(`${e.title} ${e.description ?? ""}`)).slice(0, 2);
+  // Only what came out after the news broke, so "did not practice today" from the morning doesn't show.
+  const after = (iso: string) => Date.parse(iso) >= Date.parse(since) - 5 * 60000;
+  const pods = ((eps as any[]) ?? []).filter((e) => after(e.published_at) && about(`${e.title} ${e.description ?? ""}`)).slice(0, 2);
   const seen = new Set<string>();
-  const posts = (((feed as FeedPost[]) ?? []).filter((p) => !p.quoted_id && about(p.text)))
+  const posts = (((feed as FeedPost[]) ?? []).filter((p) => !p.quoted_id && after(p.created_at) && about(p.text)))
     .filter((p) => (seen.has(p.handle) ? false : (seen.add(p.handle), true))).slice(0, 3);
   return { pods, articles: articles.slice(0, 2), posts };
 }

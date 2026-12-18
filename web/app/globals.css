@@ -487,4 +487,4 @@ a.gs-cell:hover{background:rgba(243,238,230,.04)}
 .g-rd{background:linear-gradient(150deg,rgba(107,63,212,.32),rgba(16,13,24,.6))}
 .g-ch{background:linear-gradient(150deg,rgba(217,184,120,.22),rgba(16,13,24,.6))}
 .g-hl{background:linear-gradient(150deg,rgba(154,114,245,.25),rgba(16,13,24,.6))}
-@media(max-width:820px){.news-top{grid-template-columns:minmax(0,1fr)}.news-face{order:-1;min-height:0;justify-content:flex-start}.news-face img{max-width:240px}}
+@media(max-width:820px){.news-top{grid-template-columns:minmax(0,1fr)}.news-face{order:-1;min-height:0;justify-content:flex-start}.news-face img{max-width:170px}}
