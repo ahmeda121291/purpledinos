@@ -38,7 +38,11 @@ const ago = (iso: string) => {
   return h < 1 ? "just now" : h < 24 ? `${h}h ago` : `${Math.round(h / 24)}d ago`;
 };
 
-const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-CA", { timeZone: tz, hour: "numeric", minute: "2-digit" }).replace(/\./g, "").toUpperCase();
+// "4:08 PM" today, "Thu 4:08 PM" before that.
+const clock = (iso: string) => {
+  const t = new Date(iso).toLocaleTimeString("en-CA", { timeZone: tz, hour: "numeric", minute: "2-digit" }).replace(/\./g, "").toUpperCase();
+  return etDay(iso) === etDay(Date.now()) ? t : `${new Date(iso).toLocaleDateString("en-CA", { timeZone: tz, weekday: "short" })} ${t}`;
+};
 // Daily numbers for '19 Champs and Higher or Lower (both launched Dec 17, 2026). Kept here so the
 // home page doesn't load either game's player pool.
 const GAMES_LAUNCH = "2026-12-17";

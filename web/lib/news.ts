@@ -48,6 +48,13 @@ function mentions(text: string, full: string) {
   return word(full) || (last.length >= 4 && word(last)) || firstAlone;
 }
 const kindOf = (text: string): NewsKind | null => KINDS.find(([, re]) => re.test(text))?.[0] ?? null;
+const esc = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const firstAt = (text: string, full: string) => {
+  const i = [full, lastName(full), full.split(" ")[0]].map((w) => text.search(new RegExp(`\\b${esc(w)}\\b`))).filter((x) => x >= 0);
+  return i.length ? Math.min(...i) : Infinity;
+};
+/** The player a post is about: the first Raptor it names. "Barnes OUT; Battle questionable" is a Barnes post. */
+const subject = (text: string, roster: string[]) => roster.filter((r) => mentions(text, r)).sort((a, b) => firstAt(text, a) - firstAt(text, b))[0] ?? null;
 
 /** First sentence of a post, without links, hashtags or a trailing "per ..." source line. Never reworded. */
 export function firstSentence(text: string) {
@@ -64,7 +71,7 @@ export function findNews(posts: NewsPost[], roster: string[], now = Date.now(), 
     .sort((a, b) => a.created_at.localeCompare(b.created_at));
   const stories: NewsStory[] = [];
   for (const player of roster) {
-    const hits = fresh.map((p) => ({ p, kind: mentions(p.text, player) ? kindOf(p.text) : null })).filter((x) => x.kind);
+    const hits = fresh.map((p) => ({ p, kind: subject(p.text, roster) === player ? kindOf(p.text) : null })).filter((x) => x.kind);
     if (!hits.length) continue;
     // Group by kind: an "out tonight" report and a trade rumour about the same player are different stories.
     for (const kind of new Set(hits.map((h) => h.kind as NewsKind))) {
@@ -81,7 +88,8 @@ export function findNews(posts: NewsPost[], roster: string[], now = Date.now(), 
   }
   if (!stories.length) return null;
   // Bigger stories first: surgery, trades and signings beat a one-night absence; then more sources; then newer.
-  const weight = (s: NewsStory) => ({ trade: 4, coach: 4, signing: 3, suspension: 3, release: 2, injury: /surg|MRI|fractur|torn|tear|indefinite|week/i.test(s.lead.text) ? 3 : 1 }[s.kind]);
+  const weight = (s: NewsStory) => ({ trade: 4, coach: 4, signing: 3, suspension: 3, release: 2,
+    injury: /surg|fractur|torn|tear|indefinite|season/i.test(s.lead.text) ? 4 : /MRI|week/i.test(s.lead.text) ? 2 : 1 }[s.kind]);
   return stories.sort((a, b) => weight(b) - weight(a) || b.others.length - a.others.length || b.firstAt.localeCompare(a.firstAt))[0];
 }
 
@@ -92,15 +100,10 @@ export function otherNotes(posts: NewsPost[], roster: string[], skip: NewsStory 
   const used = new Set([skip?.lead.id, ...(skip?.others.map((o) => o.id) ?? [])]);
   const fresh = posts.filter((p) => !used.has(p.id) && SOURCES.has(p.handle.toLowerCase()) && now - Date.parse(p.created_at) < hours * 3600000)
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const at = (text: string, full: string) => {
-    const i = [full, lastName(full), full.split(" ")[0]].map((w) => text.search(new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`))).filter((x) => x >= 0);
-    return i.length ? Math.min(...i) : Infinity;
-  };
   for (const p of fresh) {
     const kind = kindOf(p.text);
     if (!kind) continue;
-    const named = roster.filter((r) => mentions(p.text, r)).sort((a, b) => at(p.text, a) - at(p.text, b));
-    const player = named[0];
+    const player = subject(p.text, roster);
     if (!player || player === skip?.player || out.some((o) => o.player === player)) continue;
     out.push({ player, post: p, kind });
   }
