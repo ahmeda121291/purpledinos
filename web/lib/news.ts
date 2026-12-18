@@ -40,7 +40,7 @@ export const KIND_LABEL: Record<NewsKind, string> = {
 
 const lastName = (full: string) => full.split(" ").slice(-1)[0];
 // "Kawhi Leonard" matches "Kawhi", "Leonard" or the full name; short or common last names need the full name.
-function mentions(text: string, full: string) {
+export function mentions(text: string, full: string) {
   const first = full.split(" ")[0], last = lastName(full);
   const word = (w: string) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(text);
   // A first name alone counts only when it isn't someone else's ("Jamal Murray" is not Jamal Shead).
