@@ -133,8 +133,9 @@ export default async function Home() {
   // Today in the Raptors: the 30-second catch-up, in a fixed order so regulars know where to look.
   const rundown: { when: string; text: string; who?: string; href: string; out?: boolean }[] = [];
   for (const n of notes) rundown.push({ when: clock(n.post.created_at), text: firstSentence(n.post.text), who: n.post.name, href: postUrl(n.post), out: true });
-  if (next && lead !== "tonight") rundown.push({ when: isTonight ? timeLabel(next.tipISO) : dayLabel(next.tipISO).split(",")[0], text: `${isTonight ? "Tonight" : "Next"}: ${nextLabel}.${pv?.headline ? ` Preview: "${pv.headline}"` : ""}`, href: previewHref });
-  if (isTonight && outTonight.length && lead !== "tonight") rundown.push({ when: "Tonight", text: `Out: ${outTonight.join(", ")}.`, href: previewHref });
+  const tonightUp = lead === "tonight" || (lead === "news" && isTonight); // tonight already sits at the top
+  if (next && !tonightUp) rundown.push({ when: isTonight ? timeLabel(next.tipISO) : dayLabel(next.tipISO).split(",")[0], text: `${isTonight ? "Tonight" : "Next"}: ${nextLabel}.${pv?.headline ? ` Preview: "${pv.headline}"` : ""}`, href: previewHref });
+  if (isTonight && outTonight.length && !tonightUp) rundown.push({ when: "Tonight", text: `Out: ${outTonight.join(", ")}.`, href: previewHref });
   if (last && lastFresh && lead !== "result") rundown.push({ when: shortDate(last.game.game_date).split(",")[0], text: `${resultLine}.${topGrade ? ` The Lab's top grade: ${topGrade.full_name}, ${topGrade.lab}.` : ""}`, href: lastHref ?? "/grades" });
   const pod = (social.pods as any[]).find((e) => e.published_at && now - Date.parse(e.published_at) < 30 * 3600000);
   if (pod) rundown.push({ when: clock(pod.published_at), text: `New from ${pod.show}: ${pod.title}`, href: pod.link ?? "/pods", out: !!pod.link });
