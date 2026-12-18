@@ -131,14 +131,20 @@ export function otherNotes(posts: NewsPost[], roster: string[], skip: NewsStory 
   const used = new Set([skip?.lead.id, ...(skip?.others.map((o) => o.id) ?? [])]);
   const fresh = posts.filter((p) => !used.has(p.id) && SOURCES.has(p.handle.toLowerCase()) && now - Date.parse(p.created_at) < hours * 3600000)
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  // Per player, the post that says the most in its first line (that's the line we show):
+  // it names him, and it's the big news (surgery, OUT) rather than a follow-up thought.
+  const big = (t: string) => /surg|fractur|torn|tear|indefinite|season|ruled out|traded|signed|waived/i.test(t) || /\bOUT\b/.test(t);
+  const rank = (p: NewsPost, player: string) => (mentions(firstSentence(p.text), player) ? 2 : 0) + (big(firstSentence(p.text)) ? 1 : 0);
   for (const p of fresh) {
     const kind = kindOf(p.text);
     if (!kind) continue;
     const player = subject(p.text, roster);
-    if (!player || player === skip?.player || out.some((o) => o.player === player)) continue;
-    out.push({ player, post: p, kind });
+    if (!player || player === skip?.player) continue;
+    const have = out.findIndex((o) => o.player === player);
+    if (have < 0) out.push({ player, post: p, kind });
+    else if (rank(p, player) > rank(out[have].post, player)) out[have] = { player, post: p, kind };
   }
-  return out;
+  return out.sort((a, b) => b.post.created_at.localeCompare(a.post.created_at));
 }
 
 /** What a player means to this team this season, from our own box scores. Null when we have nothing honest to say. */
