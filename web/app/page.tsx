@@ -1,12 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @next/next/no-img-element */
 import Link from "next/link";
-import { ClipRail } from "@/components/Highlight";
 import ScheduleStrip from "@/components/ScheduleStrip";
 import EmailSignup from "@/components/EmailSignup";
 import Jumbotron, { type Screen } from "@/components/Jumbotron";
-import HomeTabs from "@/components/HomeTabs";
 import { getSchedule } from "@/lib/schedule";
-import { latestGameClips } from "@/lib/clips";
 import { Header, Footer } from "@/components/Chrome";
 import { catWord, fmt, getCurrentSeason, getLastGame, getRecordWatch } from "@/lib/data";
 import { getInjuries, getNextGame, getRecentFinal } from "@/lib/feeds";
@@ -17,16 +14,15 @@ import { playerHref } from "@/lib/slug";
 import { getLatestGrades } from "@/lib/cards";
 import { GradeBadge } from "@/components/GradeBoard";
 import { getTeamPulse } from "@/lib/teamPulse";
-import QuickPicks, { MyPickRecord } from "@/components/QuickPicks";
 import GameStrip from "@/components/GameStrip";
-import { getPickSlates, toSlate, type PickSlate } from "@/lib/picks";
 import { todayStats } from "@/lib/raptordle";
 import { vibeDelta } from "@/lib/vibeDelta";
-import Tip from "@/components/Tip";
 import { SHOW_COUNTS_FROM } from "@/lib/counts";
 import PostCard, { type FeedPost } from "@/components/PostCard";
 import { getGamePage, gameHref, gameSlug, statLine } from "@/lib/game";
-import { heroPlan, leadHabit, MOMENT_LABEL } from "@/lib/heroPlan";
+import { heroPlan, MOMENT_LABEL } from "@/lib/heroPlan";
+import { findNews, otherNotes, playerImpact, postUrl, firstSentence, KIND_LABEL, BEAT, SOLO, type NewsPost } from "@/lib/news";
+import { setting } from "@/lib/feed";
 import { oneBig } from "@/lib/oneNumber";
 
 export const revalidate = 60;
@@ -42,12 +38,18 @@ const ago = (iso: string) => {
   return h < 1 ? "just now" : h < 24 ? `${h}h ago` : `${Math.round(h / 24)}d ago`;
 };
 
+const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-CA", { timeZone: tz, hour: "numeric", minute: "2-digit" }).replace(/\./g, "").toUpperCase();
+// Daily numbers for '19 Champs and Higher or Lower (both launched Dec 17, 2026). Kept here so the
+// home page doesn't load either game's player pool.
+const GAMES_LAUNCH = "2026-12-17";
+const dayNo = (day: string) => Math.max(1, Math.round((Date.parse(`${day}T12:00:00Z`) - Date.parse(`${GAMES_LAUNCH}T12:00:00Z`)) / 864e5) + 1);
+
 export default async function Home() {
-  const [next, injuries, last, watch, season, grades, schedule, pulse, rd, reel, social, slates] = await Promise.all([
+  const [next, injuries, last, watch, season, grades, schedule, pulse, rd, social, wire] = await Promise.all([
     getNextGame(), getInjuries(), getLastGame(), getRecordWatch(8),
     getCurrentSeason(), getLatestGrades().catch(() => null), getSchedule().catch(() => []), getTeamPulse().catch(() => null),
-    (async () => todayStats(admin()))().catch(() => null), latestGameClips(10).catch(() => ({ clips: [], game: null })),
-    getSocial().catch(() => ({ pods: [], posts: [] })), getPickSlates(db).catch(() => ({ next: null, last: null })),
+    (async () => todayStats(admin()))().catch(() => null),
+    getSocial().catch(() => ({ pods: [], posts: [] })), getNewsWire().catch(() => ({ on: false, posts: [] as NewsPost[], roster: [] as string[] })),
   ]);
   const nextDate = next ? etDay(next.tipISO) : null;
   const [{ data: preview }, { data: vibes }, { data: labRec }] = await Promise.all([
@@ -97,17 +99,42 @@ export default async function Home() {
   if (v) S.vibe = { kind: "vibe", score: Number(v.score), label: v.label, emoji: v.emoji, summary: v.summary, delta: vd?.delta ?? null, since: vd ? `since ${vd.since}` : null };
   if (pulse?.tor) S.pulse = { kind: "pulse", record: `${pulse.tor.wins}–${pulse.tor.losses}`, seed: pulse.tor.seed ?? null, power: pulse.tor.powerRank ?? null, diff: Number(pulse.tor.diff), l10: `${pulse.tor.l10.w}–${pulse.tor.l10.l}`, margins: (pulse.series as any[]).slice(-10).map((g) => ({ m: g.margin, opp: g.opp })) };
   if (watch.length) S.record = { kind: "record", items: (watch as any[]).slice(0, 4).map((w) => ({ name: w.full_name, gap: Number(w.gap), category: catWord(w.category, Number(w.gap)), next: w.next_name, rank: Number(w.rank_now) - 1, href: playerHref(w.full_name) })) };
-  // The lead: one habit, the thing to do right now. Picks on game day, grades after a final, Raptordle otherwise.
-  const lead = leadHabit(plan, { picks: !!slates.next, grades: !!grades, raptordle: !!rd });
-  const gradeNow = grades ? `${gameHref(grades.game)}#grade` : null;
-  const lastIsGraded = !!(grades && slates.last?.graded && grades.game.game_date === slates.last.game_date);
-  // The scoreboard follows the lead, without repeating it.
-  const skip = lead === "grade" ? "grades" : lead === "play" ? "raptordle" : null;
-  const screens = plan.order.filter((k) => k !== skip).map((k) => S[k]).filter(Boolean) as Screen[];
-  const topGrades = grades ? [...grades.rows].filter((r: any) => r.lab !== "INC").sort((x: any, y: any) => Number(y.lab_score) - Number(x.lab_score)).slice(0, 4) : [];
-  // The most recent graded slate (any age) for the "did the Lab get it" receipt beside the pick lead.
-  const lastSlate: PickSlate | null = lead === "pick" ? await Promise.resolve(db.from("v_previews").select("game_date, opponent, is_home, tip, picks, graded").not("graded", "is", null).order("game_date", { ascending: false }).limit(1)).then(({ data }: any) => toSlate((data ?? [])[0])).catch(() => null) : null;
-  const pickWhen = slates.next ? `${slates.next.is_home ? "vs" : "at"} ${slates.next.opponent} · picks lock ${timeLabel(slates.next.tip)} ET` : "";
+  const screens = plan.order.map((k) => S[k]).filter(Boolean) as Screen[];
+
+  // The lead: the Raptors' story of the moment. A live game, else breaking news (reporters' own words,
+  // see lib/news), else tonight's game, else last night's result, else what fans are talking about.
+  const story = wire.on && moment !== "live" ? findNews(wire.posts, wire.roster, now) : null;
+  const meaning = story ? await playerImpact(db, story.player).catch(() => null) : null;
+  const notes = wire.on ? otherNotes(wire.posts, wire.roster, story, now).slice(0, 3) : [];
+  const lead: "live" | "news" | "tonight" | "result" | "talk" | "play" | null =
+    moment === "live" ? "live"
+    : story ? "news"
+    : moment === "gameday" && next ? "tonight"
+    : moment === "postgame" && last ? "result"
+    : social.posts.length ? "talk"
+    : rd ? "play" : null;
+  const isTonight = !!(next && nextDate === etDay(now));
+  const pv = (preview as any)?.content ?? null;
+  const previewHref = preview ? `/preview/${(preview as any).game_date}` : "/schedule";
+  const outTonight = injuries.filter((x) => /out|doubt/i.test(x.status)).map((x) => x.name.split(" ").slice(-1)[0]);
+  const nextLabel = next ? `${next.isHome ? "vs" : "at"} ${next.opponent}` : "";
+  const nextTime = next ? `${timeLabel(next.tipISO)} ET${next.tv ? ` · ${next.tv}` : ""}` : "";
+  const topGrade = grades ? [...grades.rows].filter((r: any) => r.lab !== "INC").sort((x: any, y: any) => Number(y.lab_score) - Number(x.lab_score))[0] : null;
+  const gradeNow = grades ? `${gameHref(grades.game)}#grade` : "/grades";
+  const lastFresh = !!(last && plan.hoursSinceFinal != null && plan.hoursSinceFinal < 48);
+  const oppShort = last ? teamName(last.game.opponent_abbr).split(" ").pop() : "";
+  const resultLine = last ? (last.game.wl === "W" ? `Beat the ${oppShort} ${last.game.team_pts}–${last.game.opp_pts}` : `Lost ${last.game.opp_pts}–${last.game.team_pts} to the ${oppShort}`) : "";
+  const gamesNo = dayNo(etDay(now));
+
+  // Today in the Raptors: the 30-second catch-up, in a fixed order so regulars know where to look.
+  const rundown: { when: string; text: string; who?: string; href: string; out?: boolean }[] = [];
+  for (const n of notes) rundown.push({ when: clock(n.post.created_at), text: firstSentence(n.post.text), who: n.post.name, href: postUrl(n.post), out: true });
+  if (next && lead !== "tonight") rundown.push({ when: isTonight ? timeLabel(next.tipISO) : dayLabel(next.tipISO).split(",")[0], text: `${isTonight ? "Tonight" : "Next"}: ${nextLabel}.${pv?.headline ? ` Preview: "${pv.headline}"` : ""}`, href: previewHref });
+  if (isTonight && outTonight.length && lead !== "tonight") rundown.push({ when: "Tonight", text: `Out: ${outTonight.join(", ")}.`, href: previewHref });
+  if (last && lastFresh && lead !== "result") rundown.push({ when: shortDate(last.game.game_date).split(",")[0], text: `${resultLine}.${topGrade ? ` The Lab's top grade: ${topGrade.full_name}, ${topGrade.lab}.` : ""}`, href: lastHref ?? "/grades" });
+  const pod = (social.pods as any[]).find((e) => e.published_at && now - Date.parse(e.published_at) < 30 * 3600000);
+  if (pod) rundown.push({ when: clock(pod.published_at), text: `New from ${pod.show}: ${pod.title}`, href: pod.link ?? "/pods", out: !!pod.link });
+  const talkTop = lead === "talk" ? social.posts[0] : null;
 
   // LED ticker
   const ticker: string[] = [];
@@ -118,150 +145,122 @@ export default async function Home() {
   if (rd && rd.played >= SHOW_COUNTS_FROM) ticker.push(`Raptordle #${rd.no} · ${Math.round((100 * rd.solved) / rd.played)}% solved`);
   for (const w of (watch as any[]).slice(0, 4)) ticker.push(`Record watch: ${w.full_name} ${fmt.int(w.gap)} ${catWord(w.category, Number(w.gap))} from #${Number(w.rank_now) - 1}`);
 
-  const reelFresh = reel.game && Date.now() - Date.parse(`${reel.game.game_date}T23:00:00-05:00`) < 4 * 86400000;
-  const star = last?.top?.[0];
-
-  // Game hub tabs
-  const tabs: { id: string; label: string; content: React.ReactNode }[] = [];
-  if (last) tabs.push({ id: "last", label: `Last game · ${last.game.wl} ${last.game.team_pts}–${last.game.opp_pts}`, content: (
-    <div className="grid-auto">
-      <article className="glass" style={{ display: "flex", flexDirection: "column", gap: 16, padding: 28, minWidth: 0 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <span className="k muted">{longDate(last.game.game_date)}</span>
-          <span className="k" style={{ padding: "5px 12px", borderRadius: 999, background: last.game.wl === "W" ? "var(--gold)" : "var(--ink)", color: "var(--bg)", fontWeight: 700 }}>Final · {last.game.wl}</span>
-        </div>
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
-          <div><span className="gold" style={{ fontWeight: 700 }}>TOR</span><div className="mono" style={{ fontSize: 52, lineHeight: 1.1 }}>{last.game.team_pts}</div></div>
-          <span className="se muted" style={{ fontSize: 26, paddingBottom: 12 }}>{last.game.is_home ? "vs" : "at"}</span>
-          <div style={{ textAlign: "right" }}><span className="muted" style={{ fontWeight: 700 }}>{last.game.opponent_abbr}</span><div className="mono" style={{ fontSize: 52, lineHeight: 1.1 }}>{last.game.opp_pts}</div></div>
-        </div>
-        <div style={{ borderTop: "1px solid rgba(243,238,230,.12)" }}>
-          <div className="k muted" style={{ display: "flex", justifyContent: "space-between", padding: "12px 8px 6px", fontSize: 11 }}><span>Top 3 by Game Score<Tip term="gmsc" /></span><span>GmSc</span></div>
-          {last.top.map((p: any, i: number) => (
-            <div key={p.full_name} className="row" style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 8px" }}>
-              <span className="se" style={{ fontSize: 24, width: 22, color: i ? "var(--muted)" : undefined }}>{i + 1}</span>
-              <span style={{ flex: 1 }}><Link className="ul" href={playerHref(p.full_name)} style={{ color: "var(--ink)", fontWeight: 600 }}>{p.full_name}</Link> <span className="muted" style={{ fontSize: 13 }}>{p.pts}/{p.reb}/{p.ast}</span></span>
-              <span className="mono">{fmt.n1(p.game_score)}</span>
-            </div>
-          ))}
-        </div>
-        {star ? <div style={{ padding: "14px 16px", borderRadius: 16, background: "rgba(107,63,212,.16)", border: "1px solid rgba(154,114,245,.3)" }}><span className="k gold" style={{ display: "block", fontSize: 11, marginBottom: 4 }}>Stat of the night</span>{star.full_name} carried <span className="mono gold">{fmt.pct(star.usg_pct)}</span> of possessions and still hit <span className="mono gold">{fmt.pct(star.ts_pct)}</span> true shooting.</div> : null}
-        {lastHref ? <Link className="btn btn-o sm" href={lastHref} style={{ alignSelf: "flex-start" }}>Full recap and box score →</Link> : null}
-      </article>
-      {grades ? (
-        <article className="glass" style={{ alignSelf: "start", display: "flex", flexDirection: "column", gap: 12, padding: 28, minWidth: 0, background: "linear-gradient(150deg, rgba(74,42,168,.45), rgba(16,13,24,.8))" }}>
-          <span className="k gold">Jurassic Park Grades</span>
-          <h3 style={{ margin: 0, fontWeight: 800, fontSize: 32, lineHeight: 1, letterSpacing: "-.03em" }}>Grade the squad. <span className="se">Argue with the numbers.</span></h3>
-          {[...grades.rows].filter((r: any) => r.lab !== "INC").sort((x: any, y: any) => Number(y.lab_score) - Number(x.lab_score)).slice(0, 4).map((r: any) => (
-            <div key={r.player_id} className="row" style={{ display: "flex", alignItems: "center", gap: 12, padding: "6px 4px" }}>
-              <Link className="ul" href={playerHref(r.full_name)} style={{ flex: 1, color: "var(--ink)", fontWeight: 600 }}>{r.full_name}</Link>
-              <GradeBadge g={r.lab} kind="lab" size={38} />
-              {r.fan ? <GradeBadge g={r.fan} kind="fan" size={38} /> : null}
-            </div>
-          ))}
-          <Link className="btn btn-g sm" href={`${gameHref(grades.game)}#grade`} style={{ alignSelf: "flex-start", marginTop: 8 }}>{grades.voters >= SHOW_COUNTS_FROM ? `Join ${grades.voters} fans grading →` : "Grade every Raptor →"}</Link>
-        </article>
-      ) : null}
-    </div>
-  ) });
-  if (reelFresh && reel.clips.length) tabs.push({ id: "plays", label: "Best plays", content: <ClipRail clips={reel.clips} ranked /> });
-  if (preview && next) tabs.push({ id: "preview", label: `Preview · ${next.isHome ? "vs" : "at"} ${next.opponent}`, content: (
-    <article className="glass" style={{ padding: 28, display: "grid", gap: 14 }}>
-      <span className="k gold">{dayLabel(next.tipISO)} · {timeLabel(next.tipISO)} ET{next.tv ? ` · ${next.tv}` : ""}</span>
-      <h3 style={{ margin: 0, fontWeight: 800, fontSize: "clamp(26px,3vw,36px)", lineHeight: 1.05, letterSpacing: "-.03em", maxWidth: "24em" }}>{(preview as any).content?.headline ?? `Raptors ${next.isHome ? "vs" : "at"} ${next.opponent}`}</h3>
-      {(preview as any).content?.dek ? <p className="soft" style={{ margin: 0, maxWidth: "40em" }}>{(preview as any).content.dek}</p> : null}
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}><Link className="btn btn-g sm" href={`/preview/${(preview as any).game_date}`}>Read the preview →</Link><Link className="btn btn-o sm" href="#picks">Make your three calls</Link></div>
-    </article>
-  ) });
+  const strip = (
+    <GameStrip
+      next={next ? { label: nextLabel, when: `${isTonight ? "Tonight" : dayLabel(next.tipISO)} · ${timeLabel(next.tipISO)} ET`, tv: next.tv, tipISO: next.tipISO, href: previewHref } : null}
+      last={last && lastHref ? { wl: last.game.wl, score: `${last.game.team_pts}–${last.game.opp_pts}`, vs: `${last.game.is_home ? "vs" : "at"} ${last.game.opponent_abbr}`, href: lastHref } : null}
+      record={pulse?.tor ? `${pulse.tor.wins}–${pulse.tor.losses}` : season ? `${season.wins}–${season.losses}` : null}
+      l10={pulse?.tor ? `${pulse.tor.l10.w}–${pulse.tor.l10.l}` : null}
+    />
+  );
+  // On game day, breaking news shares the top with tonight's game.
+  const tonightCard = next && isTonight ? (
+    <aside className="glass tonight" aria-label="Tonight's game">
+      <span className="k gold" style={{ fontSize: 11 }}>Tonight · {nextLabel} · {nextTime}</span>
+      {pv?.headline ? <span className="tonight-h">{pv.headline}</span> : null}
+      {outTonight.length ? <span className="soft" style={{ fontSize: 14.5 }}>Out: {outTonight.join(", ")}</span> : null}
+      <Link className="btn btn-g sm" href={previewHref} style={{ justifySelf: "start" }}>Tonight&apos;s preview →</Link>
+      <Link className="ul" href="/play" style={{ fontSize: 14.5 }}>Three calls on tonight&apos;s game, before tip →</Link>
+    </aside>
+  ) : null;
 
   return (
     <div style={{ overflow: "hidden" }}>
       <Header active="home" />
 
-      {lead === "pick" && slates.next ? (
-        <section id="picks" className="wrap lead" aria-labelledby="lead-h" style={{ scrollMarginTop: 90 }}>
-          <div className="k gold lead-k">Game day · {pickWhen}</div>
-          <h1 id="lead-h" className="lead-h">Make your three calls. <span className="se">Beat the Lab.</span></h1>
-          <p className="soft lead-p">{lab?.total ? `The Lab is ${lab.hits}–${lab.total - lab.hits} on its calls this season. ` : ""}Pick your side on all three, and after the final we&apos;ll see who knows this team better.</p>
-          <div className="lead-pick">
-            <div style={{ minWidth: 0 }}><QuickPicks next={slates.next} last={null} where="home_lead" /></div>
-            <aside className="lead-side" aria-label="Lab vs You so far">
-              <div className="play-score">
-                <div>
-                  <span className="k" style={{ fontSize: 10.5, color: "#B9A4F0" }}>The Lab this season</span>
-                  <span className="mono play-big">{lab?.total ? `${lab.hits}–${lab.total - lab.hits}` : "0–0"}</span>
-                  <span className="muted" style={{ fontSize: 13 }}>{lab?.total ? `${Math.round((100 * lab.hits) / lab.total)}% of its calls right` : "Its first calls get graded tonight"}</span>
-                </div>
-                <div><span className="k gold" style={{ fontSize: 10.5 }}>You</span><MyPickRecord /></div>
+      {lead === "news" && story ? (
+        <section className="wrap lead" aria-labelledby="lead-h">
+          <div className={tonightCard ? "lead-2col" : undefined}>
+            <div style={{ minWidth: 0 }}>
+              <div className="k gold lead-k">Breaking · {story.player} {KIND_LABEL[story.kind]} · {clock(story.firstAt)} ET</div>
+              <h1 id="lead-h" className="lead-h news-h">{story.headline}</h1>
+              <p className="news-src">
+                <a href={postUrl(story.lead)} target="_blank" rel="noopener">{story.lead.name} on X ↗</a>
+                {story.others.length ? <span className="muted"> · also reported by {story.others.slice(0, 3).map((o, i) => <span key={o.id}>{i ? ", " : ""}<a className="ul" href={postUrl(o)} target="_blank" rel="noopener">{o.name}</a></span>)}</span> : null}
+              </p>
+              {meaning ? <p className="news-mean"><b>What it means:</b> {meaning}</p> : null}
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                {next && !tonightCard ? <Link className="btn btn-g" href={previewHref}>Next: {nextLabel} →</Link> : null}
+                <Link className={tonightCard ? "btn btn-g" : "btn btn-o"} href="#talk">What fans are saying →</Link>
               </div>
-              {lastSlate ? (
-                <div className="glass" style={{ padding: "14px 18px", borderRadius: 20, display: "grid", gap: 6 }}>
-                  <span className="k muted" style={{ fontSize: 10.5 }}>Last game · {lastSlate.is_home ? "vs" : "at"} {lastSlate.opponent}</span>
-                  <span style={{ fontWeight: 700 }}>The Lab went {lastSlate.graded!.hits} for {lastSlate.graded!.total}.</span>
-                  {lastSlate.picks.map((p) => { const r = lastSlate.graded!.results.find((x) => x.id === p.id); return (
-                    <span key={p.id} className="soft" style={{ fontSize: 13.5 }}>{r?.hit == null ? "·" : r.hit ? "✓" : "✗"} {p.label}{p.line != null ? ` ${p.line}` : ""}: {p.lab}{r?.actual != null ? <span className="muted"> (actual {r.actual})</span> : null}</span>
-                  ); })}
-                </div>
-              ) : null}
-              <Link className="ul" href="/play" style={{ fontWeight: 600, fontSize: 14.5 }}>Every call the Lab got right, and wrong →</Link>
-            </aside>
+            </div>
+            {tonightCard}
           </div>
         </section>
-      ) : lead === "grade" && grades ? (
+      ) : lead === "tonight" && next ? (
         <section className="wrap lead" aria-labelledby="lead-h">
-          <div className="k gold lead-k">Final · {grades.game.wl} {grades.game.team_pts}–{grades.game.opp_pts} {grades.game.is_home ? "vs" : "at"} {teamName(grades.game.opponent_abbr)} · {shortDate(grades.game.game_date)}</div>
-          <h1 id="lead-h" className="lead-h">Grade the squad. <span className="se">Argue with the Lab.</span></h1>
-          {last?.game.game_id === grades.game.game_id && recap ? <p className="soft lead-p">{recap}</p> : null}
-          <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(min(340px,100%), 1fr))", alignItems: "start" }}>
-            <article className="glass" style={{ display: "grid", gap: 10, padding: "20px 22px", borderRadius: 22 }}>
-              <span className="k gold" style={{ fontSize: 11 }}>The Lab&apos;s top grades. Agree?</span>
-              {topGrades.map((r: any) => (
-                <div key={r.player_id} className="row" style={{ display: "flex", alignItems: "center", gap: 12, padding: "4px 2px" }}>
-                  <Link className="ul" href={playerHref(r.full_name)} style={{ flex: 1, color: "var(--ink)", fontWeight: 600 }}>{r.full_name}</Link>
-                  <GradeBadge g={r.lab} kind="lab" size={38} />
-                </div>
-              ))}
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 6 }}>
-                <Link className="btn btn-g" href={gradeNow ?? "/grades"}>{grades.voters >= SHOW_COUNTS_FROM ? `Join ${grades.voters} fans grading →` : "Grade every Raptor →"}</Link>
-                <Link className="btn btn-o sm" href={gameHref(grades.game)}>Recap and box score</Link>
-              </div>
-            </article>
-            {lastIsGraded ? <QuickPicks next={null} last={slates.last} where="home_lead" /> : null}
+          <div className="k gold lead-k">Game day · {nextLabel} · {nextTime}</div>
+          <h1 id="lead-h" className="lead-h news-h">{pv?.headline ?? `Raptors ${nextLabel} tonight.`}</h1>
+          {pv?.dek ? <p className="soft lead-p">{pv.dek}</p> : null}
+          {outTonight.length || pv?.one_number ? (
+            <div className="lead-facts">
+              {outTonight.length ? <div><span className="k muted">Out tonight</span><span>{outTonight.join(", ")}</span></div> : null}
+              {pv?.one_number ? <div><span className="k muted">{pv.one_number.label}</span><span className="mono gold">{oneBig(pv.one_number)}</span></div> : null}
+            </div>
+          ) : null}
+          <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
+            <Link className="btn btn-g" href={previewHref}>Read the preview →</Link>
+            <Link className="ul" href="/play" style={{ fontWeight: 600 }}>Three calls on tonight&apos;s game, before tip →</Link>
+          </div>
+        </section>
+      ) : lead === "result" && last ? (
+        <section className="wrap lead" aria-labelledby="lead-h">
+          <div className="k gold lead-k">Final · {shortDate(last.game.game_date)} · {last.game.is_home ? "vs" : "at"} {teamName(last.game.opponent_abbr)}</div>
+          <h1 id="lead-h" className="lead-h news-h">{last.game.wl === "W" ? `Raptors beat the ${oppShort}, ${last.game.team_pts}–${last.game.opp_pts}.` : `Raptors lose to the ${oppShort}, ${last.game.opp_pts}–${last.game.team_pts}.`}</h1>
+          {recap ? <p className="soft lead-p">{recap}</p> : null}
+          {topGrade ? <p className="news-mean"><b>The Lab&apos;s top grade:</b> {topGrade.full_name}, {topGrade.lab}. Agree? <Link className="ul" href={gradeNow}>Grade every Raptor →</Link></p> : null}
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            {lastHref ? <Link className="btn btn-g" href={lastHref}>Recap and box score →</Link> : null}
+            {next ? <Link className="btn btn-o" href={previewHref}>Next: {nextLabel}</Link> : null}
+          </div>
+        </section>
+      ) : lead === "talk" && talkTop ? (
+        <section className="wrap lead" aria-labelledby="lead-h">
+          <div className="k gold lead-k">{MOMENT_LABEL[moment]} · What Raptors fans are talking about</div>
+          <h1 id="lead-h" className="lead-h news-h">&ldquo;{firstSentence(talkTop.text)}&rdquo;</h1>
+          <p className="news-src"><a href={postUrl(talkTop)} target="_blank" rel="noopener">{talkTop.name} on X ↗</a> <span className="muted">· {ago(talkTop.created_at)}</span></p>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <Link className="btn btn-g" href="#talk">More from Raptors fans →</Link>
+            {next ? <Link className="btn btn-o" href={previewHref}>Next: {nextLabel} · {dayLabel(next.tipISO)}</Link> : null}
           </div>
         </section>
       ) : lead === "play" && rd ? (
         <section className="wrap lead" aria-labelledby="lead-h">
           <div className="k gold lead-k">{MOMENT_LABEL[moment]} · Raptordle #{rd.no}</div>
           <h1 id="lead-h" className="lead-h">Guess today&apos;s mystery Raptor. <span className="se">Eight guesses.</span></h1>
-          <p className="soft lead-p">{rd.played >= SHOW_COUNTS_FROM ? `${rd.played} fans have played today and ${Math.round((100 * rd.solved) / rd.played)}% got him. Your turn.` : "His numbers as a Raptor are the only clues. Get him today and start a streak."}</p>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <Link className="btn btn-g" href="/raptordle">Play Raptordle #{rd.no} →</Link>
-            {slates.next ? <Link className="btn btn-o" href="#picks">Make your picks {slates.next.is_home ? "vs" : "at"} {slates.next.opponent} →</Link> : null}
-          </div>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}><Link className="btn btn-g" href="/raptordle">Play Raptordle #{rd.no} →</Link></div>
         </section>
       ) : null}
 
-      {lead && lead !== "live" ? (
-        <GameStrip
-          next={next ? { label: `${next.isHome ? "vs" : "at"} ${next.opponent}`, when: `${nextDate === etDay(now) ? "Tonight" : dayLabel(next.tipISO)} · ${timeLabel(next.tipISO)} ET`, tv: next.tv, tipISO: next.tipISO, href: preview ? `/preview/${(preview as any).game_date}` : "/schedule" } : null}
-          last={last && lastHref ? { wl: last.game.wl, score: `${last.game.team_pts}–${last.game.opp_pts}`, vs: `${last.game.is_home ? "vs" : "at"} ${last.game.opponent_abbr}`, href: lastHref } : null}
-          record={pulse?.tor ? `${pulse.tor.wins}–${pulse.tor.losses}` : season ? `${season.wins}–${season.losses}` : null}
-          l10={pulse?.tor ? `${pulse.tor.l10.w}–${pulse.tor.l10.l}` : null}
-        />
-      ) : <Jumbotron screens={screens} ticker={ticker} mood={{ score: v ? Number(v.score) : null, surge: Math.abs(vd?.delta ?? 0) >= 10 }} moment={moment} record={season ? `${season.season_id} · ${season.wins}–${season.losses}` : null} second={!!lead && lead !== "live"} />}
+      {lead && lead !== "live" ? strip : <Jumbotron screens={screens} ticker={ticker} mood={{ score: v ? Number(v.score) : null, surge: Math.abs(vd?.delta ?? 0) >= 10 }} moment={moment} record={season ? `${season.season_id} · ${season.wins}–${season.losses}` : null} />}
 
-      {lead !== "pick" && (slates.next || (lead !== "grade" && slates.last?.graded)) ? (
-        <section id="picks" className="wrap" aria-labelledby="picks-h" style={{ paddingTop: 28, scrollMarginTop: 90 }}>
-          <div className="k gold" style={{ marginBottom: 10 }}>Lab vs You</div>
-          <h2 id="picks-h" className="h2" style={{ fontSize: "clamp(28px,3.6vw,42px)", marginBottom: 16 }}>Beat the Lab&apos;s <span className="se" style={{ fontSize: "1.08em" }}>calls</span></h2>
-          <QuickPicks next={slates.next} last={lead === "grade" ? null : slates.last} gradeHref={lastIsGraded ? gradeNow : null} />
+      {rundown.length ? (
+        <section className="wrap" aria-labelledby="rundown-h" style={{ paddingTop: 34 }}>
+          <h2 id="rundown-h" className="h2" style={{ fontSize: "clamp(24px,2.6vw,32px)", marginBottom: 12 }}>Today in the Raptors</h2>
+          <ul className="rundown">
+            {rundown.map((r, i) => (
+              <li key={i}>
+                <span className="muted rd-when">{r.when}</span>
+                {r.out ? <a href={r.href} target="_blank" rel="noopener">{r.text}{r.who ? <span className="muted"> · {r.who}</span> : null}</a> : <Link href={r.href}>{r.text}</Link>}
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
+
+      <section className="wrap" aria-labelledby="play-h" style={{ paddingTop: 34 }}>
+        <h2 id="play-h" className="h2" style={{ fontSize: "clamp(24px,2.6vw,32px)", marginBottom: 12 }}>Play today</h2>
+        <div className="play-row">
+          <Link href="/raptordle" className="glass lift"><b>Raptordle{rd ? ` #${rd.no}` : ""}</b><span className="soft">Guess the mystery Raptor in eight.</span></Link>
+          <Link href="/champs" className="glass lift"><b>Beat the &apos;19 Champs</b><span className="soft">Daily #{gamesNo}. Draft five, take on the title team.</span></Link>
+          <Link href="/higher-lower" className="glass lift"><b>Higher or Lower</b><span className="soft">Daily #{gamesNo}. One miss ends the run.</span></Link>
+        </div>
+      </section>
 
       <ScheduleStrip games={schedule} />
 
       {social.pods.length || social.posts.length ? (
-        <section className="wrap sec" aria-labelledby="talk-h">
+        <section id="talk" className="wrap sec" aria-labelledby="talk-h" style={{ scrollMarginTop: 90 }}>
           <div className="sechead" style={{ marginBottom: 18 }}>
             <div><div className="k gold" style={{ marginBottom: 12 }}>{moment === "postgame" ? "After the game" : moment === "live" ? "During the game" : "Around the team"}</div><h2 id="talk-h" className="h2">What Raptors fans <span className="se" style={{ fontSize: "1.1em" }}>are saying</span></h2></div>
             <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
@@ -296,16 +295,6 @@ export default async function Home() {
         </section>
       ) : null}
 
-      {tabs.length ? (
-        <section className="wrap sec" aria-labelledby="hub-h">
-          <div className="sechead" style={{ marginBottom: 18 }}>
-            <div><div className="k gold" style={{ marginBottom: 12 }}>Catch up</div><h2 id="hub-h" className="h2">The last game, <span className="se" style={{ fontSize: "1.1em" }}>in full</span></h2></div>
-            <Link href="/grades" style={{ display: "inline-flex", alignItems: "center", minHeight: 44, fontWeight: 600 }}>Every game&apos;s grades →</Link>
-          </div>
-          <HomeTabs label="Game hub" tabs={tabs} />
-        </section>
-      ) : null}
-
       {/* More from the Lab: one line, the numbers live in the Stats Lab */}
       <section className="wrap" aria-label="More from the Lab" style={{ paddingTop: 40 }}>
         <p className="soft" style={{ margin: 0, fontSize: 16, display: "flex", gap: "8px 20px", flexWrap: "wrap" }}>
@@ -316,13 +305,12 @@ export default async function Home() {
         </p>
       </section>
 
-      {/* Raptordle + email: one slim band */}
+      {/* Email: one slim band */}
       <section className="wrap" aria-labelledby="mail-h" style={{ paddingTop: 40, paddingBottom: 8 }}>
         <div className="band">
           <div style={{ display: "grid", gap: 10 }}>
-            <span className="k gold" style={{ fontSize: 11 }}>Raptordle{rd ? ` #${rd.no}` : ""}</span>
-            <h2 id="mail-h" style={{ margin: 0, fontWeight: 800, fontSize: "clamp(22px,2.4vw,30px)", lineHeight: 1.1, letterSpacing: "-.025em" }}>A new mystery Raptor every midnight. <span className="se">Eight guesses.</span></h2>
-            <div><Link href="/raptordle" className="btn btn-g sm">Play today&apos;s Raptordle</Link></div>
+            <span className="k gold" style={{ fontSize: 11 }}>The morning after</span>
+            <h2 id="mail-h" style={{ margin: 0, fontWeight: 800, fontSize: "clamp(22px,2.4vw,30px)", lineHeight: 1.1, letterSpacing: "-.025em" }}>Every game, graded, <span className="se">in your inbox.</span></h2>
           </div>
           <div style={{ minWidth: 0 }}><EmailSignup source="home" compact pitch="Grade every game from your inbox. The link lands the morning after." /></div>
         </div>
@@ -363,4 +351,18 @@ async function getSocial(): Promise<{ pods: any[]; posts: FeedPost[] }> {
   // A quiet day: top up from the last 36h rather than show an empty strip.
   if (posts.length < 3) posts = [...posts, ...rank(live.filter((p) => ageH(p) > 24)).filter((p) => !posts.some((q) => q.handle === p.handle))].slice(0, 3);
   return { pods: (eps as any[]) ?? [], posts };
+}
+
+// Posts from the reporters who can put news on top (lib/news), plus this season's Raptors to match
+// names against. One switch turns the news lead off: app_settings home_news = "off".
+async function getNewsWire(): Promise<{ on: boolean; posts: NewsPost[]; roster: string[] }> {
+  const on = (await setting(admin(), "home_news", "on").catch(() => "on")) !== "off";
+  if (!on) return { on, posts: [], roster: [] };
+  const since = new Date(Date.now() - 26 * 3600000).toISOString();
+  const { data: lastG } = await db.from("v_team_games").select("season_id").order("game_date", { ascending: false }).limit(1);
+  const [{ data: posts }, { data: names }] = await Promise.all([
+    db.from("v_feed").select("id, text, created_at, handle, name, score, quoted_id").in("handle", [...BEAT, ...SOLO]).gte("created_at", since).order("created_at", { ascending: false }).limit(200),
+    db.from("v_player_gamelog").select("full_name").eq("season_id", (lastG as any[])?.[0]?.season_id ?? "").limit(2000),
+  ]);
+  return { on, posts: ((posts as any[]) ?? []).filter((p) => !p.quoted_id), roster: [...new Set(((names as any[]) ?? []).map((r) => String(r.full_name)))] };
 }
