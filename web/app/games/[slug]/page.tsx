@@ -95,7 +95,13 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
     },
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: qa.map((x) => ({ "@type": "Question", name: x.q, acceptedAnswer: { "@type": "Answer", text: x.a } })) },
   ];
-  const shareText = `Raptors ${game.team_pts}, ${oppName} ${game.opp_pts}. The Lab graded every Raptor. Agree? 🦖`;
+  // Share post: the score, then the Lab's best and worst grade by name (the part fans argue with), then the ask.
+  const lastName = (n: string) => n.split(" ").filter((w) => !/^(Jr\.?|Sr\.?|II|III)$/.test(w)).slice(-1)[0];
+  const graded = (box as any[]).filter((r) => r.lab && r.lab !== "INC" && Number(r.minutes) >= 15).sort((a, b) => Number(b.lab_score) - Number(a.lab_score));
+  const top = graded[0], low = graded.length > 2 ? graded[graded.length - 1] : null;
+  const shareText = top
+    ? `Raptors ${game.team_pts}, ${oppName} ${game.opp_pts}. 🦖\nLab grades: ${lastName(top.full_name)} ${top.lab}${low ? `, ${lastName(low.full_name)} ${low.lab}` : ""}.\n${low ? `Too harsh on ${lastName(low.full_name)}?` : "Agree?"} Grade them yourself:`
+    : `Raptors ${game.team_pts}, ${oppName} ${game.opp_pts}. The Lab graded every Raptor. Agree? 🦖`;
   const T = (k: string) => Number(tor?.[k] ?? 0), O = (k: string) => Number(opp?.[k] ?? 0);
   const pct = (m: number, a: number) => (a ? `${((100 * m) / a).toFixed(1)}%` : "–");
 

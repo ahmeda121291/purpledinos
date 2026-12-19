@@ -5,12 +5,13 @@ import { track } from "./Analytics";
 import { BadgeResult } from "./Badges";
 import { badgeLine, record as recordBadge, type Tier } from "@/lib/badges";
 import { SHOW_BOARD_FROM } from "@/lib/counts";
+import { sharePost } from "@/lib/raptordleShare";
 
 type Cell = { v: string; hit: "exact" | "close" | "miss"; dir: "up" | "down" | null };
 type Row = { player_id: number; name: string; cells: Cell[]; correct: boolean };
 type State = {
   no: number; day: string; max: number; cols: { key: string; label: string }[]; rows: Row[]; done: boolean; solved: boolean;
-  answer: Record<string, string> | null; share: string | null; signedIn: boolean; name: string | null; tagOk: boolean; kind: "x" | "email" | null;
+  answer: Record<string, string> | null; share: string | null; today?: { played: number; solved: number; avg: number | null } | null; signedIn: boolean; name: string | null; tagOk: boolean; kind: "x" | "email" | null;
 };
 type BoardRow = { rank: number; name: string; kind: string; avatar: string | null; points: number; played: number; solved: number; avg_guesses: number | null; me: boolean };
 
@@ -96,7 +97,7 @@ export default function Raptordle({ authOn }: { authOn: boolean }) {
     setBadge((prev) => ({ best: b.best, fresh: b.fresh ?? prev?.fresh ?? null }));
     if (b.fresh) track("badge_earned", { game: "raptordle", badge: b.fresh.name });
   }, [st?.done, st?.signedIn, liveStreak, board?.me]);
-  const shareBody = st?.share ? (badgeLine("raptordle", liveStreak) ? `${st.share}\n${badgeLine("raptordle", liveStreak)}` : st.share) : "";
+  const shareBody = st?.share ? sharePost(st.no, st.rows, st.solved, st.today, badgeLine("raptordle", liveStreak)) : "";
 
   async function share() {
     if (!st?.share) return;
@@ -111,7 +112,7 @@ export default function Raptordle({ authOn }: { authOn: boolean }) {
   if (!st) return <div className="glass" style={{ padding: 28 }}><p className="soft" style={{ margin: 0 }}>{err || "Loading today's Raptor…"}</p></div>;
 
   const left = st.max - st.rows.length;
-  const xIntent = st.share ? `https://x.com/intent/post?text=${encodeURIComponent(`${shareBody}\n\nvia @PurpleDinosTO`)}&url=${encodeURIComponent(`${SITE}?utm_source=x&utm_medium=share&utm_campaign=raptordle`)}` : "";
+  const xIntent = st.share ? `https://x.com/intent/post?text=${encodeURIComponent(`${shareBody}\nvia @PurpleDinosTO`)}&url=${encodeURIComponent(`${SITE}?utm_source=x&utm_medium=share&utm_campaign=raptordle`)}` : "";
 
   return (
     <div style={{ display: "grid", gap: 22 }}>
