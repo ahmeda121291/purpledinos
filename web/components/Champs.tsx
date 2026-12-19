@@ -4,7 +4,7 @@ import { track } from "./Analytics";
 import { BadgeResult, BadgeShelf } from "./Badges";
 import { badgeLine, bests, record as recordBadge, type Tier } from "@/lib/badges";
 import {
-  CHAMPS, CHAMPS_STRENGTH, SEASON_INFO, SEASONS, SLOTS, dailySeed, dayNo, decode, encode, play, roster, shareText, short, torontoDay, wheel,
+  CHAMPS, CHAMPS_STRENGTH, SEASON_INFO, SEASONS, SLOTS, dailySeed, dayNo, decode, encode, play, roster, sharePost, short, torontoDay, wheel,
   type P, type Pick, type Series, type Slot,
 } from "@/lib/champs/engine";
 
@@ -138,11 +138,12 @@ export default function Champs({ initialSeed }: { initialSeed?: string | null })
     setBadge({ best: Math.max(bests().champs, titles()), fresh: null });
   }
 
+  const postOpts = (badge: string) => ({ beat: daily ? stats?.beat ?? null : null, runs: stats?.runs, badge });
+
   async function share() {
     if (!series || !code) return;
     const url = `${SITE}/champs/r/${code}`;
-    const b = daily ? badgeLine("champs", titles()) : "";
-    const text = `${shareText(seed, five, series)}${b ? `\n${b}` : ""}\nCan your five? ${url}`;
+    const text = `${sharePost(seed, five, series, postOpts(daily ? badgeLine("champs", titles()) : ""))}\n${url}`;
     track("champs_share", { how: "share", daily, won: series.won });
     try {
       if (navigator.share) { await navigator.share({ text }); return; }
@@ -161,7 +162,7 @@ export default function Champs({ initialSeed }: { initialSeed?: string | null })
   }
 
   const xBadge = series && daily && phase === "done" ? badgeLine("champs", badge?.best ?? 0) : "";
-  const xText = series ? encodeURIComponent(`${shareText(seed, five, series)}${xBadge ? `\n${xBadge}` : ""}\nCan your five?`) : "";
+  const xText = series ? encodeURIComponent(`${sharePost(seed, five, series, postOpts(xBadge))}\nvia @PurpleDinosTO`) : "";
   const xUrl = code ? encodeURIComponent(`${SITE}/champs/r/${code}`) : "";
   const filled = five.length;
   const info = season ? SEASON_INFO[season] : null;

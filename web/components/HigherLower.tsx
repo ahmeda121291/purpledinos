@@ -5,7 +5,7 @@ import { BadgeResult, BadgeShelf } from "./Badges";
 import { badgeLine, bests, record as recordBadge } from "@/lib/badges";
 import type { Tier } from "@/lib/badges";
 import {
-  MAX_STREAK, STATS, dailySeed, dayNo, decode, encode, extend, fmt, record, replay, reveal, shareText, short, torontoDay, val, versionOf,
+  MAX_STREAK, STATS, dailySeed, dayNo, decode, encode, extend, fmt, record, replay, reveal, sharePost, short, torontoDay, val, versionOf,
   type P, type Round, type Version,
 } from "@/lib/hl/engine";
 
@@ -23,7 +23,6 @@ function newSeed() { return `f${Math.random().toString(36).slice(2, 9)}`; }
 const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 // From the day's histogram of streaks: how many runs reached round n, and how many got it right.
-const withBadge = (text: string, n: number) => { const b = badgeLine("hl", n); return b ? `${text}\n${b}` : text; };
 
 function survival(h: number[], n: number) {
   let reached = 0, passed = 0;
@@ -125,9 +124,11 @@ export default function HigherLower({ initialSeed }: { initialSeed?: string | nu
     return () => window.removeEventListener("keydown", onKey);
   }, [phase, pick, next, picked, round]);
 
+  const post = sharePost(seed, n, round ?? null, { pct: daily && stats && stats.runs >= 5 ? beatPct(stats.hist, n) : null, runs: stats?.runs, badge: badgeLine("hl", n) });
+
   async function share() {
     if (!code) return;
-    const text = `${withBadge(shareText(seed, n, round ?? null), n)}\nBeat it: ${SITE}/higher-lower/r/${code}`;
+    const text = `${post}\n${SITE}/higher-lower/r/${code}`;
     track("hl_share", { how: "share", daily, streak: n });
     try {
       if (navigator.share) { await navigator.share({ text }); return; }
@@ -144,7 +145,7 @@ export default function HigherLower({ initialSeed }: { initialSeed?: string | nu
   }
 
   const surv = daily && stats && round && picked ? survival(stats.hist, n) : null;
-  const xHref = code ? `https://x.com/intent/post?text=${encodeURIComponent(`${withBadge(shareText(seed, n, round ?? null), n)}\nBeat it:`)}&url=${encodeURIComponent(`${SITE}/higher-lower/r/${code}`)}` : "";
+  const xHref = code ? `https://x.com/intent/post?text=${encodeURIComponent(`${post}\nvia @PurpleDinosTO`)}&url=${encodeURIComponent(`${SITE}/higher-lower/r/${code}`)}` : "";
 
   return (
     <div ref={top} style={{ display: "grid", gap: 16, scrollMarginTop: 90 }}>

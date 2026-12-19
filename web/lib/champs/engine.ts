@@ -207,10 +207,18 @@ export function torontoDay(d = new Date()) { return d.toLocaleDateString("en-CA"
 export const dailySeed = (day: string) => `d${day.replaceAll("-", "")}`;
 export function dayNo(day: string) { return Math.max(1, Math.round((Date.parse(`${day}T12:00:00Z`) - Date.parse(`${LAUNCH}T12:00:00Z`)) / 864e5) + 1); }
 
-// The text people paste: no link (the caller adds it), W/L boxes, last names with the season's end year.
-export function shareText(seed: string, five: Pick[], s: Series) {
-  const head = seed.startsWith("d") ? `Beat the '19 Champs #${dayNo(`${seed.slice(1, 5)}-${seed.slice(5, 7)}-${seed.slice(7, 9)}`)} 🦖` : "Beat the '19 Champs 🦖";
+// The post people send (X, group chats). The series result leads as a plain sentence, then the five
+// (what fans argue about), the series MVP, how today's field did, and one question worth replying to.
+export function sharePost(seed: string, five: Pick[], s: Series, o: { beat?: number | null; runs?: number; badge?: string } = {}) {
+  const head = s.won
+    ? (s.losses === 0 ? "My Raptors five swept the 2019 champs." : `My Raptors five beat the 2019 champs in ${s.games.length}.`)
+    : (s.wins === 0 ? "The 2019 champs swept my Raptors five." : `The 2019 champs beat my Raptors five in ${s.games.length}.`);
   const boxes = s.games.map((g) => (g.won ? "🟪" : "⬛")).join("");
-  const names = five.map((x) => `${x.p.name.split(" ").slice(-1)[0]} ${yearTag(x.p.season)}`).join(" · ");
-  return `${head}\n${s.line} (${s.wins}-${s.losses}) ${boxes}\n${names}`;
+  const names = [...five].sort((a, b) => a.slot - b.slot).map((x) => `${x.p.name.split(" ").slice(-1)[0]} ${yearTag(x.p.season)}`).join(" · ");
+  const lines = [`${head} 🦖`, names, `${boxes} ${s.wins}-${s.losses}`, `Series MVP: ${s.mvp.name} ${yearTag(s.mvp.season)}, ${s.mvp.ppg} a game.`];
+  if (o.beat != null && o.runs && o.runs >= 5) lines.push(`${o.beat}% of today's teams beat them.`);
+  if (o.badge) lines.push(o.badge);
+  const game = seed.startsWith("d") ? `Beat the '19 Champs #${dayNo(`${seed.slice(1, 5)}-${seed.slice(5, 7)}-${seed.slice(7, 9)}`)}` : "Beat the '19 Champs";
+  lines.push("", s.won ? `Same spins, your picks. ${game}:` : `Who would you have taken? Same spins on ${game}:`);
+  return lines.join("\n");
 }

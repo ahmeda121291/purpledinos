@@ -205,12 +205,27 @@ export function reveal(r: Round) {
   return `${r.a.name} ${yearTag(r.a.season)}: ${fmt(val(r.a, r.stat)!, r.stat)}. ${r.b.name} ${yearTag(r.b.season)}: ${fmt(val(r.b, r.stat)!, r.stat)}.`;
 }
 
-// The text people paste: no link (the caller adds it).
-export function shareText(seed: string, streak: number, miss: Round | null) {
-  const head = seed.startsWith("d") ? `Raptors Higher or Lower #${dayNo(dayOf(seed))} 🦖` : "Raptors Higher or Lower 🦖";
-  const boxes = streak <= 30
-    ? (Array.from({ length: streak }, () => "🟪").join("") + "⬛").replace(/((?:🟪|⬛){10})/gu, "$1\n").trim()
-    : `🟪 x ${streak} ⬛`;
-  const out = miss ? `\nOut on: ${last(miss.a.name)} ${yearTag(miss.a.season)} vs ${last(miss.b.name)} ${yearTag(miss.b.season)}, ${STATS[miss.stat].shortLabel}` : "";
-  return `${head}\nStreak: ${streak}\n${boxes}${out}`;
+// The round that ended a run, asked back as a question ("who had more steals a game, Delon Wright '19
+// or Kawhi Leonard '19?"): people reply with their guess, and the answer is on the result page.
+const MORE: Partial<Record<StatKey, [string, string]>> = {
+  pm: ["the better plus-minus", "the worse plus-minus"], per: ["the higher PER", "the lower PER"],
+  ts: ["the higher true shooting %", "the lower true shooting %"], usg: ["the higher usage rate", "the lower usage rate"],
+};
+export function missQuestion(r: Round) {
+  const [hi, lo] = MORE[r.stat] ?? [`more ${STATS[r.stat].shortLabel}`, `fewer ${STATS[r.stat].shortLabel}`];
+  return `who had ${r.dir === "hi" ? hi : lo}, ${r.a.name} ${yearTag(r.a.season)} or ${r.b.name} ${yearTag(r.b.season)}?`;
 }
+
+// The post people send (X, group chats): the streak, how today's field did, then the question that ended
+// the run, which anyone can answer in the replies without playing. No emoji wall.
+export function sharePost(seed: string, streak: number, miss: Round | null, o: { pct?: number | null; runs?: number; badge?: string } = {}) {
+  const game = seed.startsWith("d") ? `Raptors Higher or Lower #${dayNo(dayOf(seed))}` : "Raptors Higher or Lower";
+  const head = streak === 0 ? `Out on the first question of ${game} 🦖` : `${streak} in a row on ${game} 🦖`;
+  const lines = [head];
+  if (o.pct != null && o.runs && o.runs >= 5 && streak > 0) lines.push(`Better than ${o.pct}% of today's ${o.runs.toLocaleString()} runs.`);
+  if (o.badge) lines.push(o.badge);
+  if (miss) lines.push("", `Got me on this one: ${missQuestion(miss)}`, "", "Reply with your guess. Answer's here:");
+  else lines.push("", `Can you get past ${streak}?`);
+  return lines.join("\n");
+}
+

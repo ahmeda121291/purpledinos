@@ -80,10 +80,12 @@ export async function getState(key: string | null, member: any, day = etToday())
   const ids = ((play?.guesses as number[]) ?? []).map(Number);
   const rows = await rowsFor(db, ids, p.answer);
   const done = Boolean(play?.solved) || ids.length >= MAX;
+  const today = done ? await todayStats(db, day).catch(() => null) : null;
   return {
     no: p.no, day: p.day, max: MAX, cols: COLS.map((c) => ({ key: c.key, label: c.label })), rows, done, solved: Boolean(play?.solved),
     answer: done ? { name: p.answer.full_name, ...Object.fromEntries(COLS.map((c) => [c.key, c.fmt(Number(p.answer[c.key]))])) } : null,
     share: done ? shareText(p.no, rows, Boolean(play?.solved)) : null,
+    today: today ? { played: today.played, solved: today.solved, avg: today.avg } : null,
     signedIn: Boolean(member), name: member ? (member.kind === "email" ? member.display_name : `@${member.handle}`) : null, tagOk: Boolean(member?.tag_ok), kind: member?.kind ?? null,
   };
 }
