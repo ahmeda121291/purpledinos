@@ -224,8 +224,10 @@ async function publish(db: any, origin: string, row: any, log: string[]) {
     const imgs = imageUrls(origin, row);
     const r = row.platform === "ig" ? await igPublish(imgs, row.caption, row.payload?.poll) : row.platform === "igs" ? await igStoryPublish(imgs[0]) : await fbPublish(imgs[0], row.caption);
     // Keep a note when this image replaced a failed Reel, so the Reel error can still be read.
-    await db.from("social_posts").update({ status: "posted", posted_at: new Date().toISOString(), remote_id: r.id, permalink: r.permalink, attempts, error: /^Reel failed/.test(String(row.error ?? "")) ? row.error : null }).eq("id", row.id);
-    log.push(`${row.kind}: posted ${r.id}`);
+    // Keep a note when Instagram took the post but not its poll, so the stats can tell the two apart.
+    const dropped = (r as any).pollDropped ? `Posted without the poll. Instagram said: ${(r as any).pollDropped}` : null;
+    await db.from("social_posts").update({ status: "posted", posted_at: new Date().toISOString(), remote_id: r.id, permalink: r.permalink, attempts, error: /^Reel failed/.test(String(row.error ?? "")) ? row.error : dropped?.slice(0, 900) ?? null }).eq("id", row.id);
+    log.push(`${row.kind}: posted ${r.id}${dropped ? " (without poll)" : ""}`);
   } catch (e: any) {
     const msg = String(e?.message ?? e);
     // An image standing in for a failed Reel keeps the Reel's note in front of its own error.
