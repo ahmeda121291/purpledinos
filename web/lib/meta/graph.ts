@@ -70,17 +70,27 @@ export const pollParam = (poll?: string[] | null): Record<string, string> => {
   if (opts.length < 2) return {};
   return { poll_attachment: JSON.stringify(Object.fromEntries(opts.map((o, i) => [`option_${"abcd"[i]}`, o]))) };
 };
+/** "We restrict certain activity to protect our community": Instagram's integrity block on one action. */
+export const RESTRICTED_SUB = 2207051;
 // If Instagram rejects the poll itself (a parameter error), post without it rather than lose the post.
-const pollRejected = (e: any) => e instanceof MetaError && (e.code === 100 || /poll/i.test(e.message));
+// Since Dec 18 2026 Instagram has answered every poll post with the 2207051 restriction while the same
+// account's posts without a poll go through, so that answer also means: try once more without the poll.
+const pollRejected = (e: any) => e instanceof MetaError && (e.code === 100 || e.sub === RESTRICTED_SUB || /poll/i.test(e.message));
 
 /** One image, or a carousel when given 2-10 image URLs (all public JPEGs, same aspect ratio). Optional poll. */
 export async function igPublish(images: string[], caption: string, poll?: string[] | null) {
   const token = process.env.META_ACCESS_TOKEN!, ig = process.env.META_IG_USER_ID!;
+  let pollDropped: string | null = null;
   const withPoll = async (p: Record<string, string>) => {
     const extra = pollParam(poll);
     if (!Object.keys(extra).length) return (await call("POST", `${ig}/media`, p, token)).id;
     try { return (await call("POST", `${ig}/media`, { ...p, ...extra }, token)).id; }
-    catch (e) { if (!pollRejected(e)) throw e; console.warn(`instagram poll rejected, posting without it: ${(e as Error).message}`); return (await call("POST", `${ig}/media`, p, token)).id; }
+    catch (e) {
+      if (!pollRejected(e)) throw e;
+      pollDropped = (e as Error).message;
+      console.warn(`instagram poll rejected, posting without it: ${pollDropped}`);
+      return (await call("POST", `${ig}/media`, p, token)).id;
+    }
   };
   let creation: string;
   if (images.length === 1) {
@@ -94,7 +104,7 @@ export async function igPublish(images: string[], caption: string, poll?: string
   await ready(creation, token);
   const pub = await call("POST", `${ig}/media_publish`, { creation_id: creation }, token);
   const info = await call("GET", pub.id, { fields: "permalink" }, token).catch(() => ({}));
-  return { id: String(pub.id), permalink: (info as any).permalink ?? null };
+  return { id: String(pub.id), permalink: (info as any).permalink ?? null, pollDropped };
 }
 
 /** An Instagram Story (one 1080x1920 JPEG). The API can't add link stickers, so stories point to the link in bio. */
