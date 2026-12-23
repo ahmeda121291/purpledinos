@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import DailyAsk from "@/components/DailyAsk";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -296,7 +297,7 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
           {open && grades ? (
             <>
               <p className="soft" style={{ margin: "12px 0 20px", maxWidth: "44em" }}>Grade every Raptor, then post your report card next to the Lab&apos;s. Agree with the numbers or call them out.</p>
-              <GradeBoard gameId={game.game_id} rows={grades.rows} open emailSource="game_page" jerseys={jerseys} title={`the Raptors ${vs}`} />
+              <GradeBoard gameId={game.game_id} rows={grades.rows} open jerseys={jerseys} title={`the Raptors ${vs}`} />
             </>
           ) : (
             <div style={{ marginTop: 16 }}>
@@ -320,6 +321,7 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
           <div style={{ marginTop: 22 }}>
             <ShareActions src={`/games/${p.slug}/opengraph-image`} filename={`raptors-${p.slug}.png`} text={shareText} url={url} />
           </div>
+          <div style={{ marginTop: 28 }}><DailyAsk band source="game_page" title="Get the next game's grades at 9 AM." sub="The score, the Lab's grades and the numbers behind them, the morning after. Every other day, the Raptors news in two minutes." /></div>
         </section>
 
         {/* ---------- Did the Lab call it ---------- */}

@@ -15,7 +15,7 @@ export default function Privacy() {
     <div style={{ overflow: "hidden" }}>
       <Header active="none" />
       <main className="wrap" style={{ paddingTop: 72, maxWidth: 820, lineHeight: 1.6, fontSize: 17 }}>
-        <div className="k gold" style={{ marginBottom: 14 }}>Last updated December 5, 2026</div>
+        <div className="k gold" style={{ marginBottom: 14 }}>Last updated December 23, 2026</div>
         <h1 className="h2" style={{ margin: 0 }}>Privacy <span className="se" style={{ fontSize: "1.1em" }}>policy</span></h1>
         <p className="soft">Purple Dinos is an independent Toronto Raptors fan site at purpledinos.ca, with accounts on X, Instagram and Facebook. It is not affiliated with the Toronto Raptors, MLSE or the NBA. This page explains what we collect, why, and how to have it deleted. Questions: <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</p>
 
@@ -32,7 +32,7 @@ export default function Privacy() {
         <p>We use Meta&apos;s Graph API only to publish posts and stories to our own Purple Dinos Instagram account and Facebook Page. We do not collect, store or process data about people who view, like, follow or comment on those accounts.</p>
 
         <H>Who we share it with</H>
-        <p>Only the services that run the site: Vercel (hosting), Supabase (database), Resend (email delivery), PostHog (analytics), Anthropic (writes text such as previews and Fan Diagnosis results), and X and Meta for posting to our own accounts. We never sell personal information.</p>
+        <p>Only the services that run the site: Vercel (hosting), Supabase (database), Resend (confirmation and sign-in emails), beehiiv (the daily email), PostHog (analytics), Anthropic (writes text such as previews and Fan Diagnosis results), and X and Meta for posting to our own accounts. We never sell personal information.</p>
 
         <H>How long we keep it</H>
         <p>Until you ask us to delete it, or until it is no longer needed to run the site. Every email has a one-click unsubscribe link.</p>
