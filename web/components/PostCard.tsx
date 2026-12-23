@@ -55,12 +55,11 @@ function Media({ media, href, compact }: { media: any[]; href: string; compact: 
   if (!m.length) return null;
   const one = m.length === 1;
   return (
-    <div className="pc-media" style={{ display: "grid", gridTemplateColumns: one ? "1fr" : "1fr 1fr", gap: 4, borderRadius: 18, overflow: "hidden", border: "1px solid rgba(243,238,230,.1)" }}>
+    <div className="pc-media" style={{ display: "grid", gridTemplateColumns: one ? "1fr" : "1fr 1fr", gap: 4, borderRadius: 18, overflow: "hidden", border: "1px solid rgba(243,238,230,.1)", ...(compact ? { flex: "1 1 auto", minHeight: 210, gridAutoRows: "minmax(0,1fr)" } : {}) }}>
       {m.map((x, i) => {
-        // In a row of cards, one tall photo would leave the others half empty, so compact cards share one frame.
-        const ratio = compact ? (one ? "16 / 10" : "16 / 9") : one && x.w && x.h ? `${x.w} / ${Math.min(x.h, x.w * 1.25)}` : "1 / 1";
-        const img = <img src={x.url} alt={x.alt ?? "Image from the post"} loading="lazy" referrerPolicy="no-referrer" style={{ width: "100%", aspectRatio: ratio, objectFit: "cover", display: "block", background: "#17141E" }} />;
-        if (x.type === "photo") return <div key={i} style={{ gridColumn: m.length === 3 && i === 0 ? "span 2" : undefined }}>{img}</div>;
+        const ratio = one && x.w && x.h ? `${x.w} / ${Math.min(x.h, x.w * 1.25)}` : "1 / 1";
+        const img = <img src={x.url} alt={x.alt ?? "Image from the post"} loading="lazy" referrerPolicy="no-referrer" style={{ width: "100%", objectFit: "cover", display: "block", background: "#17141E", ...(compact ? { position: "absolute", inset: 0, height: "100%" } : { aspectRatio: ratio }) }} />;
+        if (x.type === "photo") return <div key={i} style={{ position: "relative", gridColumn: m.length === 3 && i === 0 ? "span 2" : undefined }}>{img}</div>;
         return (
           <a key={i} href={href} target="_blank" rel="noopener" aria-label="Play video on X" style={{ position: "relative", display: "block" }}>
             {img}
@@ -79,7 +78,11 @@ function Media({ media, href, compact }: { media: any[]; href: string; compact: 
 export default function PostCard({ p, compact = false }: { p: FeedPost; compact?: boolean }) {
   const href = `https://x.com/${p.handle}/status/${p.id}`;
   const hot = isTrending(p);
+  // Cards in a row share one height. Photos grow to fill theirs; a post with only words gets bigger type,
+  // centred, so a short one never sits in a half-empty card.
   const link = !p.media?.length ? (p.urls ?? []).find((u: any) => u.title) : null;
+  const words = compact && !p.media?.length && !link;
+  const size = words ? (p.text.length < 140 ? 25 : p.text.length < 240 ? 20 : 17) : compact ? 15.5 : 16.5;
   return (
     <article className="glass pc" style={{ padding: compact ? 18 : 22, borderRadius: 24, display: "flex", flexDirection: "column", gap: 14, breakInside: "avoid", marginBottom: compact ? 0 : 18, ...(hot ? { borderColor: "rgba(217,184,120,.42)" } : {}) }}>
       <header style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
@@ -94,7 +97,7 @@ export default function PostCard({ p, compact = false }: { p: FeedPost; compact?
       </header>
 
       {p.text ? (
-        <p style={{ margin: 0, fontSize: compact ? 15.5 : 16.5, lineHeight: 1.5, whiteSpace: "pre-wrap", overflowWrap: "anywhere", ...(compact ? { display: "-webkit-box", WebkitLineClamp: 6, WebkitBoxOrient: "vertical" as any, overflow: "hidden" } : {}) }}>
+        <p style={{ margin: 0, fontSize: size, lineHeight: size > 19 ? 1.35 : 1.5, ...(words ? { fontWeight: size > 19 ? 600 : 400, marginBlock: "auto" } : {}), whiteSpace: "pre-wrap", overflowWrap: "anywhere", ...(compact ? { display: "-webkit-box", WebkitLineClamp: words ? 11 : 6, WebkitBoxOrient: "vertical" as any, overflow: "hidden" } : {}) }}>
           <Rich text={p.text} urls={p.urls} />
         </p>
       ) : null}
