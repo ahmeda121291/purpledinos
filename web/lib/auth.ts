@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Sign in with X (OAuth 2.0 + PKCE). We only ask to read who you are: no posting, no DMs.
 // Sessions live in our database; the cookie holds a random id and nothing else.
+import { syncConfirmed } from "./beehiiv";
 import { cookies } from "next/headers";
 import { randomBytes, createHash } from "node:crypto";
 import { admin } from "./ingest";
@@ -87,6 +88,7 @@ async function joinList(db: any, email: string, source: string) {
   const now = new Date().toISOString();
   if (have) await db.from("subscribers").update({ confirmed: true, unsubscribed: false, confirmed_at: now, source }).eq("id", have.id);
   else await db.from("subscribers").insert({ email, source, confirmed: true, unsubscribed: false, confirmed_at: now });
+  await syncConfirmed(db, email, source); // on to beehiiv for the daily (when beehiiv_sync is live)
 }
 
 // Email sign-in (no password): a one-time link, good for 30 minutes. The email is never shown publicly;

@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import { setting, setSetting } from "./feed";
 import { gradesRpc } from "./gradesRpc";
 import { sendEmail, SUPPORT } from "./notify";
+import { syncConfirmed } from "./beehiiv";
 import { archetypeById } from "./fanData";
 import { lastWeekBoard } from "./raptordle";
 import { gameHref } from "./gameHref";
@@ -34,7 +35,9 @@ export async function subscribe(db: any, raw: string, source = "site") {
 
 export async function confirm(db: any, token: string) {
   if (!/^[A-Za-z0-9_-]{16,40}$/.test(token)) return false;
-  const { data } = await db.from("subscribers").update({ confirmed: true, unsubscribed: false, confirmed_at: new Date().toISOString() }).eq("token", token).select("id");
+  const { data } = await db.from("subscribers").update({ confirmed: true, unsubscribed: false, confirmed_at: new Date().toISOString() }).eq("token", token).select("id, email, source");
+  const row = (data as any[])?.[0];
+  if (row?.email) await syncConfirmed(db, row.email, row.source ?? "site"); // on to beehiiv for the daily (when beehiiv_sync is live)
   return Boolean(data?.length);
 }
 export async function unsubscribe(db: any, token: string, only?: "grades" | "weekly") {

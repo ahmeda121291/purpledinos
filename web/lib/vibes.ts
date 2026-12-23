@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // The daily Vibe Check: how Raptors Twitter feels, scored 0-100 and described in a
-// Toronto voice. Once a day (10:30 ET, when last night's reaction has settled) we sample
+// Toronto voice. Once a day (8:30 ET, before the 9 AM daily email, when last night's reaction has settled) we sample
 // ~60 of the most-engaged public fan posts from the last 24 hours (X sorts by relevance,
 // and we only pay for those 60) plus our writers' posts, which we already have for free.
 import { xGet } from "./x";
@@ -112,7 +112,7 @@ const numsIn = (x: string) => [...(x.match(/\d+(?:\.\d+)?/g) ?? []), ...((x.toLo
 const numbersOk = (text: string, ok: Set<string>) => numsIn(text).every((n) => ok.has(String(Number(n))));
 const keep = (text: string, ok: Set<string>) => text.split(/(?<=[.!?…])\s+/).filter((x) => numbersOk(x, ok)).join(" ").trim();
 
-// Two readings: the morning read (10:30, last 24 hours) and a post-game read about 40 minutes
+// Two readings: the morning read (8:30, last 24 hours, in time for the 9 AM daily email) and a post-game read about 40 minutes
 // after the Final, from posts since tip-off, so a big win or a bad loss moves the score that night.
 async function dueReading(db: any, now: ReturnType<typeof et>) {
   const { data: today } = await db.from("vibe_checks").select("reading, updated_at").eq("check_date", now.date).maybeSingle();
@@ -120,8 +120,8 @@ async function dueReading(db: any, now: ReturnType<typeof et>) {
   const finAge = fin?.posted_at ? Date.now() - Date.parse(fin.posted_at) : Infinity;
   if (fin && finAge >= 40 * 60000 && finAge < 4 * 3600000 && (await setting(db, "vibes_postgame_for", "")) !== fin.dedupe_key)
     return { reading: "postgame", since: Date.parse(fin.posted_at) - 3.5 * 3600000, key: fin.dedupe_key };
-  const morningDone = today && Date.parse(today.updated_at) >= Date.parse(`${now.date}T10:30:00-05:00`);
-  if (now.hour * 60 + now.min >= 630 && !morningDone) return { reading: "morning", since: Date.now() - 24 * 3600000, key: "" };
+  const morningDone = today && Date.parse(today.updated_at) >= Date.parse(`${now.date}T08:30:00-05:00`);
+  if (now.hour * 60 + now.min >= 510 && !morningDone) return { reading: "morning", since: Date.now() - 24 * 3600000, key: "" };
   return null;
 }
 

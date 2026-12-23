@@ -183,8 +183,8 @@ export async function runPoster(db: any, origin: string) {
   const dayAfter = afterGame && !gameToday;
   const quietDay = !gameToday && !dayAfter;
 
-  // Vibe Check: as soon as today's reading exists (10:30): the morning post, on quiet days only.
-  if (quietDay && now.mins >= 630) cands.push({ type: "vibes", key: `vibes:${t.date}` });
+  // Vibe Check: as soon as today's reading exists (8:30, moved from 10:30 for the daily email): the morning post, on quiet days only.
+  if (quietDay && now.mins >= 510) cands.push({ type: "vibes", key: `vibes:${t.date}` });
 
   // Chart Reel (Dec 6): Tuesday, Thursday and Sunday evenings from 19:00, any day that isn't a game day.
   // It goes first, so on quiet days it takes the evening slot from the weekly series and the filler below.
