@@ -380,7 +380,9 @@ async function getSocial(): Promise<{ pods: any[]; posts: FeedPost[]; news: Head
   // A quiet day: top up from the last 36h rather than show an empty strip.
   if (posts.length < 3) posts = [...posts, ...rank(live.filter((p) => ageH(p) > 24)).filter((p) => !posts.some((q) => q.handle === p.handle))].slice(0, 3);
   // Still short (quiet day, or X reads paused for the month): fill the row with today's articles, which are free.
-  const news = posts.length < 3 ? await getHeadlines(8, '"Toronto Raptors" when:1d').catch(() => []) : [];
+  // Skip auto-made game pages ("Game Summary", "Live game updates", betting picks): nothing to read there.
+  const FILLER = /\b(game summary|live (?:game )?(?:updates|score|stream)|play[- ]by[- ]play|box score|how to watch|where to watch|tickets?|odds|betting|prediction|best bets|parlay)\b/i;
+  const news = posts.length < 3 ? (await getHeadlines(20, '"Toronto Raptors" when:1d').catch(() => [])).filter((h) => !FILLER.test(h.title)) : [];
   return { pods: (eps as any[]) ?? [], posts, news };
 }
 
