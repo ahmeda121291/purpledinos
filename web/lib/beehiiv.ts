@@ -81,6 +81,9 @@ export async function createPost(p: { title: string; subtitle: string; html: str
       email_subject_line: p.title,
       email_preview_text: p.subtitle,
       content_tags: ["daily"],
+      // Our issue has its own headline; beehiiv's title, subtitle and byline would repeat it.
+      email_settings: { display_title_in_email: false, display_subtitle_in_email: false, display_byline_in_email: false },
+      web_settings: { display_thumbnail_on_web: false },
     },
   });
   return { id: String(b?.data?.id ?? ""), url: String(b?.data?.web_url ?? "") };
