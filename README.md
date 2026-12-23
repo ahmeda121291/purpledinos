@@ -121,7 +121,7 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 - The Final, halftime and end-of-3rd posts skip the spacing line. Grades Are Open needs 45 minutes of air.
 - Reposts: max 2 a day, 45 min apart, not within 30 min of our own post.
 - **Links:** X charges $0.20 for a post with a URL vs $0.015 without, so links go in a reply. One shared link a day; Game Day and the daily Raptordle post each get their own.
-- **Budget:** `x_budget_month` (currently $25). Over 80% means no link replies; over 100% means game posts only. Fan Diagnosis and Vibe Check reads are tracked separately.
+- **Budget:** `x_budget_month` (currently $50). Over 80% means no link replies; over 100% means game posts only. Fan Diagnosis and Vibe Check reads are tracked separately.
 
 ### What posts, when (Toronto time)
 **Dec 2026 cadence (approved):** normal day = Raptordle 9:00, Vibe Check 10:30, one evening post from 19:00 (weekly series, else Record Watch, else On This Day). Game day = Raptordle, Game Day, Halftime, Final, Grades Are Open. Day after a game = Raptordle, Jurassic Park Grades at noon, The Company if rare. Dropped from X: 6ix Pack post (`pack_post_mode=on` restores it), end-of-3rd Vibe Check, Vibe Check on game days and the day after. The table below is the full menu; the rules above decide which run.
@@ -304,7 +304,7 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 | `ig_trial_reels` | Instagram Reels go out as trial reels (`off` default; Instagram requires a minimum follower count, and a refused trial reel posts as a normal Reel) |
 | `voices_reads` | Voices lane X reads per day (20) |
 | `meta_launch_until` | Launch burst: extra history posts 9 AM-10 PM Toronto through this date (YYYY-MM-DD), for up to 3 days; empty = off. `/api/admin/social?launch=1` saves the whole burst as previews. |
-| `x_budget_month` | X posting budget in USD (25) |
+| `x_budget_month` | X posting budget in USD (50) |
 | `fan_budget_month`, `fan_daily_cap` | Fan Diagnosis limits (seeding was removed Dec 2026; `fan_seed_*` keys are unused) |
 | `ask_daily_cap`, `wire_daily_cap`, `grade_replies_cap` | daily caps |
 | `feed_daily_reads`, `feed_reposts_per_day` | feed limits |

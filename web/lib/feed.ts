@@ -28,12 +28,23 @@ export const log = (db: any, kind: string, units: number, cost: number) => (unit
 
 export async function monthSpendAll(db: any) {
   const since = monthStart();
-  const [{ data: a }, { data: b }] = await Promise.all([
-    db.from("x_posts").select("cost").gte("posted_at", since),
-    db.from("x_usage").select("cost").gte("at", since).not("kind", "like", "fan_%").not("kind", "like", "vibe_%"), // Fan Diagnosis and the Vibe Check have their own costs
+  // The database returns at most 1,000 rows per read, and a month of x_usage runs past that, so read it
+  // in pages. Free rows (cost 0) are skipped.
+  const total = async (page: (from: number, to: number) => PromiseLike<{ data: any[] | null; error: any }>) => {
+    let sum = 0;
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await page(from, from + 999);
+      if (error) throw new Error(`month spend: ${error.message}`);
+      for (const r of data ?? []) sum += Number(r.cost ?? 0);
+      if ((data ?? []).length < 1000) return sum;
+    }
+  };
+  const [posts, usage] = await Promise.all([
+    total((a, b) => db.from("x_posts").select("id, cost").gte("posted_at", since).gt("cost", 0).order("id").range(a, b)),
+    // Fan Diagnosis and the Vibe Check have their own costs
+    total((a, b) => db.from("x_usage").select("id, cost").gte("at", since).gt("cost", 0).not("kind", "like", "fan_%").not("kind", "like", "vibe_%").order("id").range(a, b)),
   ]);
-  const sum = (r: any[] | null) => (r ?? []).reduce((s, x) => s + Number(x.cost ?? 0), 0);
-  return sum(a) + sum(b);
+  return posts + usage;
 }
 
 /* ---------- accounts ---------- */

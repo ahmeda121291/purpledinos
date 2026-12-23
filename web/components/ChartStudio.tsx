@@ -73,7 +73,7 @@ export default function ChartStudio({ p, sp, seasons }: { p: P; sp: URLSearchPar
 
   return (
     <div>
-      <div className="kinds" role="group" aria-label="Chart type">
+      <div className="kinds row-fill" style={{ "--min": "200px" } as React.CSSProperties} role="group" aria-label="Chart type">
         {KINDS.map(([k, l, d]) => (
           <button key={k} type="button" className={kind === k ? "kind on" : "kind"} aria-pressed={kind === k} onClick={() => { p.set({ kind: k }); track("viz_kind", { kind: k }); }}>
             <b>{l}</b><span>{d}</span>

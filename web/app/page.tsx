@@ -18,6 +18,7 @@ import GameStrip from "@/components/GameStrip";
 import { todayStats } from "@/lib/raptordle";
 import { vibeDelta } from "@/lib/vibeDelta";
 import { SHOW_COUNTS_FROM } from "@/lib/counts";
+import FillGrid from "@/components/FillGrid";
 import PostCard, { type FeedPost } from "@/components/PostCard";
 import { getGamePage, gameHref, gameSlug, statLine } from "@/lib/game";
 import { heroPlan, MOMENT_LABEL } from "@/lib/heroPlan";
@@ -54,7 +55,7 @@ export default async function Home() {
     getNextGame(), getInjuries(), getLastGame(), getRecordWatch(8),
     getCurrentSeason(), getLatestGrades().catch(() => null), getSchedule().catch(() => []), getTeamPulse().catch(() => null),
     (async () => todayStats(admin()))().catch(() => null),
-    getSocial().catch(() => ({ pods: [], posts: [] })), getNewsWire().catch(() => ({ on: false, posts: [] as NewsPost[], roster: [] as string[], ids: {} as Record<string, number> })),
+    getSocial().catch(() => ({ pods: [], posts: [], news: [] })), getNewsWire().catch(() => ({ on: false, posts: [] as NewsPost[], roster: [] as string[], ids: {} as Record<string, number> })),
   ]);
   const nextDate = next ? etDay(next.tipISO) : null;
   const [{ data: preview }, { data: vibes }, { data: labRec }] = await Promise.all([
@@ -149,6 +150,9 @@ export default async function Home() {
   if (last && lastFresh && lead !== "result") past.unshift({ when: shortDate(last.game.game_date).split(",")[0], text: `${resultLine}.${topGrade ? ` The Lab's top grade: ${topGrade.full_name}, ${topGrade.lab}.` : ""}`, href: lastHref ?? "/grades", what: "result" });
   const pod = (social.pods as any[]).find((e) => e.published_at && now - Date.parse(e.published_at) < 30 * 3600000);
   if (pod && lead !== "news") past.push({ when: clock(pod.published_at), text: `New from ${showName(pod.show)}: ${pod.title}`, href: pod.link ?? "/pods", out: !!pod.link, what: "pod" });
+  // Headlines that fill the talk row when posts are short; skips any article already shown up top.
+  const upTop = new Set((coverage?.articles ?? []).map((h) => h.url));
+  const talkNews = social.news.filter((h) => !upTop.has(h.url)).slice(0, 5);
   const talkTop = lead === "talk" ? social.posts[0] : null;
 
   // LED ticker
@@ -250,7 +254,7 @@ export default async function Home() {
       {past.length || ahead.length ? (
         <section className="wrap" aria-labelledby="rundown-h" style={{ paddingTop: 34 }}>
           <h2 id="rundown-h" className="h2" style={{ fontSize: "clamp(24px,2.6vw,32px)", marginBottom: 12 }}>Today in the Raptors</h2>
-          <div className="rundown-2">
+          <div className="rundown-2 row-fill" style={{ "--min": "360px" } as React.CSSProperties}>
             {[["Since yesterday", past], ["Coming up", ahead]].map(([label, list]) => (list as RItem[]).length ? (
               <div key={label as string}>
                 <span className="k muted rd-label">{label as string}</span>
@@ -271,7 +275,7 @@ export default async function Home() {
 
       <ScheduleStrip games={schedule} />
 
-      {social.pods.length || social.posts.length ? (
+      {social.pods.length || social.posts.length || talkNews.length ? (
         <section id="talk" className="wrap sec" aria-labelledby="talk-h" style={{ scrollMarginTop: 90 }}>
           <div className="sechead" style={{ marginBottom: 18 }}>
             <div><div className="k gold" style={{ marginBottom: 12 }}>{moment === "postgame" ? "After the game" : moment === "live" ? "During the game" : "Around the team"}</div><h2 id="talk-h" className="h2">{story ? <>Everything from <span className="se" style={{ fontSize: "1.1em" }}>today</span></> : <>What Raptors fans <span className="se" style={{ fontSize: "1.1em" }}>are saying</span></>}</h2></div>
@@ -281,16 +285,29 @@ export default async function Home() {
             </div>
           </div>
           <div style={{ display: "grid", gap: 18 }}>
-            {social.posts.length ? (
+            {social.posts.length || talkNews.length ? (
               <div style={{ display: "grid", gap: 10 }}>
-                <span className="k muted" style={{ fontSize: 11 }}>Recent posts from Raptors Twitter</span>
-                <div className="talk-grid">{social.posts.map((p) => <PostCard key={p.id} p={p} compact />)}</div>
+                <span className="k muted" style={{ fontSize: 11 }}>{!social.posts.length ? "Latest Raptors articles" : talkNews.length ? "Posts and articles" : "Recent posts from Raptors Twitter"}</span>
+                {talkNews.length ? (
+                  // Not enough fresh posts for a full row: today's headlines take the rest of it.
+                  <div className="talk-mix" style={{ "--news": 3 - social.posts.length, "--news-m": social.posts.length === 1 ? 1 : 2 } as React.CSSProperties}>
+                    {social.posts.map((p) => <PostCard key={p.id} p={p} compact />)}
+                    <div className="glass talk-news">
+                      <span className="k gold" style={{ fontSize: 11 }}>In the news</span>
+                      {talkNews.map((h) => (
+                        <a key={h.url} href={h.url} target="_blank" rel="noopener" data-hc="talk" data-what="article">
+                          <span className="k muted">{h.source}{h.published ? ` · ${ago(h.published)}` : ""}</span><b>{h.title}</b>
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                ) : <FillGrid>{social.posts.map((p) => <PostCard key={p.id} p={p} compact />)}</FillGrid>}
               </div>
             ) : null}
             {social.pods.length ? (
               <div style={{ display: "grid", gap: 10 }}>
                 <span className="k muted" style={{ fontSize: 11 }}>Latest podcasts</span>
-                <div className="talk-grid">
+                <FillGrid>
                   {social.pods.map((e: any) => (
                     <a key={`${e.podcast_id}-${e.guid}`} href={e.link ?? "/pods"} target="_blank" rel="noopener" className="glass lift" style={{ display: "flex", gap: 14, padding: 14, borderRadius: 20, color: "var(--ink)", textDecoration: "none" }}>
                       {e.image ? <img src={e.image} alt="" width={56} height={56} loading="lazy" style={{ width: 56, height: 56, borderRadius: 12, objectFit: "cover", flex: "none" }} /> : null}
@@ -300,7 +317,7 @@ export default async function Home() {
                       </span>
                     </a>
                   ))}
-                </div>
+                </FillGrid>
               </div>
             ) : null}
           </div>
@@ -338,7 +355,7 @@ export default async function Home() {
 // Freshness first: last 24h only, score decays with age, and pre-game posts (injury reports,
 // "tonight" lineups) drop once that game has tipped.
 const PREGAME = /\b(questionable|doubtful|probable|game[- ]time decision|injury report|ruled out|will not play|won['’]t play|(?:is|are)(?: both| all)? out|injury management|available tonight|starting lineup|tonight)\b|^\s*OUT\b/im;
-async function getSocial(): Promise<{ pods: any[]; posts: FeedPost[] }> {
+async function getSocial(): Promise<{ pods: any[]; posts: FeedPost[]; news: Headline[] }> {
   const now = Date.now();
   const [{ data: eps }, { data: feed }, { data: wire }, fin] = await Promise.all([
     db.from("v_pod_episodes").select("*").order("published_at", { ascending: false }).limit(3),
@@ -362,7 +379,11 @@ async function getSocial(): Promise<{ pods: any[]; posts: FeedPost[] }> {
   let posts = rank(live.filter((p) => ageH(p) <= 24)).slice(0, 3);
   // A quiet day: top up from the last 36h rather than show an empty strip.
   if (posts.length < 3) posts = [...posts, ...rank(live.filter((p) => ageH(p) > 24)).filter((p) => !posts.some((q) => q.handle === p.handle))].slice(0, 3);
-  return { pods: (eps as any[]) ?? [], posts };
+  // Still short (quiet day, or X reads paused for the month): fill the row with today's articles, which are free.
+  // Skip auto-made game pages ("Game Summary", "Live game updates", betting picks): nothing to read there.
+  const FILLER = /\b(game summary|live (?:game )?(?:updates|score|stream)|play[- ]by[- ]play|box score|how to watch|where to watch|tickets?|odds|betting|prediction|best bets|parlay)\b/i;
+  const news = posts.length < 3 ? (await getHeadlines(20, '"Toronto Raptors" when:1d').catch(() => [])).filter((h) => !FILLER.test(h.title)) : [];
+  return { pods: (eps as any[]) ?? [], posts, news };
 }
 
 // Posts from the reporters who can put news on top (lib/news), plus this season's Raptors to match
@@ -419,7 +440,7 @@ function Saying({ c }: { c: Coverage | null }) {
         <h2 id="saying-h" className="h2" style={{ fontSize: "clamp(24px,2.6vw,32px)", margin: 0 }}>What fans are saying</h2>
         <a className="ul" href="#talk" style={{ fontWeight: 600 }}>Everything from today →</a>
       </div>
-      <div className="say-grid">
+      <FillGrid max={4} gap={12}>
         {c.pods.map((e: any) => (
           <a key={`${e.podcast_id}-${e.guid}`} href={e.link ?? "/pods"} target="_blank" rel="noopener" className="glass lift say say-pod" data-hc="saying" data-what="pod">
             {e.image ? <img src={e.image} alt="" width={84} height={84} loading="lazy" /> : null}
@@ -440,7 +461,7 @@ function Saying({ c }: { c: Coverage | null }) {
             <span><span className="k gold">{p.name} · {ago(p.created_at)}</span><span className="say-text">{p.text.replace(/https?:\/\/\S+/g, "").trim()}</span></span>
           </a>
         ))}
-      </div>
+      </FillGrid>
     </section>
   );
 }

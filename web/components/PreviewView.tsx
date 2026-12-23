@@ -110,7 +110,7 @@ export default function PreviewView({ pv }: { pv: any }) {
       ) : null}
 
       {/* The one number + matchup board */}
-      <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(420px,100%),1fr))", gap: 20, marginTop: 56, position: "relative" }}>
+      <section className="row-fill" style={{ "--min": "420px", gap: 20, marginTop: 56, position: "relative" } as React.CSSProperties}>
         {on ? (
           <article className="glass" style={{ padding: "30px 30px 28px", borderRadius: 28, borderColor: "rgba(217,184,120,.4)", display: "flex", flexDirection: "column", gap: 14 }}>
             <span className="k gold">The one number</span>
@@ -167,14 +167,14 @@ export default function PreviewView({ pv }: { pv: any }) {
 
       {/* The story */}
       {c.sections?.length ? (
-        <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(300px,100%),1fr))", gap: 20, marginTop: 20 }}>
+        <section className="row-fill" style={{ "--min": "300px", gap: 20, marginTop: 20 } as React.CSSProperties}>
           {(c.sections as any[]).map((s) => (
             <article key={s.title} className="glass" style={{ padding: 26, borderRadius: 24 }}>
               <div className="k gold" style={{ marginBottom: 10 }}>{s.title}</div>
               <p style={{ margin: 0, fontSize: 17, lineHeight: 1.6 }}>{s.body}</p>
             </article>
           ))}
-          <div style={{ gridColumn: "1 / -1", display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+          <div style={{ flexBasis: "100%", display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
             <span className="k muted" style={{ fontSize: 11 }}>All three, one image</span>
             {share("things")}
           </div>
@@ -190,14 +190,14 @@ export default function PreviewView({ pv }: { pv: any }) {
           </div>
           <p className="soft" style={{ margin: 0, maxWidth: "26em" }}>{graded ? "Checked against the box score after the final. No take-backs." : "Pick your side on each call before tip. After the final we find out who was right: you or the Lab."}</p>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(280px,100%),1fr))", gap: 20 }}>
+        <div className="row-fill" style={{ "--min": "280px", gap: 20 } as React.CSSProperties}>
           {((pv.picks as any[]) ?? []).map((p) => <Call key={p.id} p={p} res={resById.get(p.id)} slate={slate} />)}
         </div>
         {(pv.picks as any[])?.length ? share("calls") : null}
       </section>
 
       {/* History, milestones, injuries */}
-      <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(300px,100%),1fr))", gap: 20, marginTop: 56 }}>
+      <section className="row-fill" style={{ "--min": "300px", gap: 20, marginTop: 56 } as React.CSSProperties}>
         <article className="glass" style={{ padding: 26, borderRadius: 24, display: "flex", flexDirection: "column", gap: 12 }}>
           <span className="k gold">Since 1995</span>
           <div style={{ display: "flex", gap: 26 }}>
@@ -241,7 +241,7 @@ export default function PreviewView({ pv }: { pv: any }) {
           <div className="k gold" style={{ marginBottom: 12 }}>The room</div>
           <h2 id="room-h" className="h2" style={{ marginBottom: 14 }}>What the beat <span className="se" style={{ fontSize: "1.1em" }}>is saying</span></h2>
           {c.room ? <p className="soft" style={{ margin: "0 0 24px", maxWidth: "40em", fontSize: 18 }}>{c.room}</p> : null}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(320px,100%),1fr))", gap: 14 }}>
+          <div className="row-fill" style={{ "--min": "320px", gap: 14 } as React.CSSProperties}>
             {(f.room as any[]).map((p) => (
               <a key={p.id} href={`https://x.com/${p.handle}/status/${p.id}`} target="_blank" rel="noopener" className="glass row" style={{ padding: 18, borderRadius: 18, textDecoration: "none", color: "var(--ink)", display: "flex", flexDirection: "column", gap: 8 }}>
                 <span className="mono muted" style={{ fontSize: 12 }}>{p.name} · @{p.handle}</span>

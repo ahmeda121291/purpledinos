@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Header, Footer } from "@/components/Chrome";
 import PlayerIndex from "@/components/PlayerIndex";
+import FillGrid from "@/components/FillGrid";
 import Jersey from "@/components/Jersey";
 import { getAllPlayers } from "@/lib/players";
 import { sharePreview } from "@/lib/seo";
@@ -44,7 +45,7 @@ export default async function Players() {
         <h1 className="rise" style={{ margin: 0, fontWeight: 800, fontSize: "clamp(46px,7vw,100px)", lineHeight: 0.92, letterSpacing: "-.05em" }}>Every guy who <span className="se" style={{ fontSize: "1.04em" }}>wore it</span></h1>
         <section className="sec" style={{ paddingTop: 56 }}>
           <div className="sechead"><h2 className="h2">The <span className="se" style={{ fontSize: "1.1em" }}>current</span> squad</h2><span className="k muted">{season ? `${season.season_id} per game` : ""}{grades ? ` · Lab grade, last game ${vs}` : ""}</span></div>
-          <div className="roster">
+          <FillGrid max={4}>
             {roster.map((p) => (
               <Link key={p.player_id} href={`/players/${p.slug}`} className="glass lift jersey-card" style={{ padding: "16px 18px", borderRadius: 20, textDecoration: "none", color: "var(--ink)" }}>
                 <Jersey name={p.full_name} number={p.jersey} size={58} />
@@ -59,7 +60,7 @@ export default async function Players() {
                 {p.last && p.last.lab ? <GradeBadge g={p.last.lab} kind="lab" size={36} /> : null}
               </Link>
             ))}
-          </div>
+          </FillGrid>
         </section>
         <section className="sec">
           <div className="sechead"><h2 className="h2">All-time <span className="se" style={{ fontSize: "1.1em" }}>roll call</span></h2><span className="k muted">Regular season as a Raptor</span></div>

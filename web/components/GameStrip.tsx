@@ -10,7 +10,7 @@ export default function GameStrip({ next, last, record, l10 }: { next: StripNext
   if (!next && !last && !record) return null;
   return (
     <section className="wrap" aria-label="Next game and record" style={{ paddingTop: 6 }}>
-      <div className="gstrip glass">
+      <div className="gstrip glass row-fill">
         {next ? (
           <Link href={next.href} className="gs-cell gs-next">
             <span className="k gold">Next</span>

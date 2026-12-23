@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 import { useMemo, useState } from "react";
+import FillGrid from "./FillGrid";
 import PostCard, { FeedPost, isTrending } from "./PostCard";
 
 type Tab = "latest" | "trending" | "media";
@@ -50,7 +51,10 @@ export default function FeedView({ posts }: { posts: FeedPost[] }) {
         ))}
       </div>
 
-      {shown.length ? (
+      {/* Balanced columns need enough posts to fill them; a short list goes in full rows instead. */}
+      {shown.length && shown.length < 7 ? (
+        <FillGrid gap={18}>{shown.map((p) => <PostCard key={p.id} p={p} compact />)}</FillGrid>
+      ) : shown.length ? (
         <div className="feedcols">
           {shown.map((p) => <PostCard key={p.id} p={p} />)}
         </div>

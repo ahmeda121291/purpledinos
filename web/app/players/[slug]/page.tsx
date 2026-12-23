@@ -70,7 +70,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ slug: s
               {p.full_name.split(" ").slice(0, -1).join(" ")} <span className="se" style={{ fontSize: "1.04em" }}>{p.full_name.split(" ").slice(-1)}</span>
             </h1>
           </div>
-          <div className="stat-strip stat-tiles" style={{ marginTop: 36 }}>
+          <div className="stat-strip row-fill stat-tiles" style={{ marginTop: 36 }}>
             {stats.map(([k, v]) => (
               <div key={k} className="glass lift" style={{ padding: "18px 20px", borderRadius: 20 }}>
                 <div className="k muted" style={{ fontSize: 10 }}>{k}{TIP[k] ? <Tip term={TIP[k]} /> : null}</div>
@@ -124,7 +124,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ slug: s
         {topRanks.length ? (
           <section className="wrap sec">
             <div className="sechead"><h2 className="h2">Franchise <span className="se" style={{ fontSize: "1.1em" }}>ranks</span></h2><span className="k muted">Among {ranks[0]?.of_total} Raptors since 1995</span></div>
-            <div className="stat-strip">
+            <div className="stat-strip row-fill" style={{ "--min": "160px" } as React.CSSProperties}>
               {topRanks.map((r: any) => (
                 <div key={r.category} className="glass lift" style={{ padding: "20px 22px", borderRadius: 20 }}>
                   <div className="se" style={{ fontSize: 52, lineHeight: 1 }}>#{r.rank}</div>
