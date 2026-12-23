@@ -194,7 +194,7 @@ function Sheet({ status, streak, active, onClose, onSearch }: { status: any; str
         {groups.map((g, gi) => (
           <section key={g.title} style={{ marginBottom: 22 }}>
             <h2 className="k muted" style={{ fontSize: 11, margin: "0 0 10px" }}>{g.title}</h2>
-            <div className="sheet-grid">
+            <div className="sheet-grid row-fill">
               {g.items.map((it, k) => (
                 <Link key={it.href} href={it.href} onClick={() => { track("nav_sheet_go", { to: it.href }); onClose(); }} className={`sheet-tile ${it.key && it.key === active ? "on" : ""}`} style={{ animationDelay: `${gi * 60 + k * 35}ms` }}>
                   <span style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>

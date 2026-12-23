@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @next/next/no-img-element */
 import type { Metadata } from "next";
 import { Header, Footer } from "@/components/Chrome";
+import FillGrid from "@/components/FillGrid";
 import PodSubmit from "@/components/PodSubmit";
 import { db } from "@/lib/supabase";
 import { sharePreview } from "@/lib/seo";
@@ -33,7 +34,7 @@ export default async function PodsPage() {
     <div style={{ overflow: "hidden" }}>
       <Header active="pods" />
       <main className="wrap" style={{ paddingTop: 72 }}>
-        <div style={{ display: "grid", gap: 36, gridTemplateColumns: "repeat(auto-fit,minmax(min(420px,100%),1fr))", alignItems: "end" }}>
+        <div className="row-fill" style={{ "--min": "420px", gap: 36, alignItems: "end" } as React.CSSProperties}>
           <section>
             <div className="k gold" style={{ marginBottom: 14 }}>Refreshed hourly</div>
             <h1 style={{ margin: 0, fontWeight: 800, fontSize: "clamp(52px,8vw,112px)", lineHeight: 0.9, letterSpacing: "-.05em" }}>The <span className="se" style={{ fontSize: "1.04em" }}>Pods</span></h1>
@@ -45,7 +46,7 @@ export default async function PodsPage() {
         <section className="sec" aria-labelledby="eps-h">
           <h2 id="eps-h" className="h2" style={{ marginBottom: 22 }}>Latest <span className="se" style={{ fontSize: "1.1em" }}>episodes</span></h2>
           {episodes.length ? (
-            <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fill,minmax(min(360px,100%),1fr))" }}>
+            <FillGrid gap={16}>
               {episodes.map((e) => (
                 <article key={`${e.podcast_id}-${e.guid}`} className="glass" style={{ padding: 16, borderRadius: 22, display: "flex", gap: 14 }}>
                   {e.image ? <img src={e.image} alt="" width={84} height={84} loading="lazy" style={{ width: 84, height: 84, borderRadius: 14, objectFit: "cover", flex: "none" }} /> : null}
@@ -56,7 +57,7 @@ export default async function PodsPage() {
                   </div>
                 </article>
               ))}
-            </div>
+            </FillGrid>
           ) : <p className="soft">No shows yet. Be the first: paste your RSS feed above.</p>}
         </section>
 

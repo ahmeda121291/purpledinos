@@ -13,7 +13,7 @@ const dur = (ms: number | null) => (ms ? `${Math.floor(ms / 60000)}:${String(Mat
 const short = (v: any) => { const x = Number(v ?? 0); return x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `${Math.round(x / 1e3)}K` : String(x); };
 const last = (n: string) => n.split(" ").slice(1).join(" ") || n;
 
-export function ClipCard({ c, width = 380, rank }: { c: Clip; width?: number | string; rank?: number }) {
+export function ClipCard({ c, width = 380, rank, grow = false }: { c: Clip; width?: number | string; rank?: number; grow?: boolean }) {
   const [play, setPlay] = useState(false);
   // Every card shares one widescreen frame so rails stay even; vertical clips get a
   // blurred backdrop of their own poster behind them.
@@ -23,8 +23,8 @@ export function ClipCard({ c, width = 380, rank }: { c: Clip; width?: number | s
   const views = c.video.views ?? c.metrics?.impression_count;
   const who = c.players?.length ? c.players.slice(0, 2).map(last).join(" & ") : "Raptors";
   return (
-    <article className="clip" style={{ flex: "none", width: w, scrollSnapAlign: "start", display: "flex", flexDirection: "column", gap: 12 }}>
-      <div style={{ position: "relative", width: "100%", aspectRatio: "16 / 9", borderRadius: 22, overflow: "hidden", background: "#120F18", border: "1px solid rgba(243,238,230,.1)" }}>
+    <article className="clip" style={{ flex: grow ? `1 0 ${w}px` : "none", maxWidth: "100%", width: w, scrollSnapAlign: "start", display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ position: "relative", width: "100%", aspectRatio: "16 / 9", maxHeight: 460, borderRadius: 22, overflow: "hidden", background: "#120F18", border: "1px solid rgba(243,238,230,.1)" }}>
         {play && c.video.mp4 ? (
           <video src={c.video.mp4} poster={c.video.poster ?? undefined} controls autoPlay playsInline style={{ width: "100%", height: "100%", objectFit: "contain", background: "#000", display: "block" }} />
         ) : (
@@ -57,7 +57,7 @@ export function ClipRail({ clips, ranked = false, width = 380 }: { clips: Clip[]
   if (!clips.length) return null;
   return (
     <div className="rail" role="list" style={{ display: "flex", gap: 18, overflowX: "auto", scrollSnapType: "x mandatory", padding: "4px 2px 18px", alignItems: "flex-start" }}>
-      {clips.map((c, i) => <div role="listitem" key={c.id} style={{ display: "contents" }}><ClipCard c={c} rank={ranked ? i + 1 : undefined} width={width} /></div>)}
+      {clips.map((c, i) => <div role="listitem" key={c.id} style={{ display: "contents" }}><ClipCard c={c} rank={ranked ? i + 1 : undefined} width={width} grow /></div>)}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { GradeBadge } from "./GradeBoard";
 import Link from "next/link";
 import { Header, Footer } from "@/components/Chrome";
 import GradeBoard from "@/components/GradeBoard";
+import FillGrid from "./FillGrid";
 import { teamName } from "@/lib/teams";
 import { tagShare } from "@/lib/slug";
 import { SHOW_COUNTS_FROM } from "@/lib/counts";
@@ -78,7 +79,7 @@ export default function GradesView({ g, history, latestId, jerseys = {}, clips =
               </div>
               <Link href={`/preview/${preview.game_date}`} className="btn btn-o" style={{ minHeight: 48, padding: "0 22px" }}>Read the preview →</Link>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(260px,100%),1fr))", gap: 14 }}>
+            <div className="row-fill" style={{ "--min": "260px", gap: 14 } as React.CSSProperties}>
               {(preview.picks as any[]).map((p) => {
                 const r = (preview.graded.results as any[]).find((x) => x.id === p.id);
                 const big = p.line == null ? (p.call === "yes" ? "YES" : "NO") : `${p.call === "over" ? "OVER" : "UNDER"} ${p.line}`;
@@ -99,7 +100,7 @@ export default function GradesView({ g, history, latestId, jerseys = {}, clips =
             <h2 id="plays-h" className="h2" style={{ marginBottom: 8 }}>The plays behind <span className="se" style={{ fontSize: "1.1em" }}>the grades</span></h2>
             <p className="soft" style={{ margin: "0 0 28px", maxWidth: "36em" }}>Official clips from this game, filed under the player. Tap to watch, then decide if the Lab got it right.</p>
             {/* One even grid of clips, each filed under its player with his Lab grade: no one-clip rows. */}
-            <div className="clip-grid">
+            <FillGrid max={4} gap={18}>
               {(g.rows as any[]).flatMap((r) => clips.filter((c) => c.players?.[0] === r.full_name).map((c) => (
                 <div key={c.id} style={{ display: "grid", gap: 10, minWidth: 0, alignContent: "start" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
@@ -121,7 +122,7 @@ export default function GradesView({ g, history, latestId, jerseys = {}, clips =
                   </div>
                 ));
               })()}
-            </div>
+            </FillGrid>
           </section>
         ) : null}
       </main>

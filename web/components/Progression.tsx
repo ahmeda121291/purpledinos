@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { METRIC, fmtMetric } from "@/lib/metrics";
 import Tip from "./Tip";
+import FillGrid from "./FillGrid";
 
 const SHOW = ["ppg", "per", "ts_pct", "usg_pct", "ast_pct", "trb_pct", "par3_pct", "stocks36", "gmsc36", "tov_pct"];
 
@@ -10,7 +11,7 @@ export default function Progression({ name, seasons }: { name: string; seasons: 
   if (seasons.length < 2) return null;
   const W = 260, H = 70;
   return (
-    <div className="prog-grid">
+    <FillGrid max={5} mid={3} small={2}>
       {SHOW.filter((k) => seasons.some((s) => s[k] != null)).map((k) => {
         const m = METRIC[k];
         const pts = seasons.filter((s) => s[k] != null).map((s) => ({ s: s.season_id, v: Number(s[k]) }));
@@ -36,6 +37,6 @@ export default function Progression({ name, seasons }: { name: string; seasons: 
           </Link>
         );
       })}
-    </div>
+    </FillGrid>
   );
 }

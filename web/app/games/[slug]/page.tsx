@@ -6,6 +6,7 @@ import { Header, Footer, X_URL } from "@/components/Chrome";
 import GradeBoard, { GradeBadge } from "@/components/GradeBoard";
 import { ClipCard } from "@/components/Highlight";
 import { ShareActions } from "@/components/ShareCard";
+import FillGrid from "@/components/FillGrid";
 import Tip from "@/components/Tip";
 import { gameClips } from "@/lib/clips";
 import { getLatestGrades } from "@/lib/cards";
@@ -252,7 +253,7 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
           <section style={{ paddingTop: 64 }} aria-labelledby="flow-h">
             <div className="k gold" style={{ marginBottom: 10 }}>Game flow</div>
             <h2 id="flow-h" className="h2" style={{ fontSize: "clamp(30px,4vw,48px)" }}>How it <span className="se" style={{ fontSize: "1.08em" }}>played out</span></h2>
-            <div className="stat-strip" style={{ marginTop: 18 }}>
+            <div className="stat-strip row-fill" style={{ marginTop: 18, "--min": "160px" } as React.CSSProperties}>
               {[
                 ["Largest Raptors lead", flow.maxLead || "–"],
                 [`Largest ${oppName} lead`, flow.maxDef || "–"],
@@ -326,7 +327,7 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
           <section style={{ paddingTop: 64 }} aria-labelledby="called-h">
             <div className="k gold" style={{ marginBottom: 10 }}>From the preview · {preview.graded.hits}/{preview.graded.total}</div>
             <h2 id="called-h" className="h2" style={{ fontSize: "clamp(30px,4vw,48px)" }}>Did the Lab <span className="se" style={{ fontSize: "1.08em" }}>call it?</span></h2>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(240px,100%),1fr))", gap: 12, marginTop: 18 }}>
+            <div className="row-fill" style={{ "--min": "240px", gap: 12, marginTop: 18 } as React.CSSProperties}>
               {(preview.picks as any[]).map((pk) => {
                 const r = (preview.graded.results as any[]).find((x) => x.id === pk.id);
                 const big = pk.line == null ? (pk.call === "yes" ? "YES" : "NO") : `${pk.call === "over" ? "OVER" : "UNDER"} ${pk.line}`;
@@ -361,7 +362,7 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
           <section style={{ paddingTop: 64 }} aria-labelledby="plays-h">
             <div className="k gold" style={{ marginBottom: 10 }}>The tape</div>
             <h2 id="plays-h" className="h2" style={{ fontSize: "clamp(30px,4vw,48px)", marginBottom: 18 }}>The plays behind <span className="se" style={{ fontSize: "1.08em" }}>the grades</span></h2>
-            <div className="clip-grid">{clips.slice(0, 8).map((c) => <ClipCard key={c.id} c={c} width="100%" />)}</div>
+            <FillGrid max={4} gap={18}>{clips.slice(0, 8).map((c) => <ClipCard key={c.id} c={c} width="100%" />)}</FillGrid>
           </section>
         ) : null}
 
@@ -380,7 +381,7 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
         </section>
 
         {/* ---------- Around the season ---------- */}
-        <nav aria-label="More games" style={{ paddingTop: 56, display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(240px,100%),1fr))", gap: 12 }}>
+        <nav aria-label="More games" className="row-fill" style={{ "--min": "240px", paddingTop: 56, gap: 12 } as React.CSSProperties}>
           {ctx.prev ? <Link href={gameHref(ctx.prev)} className="glass row" style={{ padding: "16px 18px", textDecoration: "none", color: "var(--ink)" }}><div className="k muted" style={{ fontSize: 10.5 }}>← Previous game</div><div style={{ fontWeight: 700, marginTop: 6 }}>{ctx.prev.wl} {ctx.prev.team_pts}–{ctx.prev.opp_pts} {ctx.prev.is_home ? "vs" : "at"} {teamName(ctx.prev.opponent_abbr)}</div><div className="muted mono" style={{ fontSize: 12 }}>{shortDay(ctx.prev.game_date)}</div></Link> : null}
           {ctx.next ? <Link href={gameHref(ctx.next)} className="glass row" style={{ padding: "16px 18px", textDecoration: "none", color: "var(--ink)" }}><div className="k muted" style={{ fontSize: 10.5 }}>Next game →</div><div style={{ fontWeight: 700, marginTop: 6 }}>{ctx.next.wl} {ctx.next.team_pts}–{ctx.next.opp_pts} {ctx.next.is_home ? "vs" : "at"} {teamName(ctx.next.opponent_abbr)}</div><div className="muted mono" style={{ fontSize: 12 }}>{shortDay(ctx.next.game_date)}</div></Link>
             : <Link href="/schedule" className="glass row" style={{ padding: "16px 18px", textDecoration: "none", color: "var(--ink)" }}><div className="k muted" style={{ fontSize: 10.5 }}>Up next</div><div style={{ fontWeight: 700, marginTop: 6 }}>Full {game.season_id} schedule and results →</div></Link>}

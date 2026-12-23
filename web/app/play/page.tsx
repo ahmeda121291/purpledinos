@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @next/next/no-img-element */
 import type { Metadata } from "next";
 import { Header, Footer } from "@/components/Chrome";
+import FillGrid from "@/components/FillGrid";
 import QuickPicks, { MyPickRecord } from "@/components/QuickPicks";
 import { getPickSlates, toSlate, type PickSlate } from "@/lib/picks";
 import { getNextGame } from "@/lib/feeds";
@@ -114,7 +115,7 @@ export default async function PlayPage() {
             <div className="sechead" style={{ marginBottom: 18 }}>
               <div><div className="k gold" style={{ marginBottom: 12 }}>Every call, graded</div><h2 id="receipts-h" className="h2">The Lab&apos;s <span className="se" style={{ fontSize: "1.1em" }}>receipts</span></h2></div>
             </div>
-            <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fill, minmax(min(320px,100%), 1fr))" }}>
+            <FillGrid>
               {receipts.map((g) => (
                 <article key={g.game_date} className="glass" style={{ padding: "18px 20px", borderRadius: 20, display: "grid", gap: 10 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
@@ -135,7 +136,7 @@ export default async function PlayPage() {
                   </ul>
                 </article>
               ))}
-            </div>
+            </FillGrid>
           </section>
         ) : null}
 

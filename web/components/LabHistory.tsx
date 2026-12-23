@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { db } from "@/lib/supabase";
 import { playerHref } from "@/lib/slug";
+import FillGrid from "./FillGrid";
 import Tip from "./Tip";
 import Jersey from "./Jersey";
 import MetricSelect from "./MetricSelect";
@@ -332,7 +333,7 @@ export function SimilarSeasons({ p, current }: { p: P; current: string }) {
         <Sel label="Season" value={season} onChange={(v) => p.set({ ss: v })} options={list.map((s) => [s.season_id, `${s.season_id} · ${s.gp} GP`])} />
       </div>
       <p className="soft" style={{ margin: "0 0 16px", maxWidth: "52em" }}>Matched on an era-adjusted per-36 profile: scoring, rebounding, playmaking, defence stats, turnovers, three-point diet, efficiency vs league, and usage.<Tip term="similar" /></p>
-      <div className="grid-auto">
+      <FillGrid gap={24}>
         {res.map((r, i) => (
           <div key={r.player_id + r.season_id} className="glass lift" style={{ padding: 20, display: "flex", gap: 16, alignItems: "center" }}>
             <div className="match" style={{ ["--m" as any]: `${r.match}%` }}><span>{r.match}<small>%</small></span></div>
@@ -345,7 +346,7 @@ export function SimilarSeasons({ p, current }: { p: P; current: string }) {
             </div>
           </div>
         ))}
-      </div>
+      </FillGrid>
     </div>
   );
 }
@@ -419,7 +420,7 @@ export function GameLogs({ p }: { p: P }) {
         <Sel label="Rest" value={f.rest} onChange={(v) => p.set({ rest: v || null })} options={[["", "Any rest"], ["0", "Back-to-backs"], ["1", "1 day off"], ["2", "2+ days off"]]} />
         <Sel label="Month" value={f.mon} onChange={(v) => p.set({ mon: v || null })} options={MONTHS} />
       </div>
-      <div className="stat-strip" style={{ marginBottom: 16 }}>
+      <div className="stat-strip row-fill" style={{ "--min": "120px", marginBottom: 16 } as React.CSSProperties}>
         {avg.map(([k, v]) => (
           <div key={k} className="glass" style={{ padding: "14px 16px", borderRadius: 18 }}>
             <div className="k muted" style={{ fontSize: 10 }}>{k}</div>
@@ -518,7 +519,7 @@ export function CareerProgress({ p }: { p: P }) {
         <img key={qs} src={`/api/viz?${qs}`} alt="Career progress chart" width={1200} height={675} onLoad={() => setLoading(false)} style={{ width: "100%", height: "auto", display: "block", borderRadius: 20, opacity: loading ? 0.35 : 1, transition: "opacity .3s" }} />
         {loading ? <div className="k gold" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>Drawing…</div> : null}
       </div>
-      <div className="grid-auto" style={{ marginTop: 18 }}>
+      <div style={{ marginTop: 18 }}><FillGrid gap={24}>
         {byPlayer.map(({ name, seasons }) => {
           const pk = peak(seasons);
           const first = seasons[0], last = seasons[seasons.length - 1];
@@ -540,7 +541,7 @@ export function CareerProgress({ p }: { p: P }) {
             </div>
           );
         })}
-      </div>
+      </FillGrid></div>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @next/next/no-img-element */
 import Link from "next/link";
 import MarginChart from "./MarginChart";
+import { rowSize } from "./FillGrid";
 import Tip from "./Tip";
 import CopyText from "./CopyText";
 import { ShareActions } from "./ShareCard";
@@ -34,9 +35,9 @@ const Arrow = ({ d, unit = "" }: { d: number; unit?: string }) => (
   <span className="mono" style={{ color: d > 0 ? "var(--gold)" : d < 0 ? "#B9A4F0" : "var(--muted)", whiteSpace: "nowrap" }}>{d > 0 ? "▲" : d < 0 ? "▼" : "·"} {Math.abs(d).toFixed(1)}{unit}</span>
 );
 
-function PlayerForm({ f, tag }: { f: FormRow; tag?: "up" | "down" }) {
+function PlayerForm({ f, tag, i = 0, n = 1 }: { f: FormRow; tag?: "up" | "down"; i?: number; n?: number }) {
   return (
-    <li className={`lab-player${tag ? " glass lab-formcard" : ""}`}>
+    <li className={`lab-player${tag ? " glass lab-formcard" : ""}`} style={{ "--l": rowSize(n, i, 3), "--m": rowSize(n, i, 2), "--s": 1 } as React.CSSProperties}>
       {tag ? <span className="k" style={{ fontSize: 10.5, color: tag === "up" ? "var(--gold)" : "#B9A4F0" }}>{tag === "up" ? "▲ Heating up" : "▼ Cooling off"}</span> : null}
       <div className="lab-player-top">
         <b>{f.name}</b>
@@ -116,9 +117,9 @@ export default function LabDesk({ d }: { d: any }) {
           <Head id="form-h" k="Last 5 games against the season" a="Who's hot," b="who's cold" note="Form moves before the season averages do. Minutes are the tell: a rising role usually shows up there first." />
           {/* One list, sized to what's there: hot players then cold ones, no equal-height empty boxes. */}
           {hot.length || cold.length ? (
-            <ul className="lab-plist lab-formgrid" style={{ ["--cols" as any]: (hot.length + cold.length) === 4 ? 2 : Math.min(3, hot.length + cold.length) }}>
-              {hot.map((f: FormRow) => <PlayerForm key={f.id} f={f} tag="up" />)}
-              {cold.map((f: FormRow) => <PlayerForm key={f.id} f={f} tag="down" />)}
+            <ul className="lab-plist fill-grid">
+              {hot.map((f: FormRow, i: number) => <PlayerForm key={f.id} f={f} tag="up" i={i} n={hot.length + cold.length} />)}
+              {cold.map((f: FormRow, i: number) => <PlayerForm key={f.id} f={f} tag="down" i={hot.length + i} n={hot.length + cold.length} />)}
             </ul>
           ) : <p className="soft">Nobody is playing far off his season level right now.</p>}
           <div className="glass lab-card" style={{ marginTop: 14 }}>

@@ -325,7 +325,7 @@ export default function StatsExplorer({ seasons }: { seasons: Season[] }) {
   const tableTabs = ["players", "lineups", "leaders", "compare"];
   return (
     <div>
-      <div className="modes" role="tablist" aria-label="Stats Lab mode">
+      <div className="modes row-fill" style={{ "--min": "220px" } as React.CSSProperties} role="tablist" aria-label="Stats Lab mode">
         {MODES.map((m) => (
           <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} className={mode === m.id ? "mode on" : "mode"} onClick={() => { p.set({ tab: m.first }); track("lab_mode", { mode: m.id }); }}>
             <b>{m.label}</b><span>{m.sub}</span>
