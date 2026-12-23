@@ -7,7 +7,6 @@ import { track } from "./Analytics";
 import Tip from "./Tip";
 import Jersey from "./Jersey";
 import { ShareActions } from "./ShareCard";
-import EmailSignup from "./EmailSignup";
 import { encodeMine } from "@/lib/myGrades";
 
 const GRADES = ["A+", "A", "B+", "B", "C+", "C", "D", "F"];
@@ -21,7 +20,7 @@ export function GradeBadge({ g, kind, size = 52 }: { g: string | null; kind: "la
   );
 }
 
-export default function GradeBoard({ gameId, rows: initial, open, jerseys = {}, title = "the Raptors", emailSource = "grades" }: { gameId: string; rows: any[]; open: boolean; jerseys?: Record<string, string>; title?: string; emailSource?: string }) {
+export default function GradeBoard({ gameId, rows: initial, open, jerseys = {}, title = "the Raptors" }: { gameId: string; rows: any[]; open: boolean; jerseys?: Record<string, string>; title?: string }) {
   const [rows, setRows] = useState(initial);
   const [mine, setMine] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -128,11 +127,6 @@ export default function GradeBoard({ gameId, rows: initial, open, jerseys = {}, 
             <div className="muted" style={{ fontSize: 13 }}>{done}/{total} graded · post it and see who agrees with you</div>
           </div>
           <ShareActions src={card} filename={`raptors-report-card-${gameId}.png`} text={`My report card for ${title} 🦖 Agree?`} url={link} />
-        </div>
-      ) : null}
-      {open && done >= 1 ? (
-        <div className="glass" style={{ marginTop: 14, padding: "18px 20px", borderRadius: 20 }}>
-          <EmailSignup source={emailSource} pitch="Grade the next game too. We'll email you the link the morning after." />
         </div>
       ) : null}
     </div>

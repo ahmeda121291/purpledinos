@@ -81,7 +81,7 @@ supabase/   schema migration (core tables); later changes were applied live
 | `/preview`, `/preview/[date]` | Game previews: fact sheet, the one number, the Lab's three graded calls, shareable 4:5 cards |
 | `/feed` | Raptors Twitter: 19 beat/team accounts, follows the schedule (live, post-game, game day, off day) |
 | `/pods` | Raptors podcast directory (submit a feed; Raptors episodes only) |
-| `/email` | "Grade every game" signup (game-night grades link + Monday recap) |
+| `/email` | The daily email: signup and a sample issue (`components/SampleIssue.tsx`) |
 | `/c/[type]`, `/v` | Public share pages for post cards and Chart Studio images |
 | `/cards`, `/cards/queue` | Private: every card type and the post queue (preview) |
 | `/cards/social` | Private: Instagram/Facebook gallery (previews, sent posts, failures) and the latest rendered Reels, including Quote Reels |
@@ -274,7 +274,8 @@ All jobs are Supabase **pg_cron** calls (via pg_net) to token-protected routes, 
 - **Resend**, from `lab@purpledinos.ca`. Contact and replies: ahmed@purpledinos.ca.
 - **Game-night grades email:** the morning after each game (from 8:30), the Lab's top 3 + "Grade the Raptors" button. Once per game (`grades_email_for`).
 - **The Week in Purple:** Mondays from 9:00. Last week's results, vibe, this week's games, pods, **Raptordle leaders**.
-- Double opt-in; one-click unsubscribe (headers); separate "stop game-night" and "unsubscribe from everything" links. Signup boxes: footer, homepage, after grading 3+ players, after picks, fan result pages.
+- Double opt-in; one-click unsubscribe (headers); separate "stop game-night" and "unsubscribe from everything" links.
+- **Signup boxes** all sell the daily email (9 AM) through one form, `components/EmailSignup.tsx`. `components/DailyAsk.tsx` puts it where someone just got something: home under "Today in the Raptors" (`home`), the finish screens of the three games (`raptordle`, `hl`, `champs`), under the grades (`game_page`, `grades`). `/email` is `email-page`; every other page has the footer box (`footer`), which hides itself when the page already asks. PostHog: `email_ask_seen` and `email_signup`, both with `source`. People known to be on the list aren't asked again (`pd_daily` in the browser).
 
 ---
 

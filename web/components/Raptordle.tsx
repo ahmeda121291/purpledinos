@@ -2,6 +2,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { track } from "./Analytics";
+import DailyAsk from "./DailyAsk";
+import { markOnList } from "./EmailSignup";
 import { BadgeResult } from "./Badges";
 import { badgeLine, record as recordBadge, type Tier } from "@/lib/badges";
 import { SHOW_BOARD_FROM } from "@/lib/counts";
@@ -187,6 +189,7 @@ export default function Raptordle({ authOn }: { authOn: boolean }) {
             <a className="btn btn-o sm" href={xIntent} target="_blank" rel="noopener" onClick={() => track("raptordle_share_x")}>Post on X</a>
           </div>
           {badge ? <BadgeResult game="raptordle" best={badge.best} fresh={badge.fresh} /> : null}
+          <DailyAsk source="raptordle" title="Get tomorrow's Raptordle at 9&nbsp;AM." sub="It comes with the Raptors news, and the grades after every game." />
           <a href="/champs" onClick={() => track("raptordle_to_champs")} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 16, border: "1px solid rgba(217,184,120,.4)", background: "rgba(217,184,120,.06)", textDecoration: "none", color: "var(--ink)" }}>
             <span style={{ display: "grid", gap: 2 }}><strong>Now beat the &rsquo;19 champs</strong><span className="soft" style={{ fontSize: 14 }}>Spin five Raptors seasons and build a team to take on Kawhi&rsquo;s.</span></span>
             <span aria-hidden className="gold" style={{ fontSize: 22 }}>→</span>
@@ -235,7 +238,7 @@ function SignIn({ solved, n, authOn }: { solved: boolean; n: number; authOn: boo
     e.preventDefault(); setBusy(true); setErr("");
     const r = await fetch("/api/auth/email/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, name, next: "/raptordle", subscribe: list }) }).then((x) => x.json()).catch(() => ({ error: "Try again in a minute." }));
     setBusy(false);
-    if (r.ok) { setMode("sent"); track("raptordle_signin_email", { subscribe: list }); if (list) track("email_signup", { source: "raptordle" }); } else setErr(r.error || "Try again.");
+    if (r.ok) { setMode("sent"); track("raptordle_signin_email", { subscribe: list }); if (list) { track("email_signup", { source: "raptordle" }); markOnList(); } } else setErr(r.error || "Try again.");
   }
   const field: React.CSSProperties = { width: "100%", minHeight: 48, padding: "0 16px", borderRadius: 14, border: "1px solid rgba(243,238,230,.22)", background: "rgba(10,9,12,.6)", color: "var(--ink)", fontSize: 16, font: "inherit" };
   return (
@@ -255,7 +258,7 @@ function SignIn({ solved, n, authOn }: { solved: boolean; n: number; authOn: boo
           <input id="rd-email" required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" style={field} />
           <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer", fontSize: 14 }} className="soft">
             <input type="checkbox" checked={list} onChange={(e) => setList(e.target.checked)} style={{ width: 20, height: 20, marginTop: 1, flex: "none", accentColor: "#C8922E" }} />
-            Also email me the grades link after every game, and the week every Monday. Unsubscribe anytime.
+            Also send me the daily email from Purple Dinos: the Raptors in two minutes, every morning at 9. Unsubscribe anytime.
           </label>
           <input name="website" tabIndex={-1} autoComplete="off" style={{ display: "none" }} aria-hidden />
           <button className="btn btn-g sm" disabled={busy} type="submit">{busy ? "Sending…" : "Send my link"}</button>

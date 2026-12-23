@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @next/next/no-img-element */
 import Link from "next/link";
 import ScheduleStrip from "@/components/ScheduleStrip";
-import EmailSignup from "@/components/EmailSignup";
+import DailyAsk from "@/components/DailyAsk";
 import Jumbotron, { type Screen } from "@/components/Jumbotron";
 import { getSchedule } from "@/lib/schedule";
 import { Header, Footer } from "@/components/Chrome";
@@ -272,6 +272,10 @@ export default async function Home() {
         </section>
       ) : null}
 
+      {/* The daily email is this page by mail, so ask right after the catch-up */}
+      <section className="wrap" aria-label="Get the daily email" style={{ paddingTop: 34 }}>
+        <DailyAsk band source="home" title={<>Get the catch-up at 9&nbsp;AM, <span className="se">every day.</span></>} sub="The grades after every game, the news that matters and tonight's matchup, in two minutes." />
+      </section>
 
       <ScheduleStrip games={schedule} />
 
@@ -334,18 +338,7 @@ export default async function Home() {
         </p>
       </section>
 
-      {/* Email: one slim band */}
-      <section className="wrap" aria-labelledby="mail-h" style={{ paddingTop: 40, paddingBottom: 8 }}>
-        <div className="band">
-          <div style={{ display: "grid", gap: 10 }}>
-            <span className="k gold" style={{ fontSize: 11 }}>The morning after</span>
-            <h2 id="mail-h" style={{ margin: 0, fontWeight: 800, fontSize: "clamp(22px,2.4vw,30px)", lineHeight: 1.1, letterSpacing: "-.025em" }}>Every game, graded, <span className="se">in your inbox.</span></h2>
-          </div>
-          <div style={{ minWidth: 0 }}><EmailSignup source="home" compact pitch="Grade every game from your inbox. The link lands the morning after." /></div>
-        </div>
-      </section>
-
-      <Footer email={false} />
+      <Footer />
     </div>
   );
 }

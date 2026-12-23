@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   if ("error" in r) return Response.json({ error: r.error }, { status: 429 });
   const link = `${SITE}/api/auth/email?t=${r.token}`;
   const sent = await sendEmail(email, "Your Raptordle sign-in link 🦖",
-    `Tap to sign in and get on the Raptordle leaderboard:\n\n${link}\n\n${list ? "Signing in also starts your emails: the grades link after every game and the week every Monday. Every email has an unsubscribe link.\n\n" : ""}The link works for 30 minutes. If you didn't ask for this, ignore it.\n\nPurple Dinos · Toronto · ${SITE}`,
+    `Tap to sign in and get on the Raptordle leaderboard:\n\n${link}\n\n${list ? "Signing in also starts your daily email: the Raptors in two minutes, every morning at 9. Every email has an unsubscribe link.\n\n" : ""}The link works for 30 minutes. If you didn't ask for this, ignore it.\n\nPurple Dinos · Toronto · ${SITE}`,
     shell(
       hero("Raptordle", "You're one tap away.", `Sign in to get on the leaderboard as <b style="color:${C.ink}">${esc(c.name)}</b>.`) +
       card(button(link, "Sign me in") + fallback(link) + `<div style="margin-top:12px;font-size:12px;color:${C.dim};text-align:center">The link works for 30 minutes.</div>`) +

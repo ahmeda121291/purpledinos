@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { track } from "./Analytics";
+import DailyAsk from "./DailyAsk";
 import { BadgeResult, BadgeShelf } from "./Badges";
 import { badgeLine, bests, record as recordBadge } from "@/lib/badges";
 import type { Tier } from "@/lib/badges";
@@ -306,6 +307,7 @@ function Over({ n, r, daily, day, stats, copied, best, badge, onShare, onChallen
         <button type="button" className="btn btn-o" onClick={onAgain}>Play again (free play)</button>
         {stats && daily && stats.best !== null && stats.runs >= 5 ? <span className="muted" style={{ fontSize: 14 }}>Today&apos;s best: {stats.best}</span> : null}
       </div>
+      <DailyAsk source="hl" title="There's a new run tomorrow. Get the link at 9&nbsp;AM." sub="It comes with the Raptors news, and the grades after every game." />
       <p className="soft" style={{ margin: 0, fontSize: 14.5 }}>Warm-up answer: Danny Green, +8.0 a game in 2018-19. Kawhi was +5.9.</p>
       <a href="/raptordle" onClick={() => track("hl_to_raptordle")} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 16, border: "1px solid rgba(217,184,120,.4)", background: "rgba(217,184,120,.06)", textDecoration: "none", color: "var(--ink)" }}>
         <span style={{ display: "grid", gap: 2 }}><strong>Now guess today&apos;s mystery Raptor</strong><span className="soft" style={{ fontSize: 14 }}>Raptordle: one player a day, eight guesses, stats as clues.</span></span>

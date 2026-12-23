@@ -20,7 +20,7 @@ const PAGES: { label: string; href: string; hint: string }[] = [
   { label: "Previews", href: "/preview", hint: "Game previews" }, { label: "Lab vs You", href: "/play", hint: "Picks" },
   { label: "The Feed", href: "/feed", hint: "Raptors Twitter + Vibe Check" }, { label: "Pods", href: "/pods", hint: "Podcasts" },
   { label: "Chart Studio", href: "/stats-lab?tab=chart#explorer", hint: "Make a chart" },
-  { label: "Weekly email", href: "/email", hint: "Grades link + Monday recap" },
+  { label: "Daily email", href: "/email", hint: "The Raptors in two minutes, 9 AM" },
 ];
 const slug = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/['’.]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -178,7 +178,7 @@ function Sheet({ status, streak, active, onClose, onSearch }: { status: any; str
       { href: "/preview", label: "Previews", sub: "Read the Lab's calls, then make yours" },
       { href: "/feed", key: "feed", label: "The Feed", sub: v ? `Vibe ${v.score}/100 · ${v.label} ${v.emoji ?? ""}` : "Raptors Twitter, live", big: v ? String(v.score) : undefined, tone: "var(--gold)" },
       { href: "/pods", key: "pods", label: "Pods", sub: "Every new Raptors episode" },
-      { href: "/email", key: "email", label: "Email", sub: "Get the grades link after every game" },
+      { href: "/email", key: "email", label: "Daily email", sub: "The Raptors in two minutes, every morning at 9" },
     ] },
   ];
   return (

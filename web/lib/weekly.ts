@@ -26,8 +26,8 @@ export async function subscribe(db: any, raw: string, source = "site") {
   if (have) await db.from("subscribers").update({ unsubscribed: false, source }).eq("id", have.id);
   else await db.from("subscribers").insert({ email, token, source, confirmed: false, unsubscribed: false });
   const link = `${SITE}/api/email/confirm?t=${token}`;
-  const r = await sendEmail(email, "Confirm: The Week in Purple 🦖",
-    `One click and you're in.\n\n${link}\n\nAfter every game: a link to grade the players and post your report card. Every Monday: the week in two minutes. If you didn't ask for this, ignore it and you won't hear from us.\n\nPurple Dinos · Toronto · ${SITE}`,
+  const r = await sendEmail(email, "Confirm your daily Raptors email 🦖",
+    `One click and you're in.\n\n${link}\n\nEvery morning at 9: the Raptors in two minutes. After every game: the score and the Lab's grades. If you didn't ask for this, ignore it and you won't hear from us.\n\nPurple Dinos · Toronto · ${SITE}`,
     confirmHtml(link));
   return r.ok ? { ok: true } : { ok: true, pending: true }; // saved either way; confirmation goes out once email is live
 }
@@ -46,10 +46,10 @@ export async function unsubscribe(db: any, token: string, only?: "grades" | "wee
 
 export function confirmHtml(link: string) {
   return shell(
-    hero("The Week in Purple", "One click and you're in.", "Confirm your email and you're on the list.") +
+    hero("The daily Raptors email", "One click and you're in.", "Confirm your email and the next one lands at 9 AM Toronto time.") +
     card(button(link, "Confirm my email") + fallback(link)) +
     whatYouGet(),
-    { preheader: "Confirm your email to get the Raptors grades and the Monday email.", footer: `If you didn't ask for this, ignore it and you won't hear from us.<br>Purple Dinos · Toronto, Ontario · <a href="${SITE}" style="color:${C.dim}">purpledinos.ca</a>` },
+    { preheader: "Confirm your email to get the Raptors in two minutes, every morning at 9.", footer: `If you didn't ask for this, ignore it and you won't hear from us.<br>Purple Dinos · Toronto, Ontario · <a href="${SITE}" style="color:${C.dim}">purpledinos.ca</a>` },
   );
 }
 
