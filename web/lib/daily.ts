@@ -127,13 +127,13 @@ export async function buildDaily(db: any, opts: { now?: number; skipAhmed?: bool
       const st = (s: string) => s.toLowerCase();
       const slate = slates.next && slates.next.game_date === date ? slates.next : null;
       tonight = {
-        opp: next.opponent, home: next.isHome, time: etTime(next.tipISO), tv: next.tv,
+        opp: teamName(next.opponentAbbr) || next.opponent, home: next.isHome, time: etTime(next.tipISO), tv: next.tv,
         out: injuries.filter((i) => st(i.status) === "out").map((i) => i.name),
-        doubtful: injuries.filter((i) => /questionable|doubtful|day-to-day/.test(st(i.status))).map((i) => `${i.name} (${st(i.status)})`),
+        doubtful: injuries.filter((i) => /questionable|doubtful|day-to-day/.test(st(i.status))).map((i) => (st(i.status) === "questionable" ? i.name : `${i.name} (${st(i.status)})`)),
         calls: (slate?.picks ?? []).map((p) => p.text || `${p.label}: ${p.lab}`).filter(Boolean).slice(0, 3),
       };
     } else if (Date.parse(next.tipISO) - now < 6 * 86400000) {
-      nextUp = { day: new Date(next.tipISO).toLocaleDateString("en-CA", { timeZone: TZ, weekday: "long" }), time: etTime(next.tipISO), opp: next.opponent, home: next.isHome };
+      nextUp = { day: new Date(next.tipISO).toLocaleDateString("en-CA", { timeZone: TZ, weekday: "long" }), time: etTime(next.tipISO), opp: teamName(next.opponentAbbr) || next.opponent, home: next.isHome };
     }
   }
 
