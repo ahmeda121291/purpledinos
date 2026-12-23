@@ -71,7 +71,7 @@ export default function GradesView({ g, history, latestId, jerseys = {}, clips =
             </div>
           </aside>
         </div>
-        <div style={{ paddingTop: 28 }}><DailyAsk band source="grades" title="Get the next game's grades at 9 AM." sub="The score, the Lab's grades and the numbers behind them, the morning after. Every other day, the Raptors news in two minutes." /></div>
+        <div style={{ paddingTop: 28 }}><DailyAsk band source="grades" title="Get the next game's grades at 9&nbsp;AM." sub="The score, the Lab's grades and the numbers behind them, the morning after. Every other day, the Raptors news in two minutes." /></div>
         {preview?.graded ? (
           <section style={{ paddingTop: 56 }} aria-labelledby="called-h">
             <div className="sechead" style={{ marginBottom: 18 }}>

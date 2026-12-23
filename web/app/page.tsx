@@ -274,7 +274,7 @@ export default async function Home() {
 
       {/* The daily email is this page by mail, so ask right after the catch-up */}
       <section className="wrap" aria-label="Get the daily email" style={{ paddingTop: 34 }}>
-        <DailyAsk band source="home" title={<>Get this at 9 AM, <span className="se">every day.</span></>} sub="The grades after every game, the news that matters and tonight's matchup, in two minutes." />
+        <DailyAsk band source="home" title={<>Get the catch-up at 9&nbsp;AM, <span className="se">every day.</span></>} sub="The grades after every game, the news that matters and tonight's matchup, in two minutes." />
       </section>
 
       <ScheduleStrip games={schedule} />

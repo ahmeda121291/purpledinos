@@ -189,7 +189,7 @@ export default function Raptordle({ authOn }: { authOn: boolean }) {
             <a className="btn btn-o sm" href={xIntent} target="_blank" rel="noopener" onClick={() => track("raptordle_share_x")}>Post on X</a>
           </div>
           {badge ? <BadgeResult game="raptordle" best={badge.best} fresh={badge.fresh} /> : null}
-          <DailyAsk source="raptordle" title="Get tomorrow's Raptordle at 9 AM." sub="It comes with the Raptors news, and the grades after every game." />
+          <DailyAsk source="raptordle" title="Get tomorrow's Raptordle at 9&nbsp;AM." sub="It comes with the Raptors news, and the grades after every game." />
           <a href="/champs" onClick={() => track("raptordle_to_champs")} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 16, border: "1px solid rgba(217,184,120,.4)", background: "rgba(217,184,120,.06)", textDecoration: "none", color: "var(--ink)" }}>
             <span style={{ display: "grid", gap: 2 }}><strong>Now beat the &rsquo;19 champs</strong><span className="soft" style={{ fontSize: 14 }}>Spin five Raptors seasons and build a team to take on Kawhi&rsquo;s.</span></span>
             <span aria-hidden className="gold" style={{ fontSize: 22 }}>→</span>

@@ -321,7 +321,7 @@ export default async function GamePageView({ params }: { params: Promise<{ slug:
           <div style={{ marginTop: 22 }}>
             <ShareActions src={`/games/${p.slug}/opengraph-image`} filename={`raptors-${p.slug}.png`} text={shareText} url={url} />
           </div>
-          <div style={{ marginTop: 28 }}><DailyAsk band source="game_page" title="Get the next game's grades at 9 AM." sub="The score, the Lab's grades and the numbers behind them, the morning after. Every other day, the Raptors news in two minutes." /></div>
+          <div style={{ marginTop: 28 }}><DailyAsk band source="game_page" title="Get the next game's grades at 9&nbsp;AM." sub="The score, the Lab's grades and the numbers behind them, the morning after. Every other day, the Raptors news in two minutes." /></div>
         </section>
 
         {/* ---------- Did the Lab call it ---------- */}

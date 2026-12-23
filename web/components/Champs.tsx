@@ -355,7 +355,7 @@ function Result({ series, shown, done, daily, day, stats, five, copied, badge, o
             <a className="btn btn-o" href={xHref} target="_blank" rel="noopener" onClick={() => track("champs_share", { how: "x", daily })}>Post on X</a>
             <button type="button" className="btn btn-o" onClick={onChallenge}>{copied === "link" ? "Link copied ✓" : "Challenge a friend"}</button>
           </div>
-          <DailyAsk source="champs" title="Five new spins tomorrow. Get the link at 9 AM." sub="It comes with the Raptors news, and the grades after every game." />
+          <DailyAsk source="champs" title="Five new spins tomorrow. Get the link at 9&nbsp;AM." sub="It comes with the Raptors news, and the grades after every game." />
           <div style={{ display: "grid", gap: 8 }}>
             <span className="k muted">How the Lab saw it</span>
             <p style={{ margin: 0, fontSize: 15 }}>Your five rated <strong>{series.you}</strong>. The champs rated <strong>{series.them}</strong>.{" "}
